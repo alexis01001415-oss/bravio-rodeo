@@ -50,3 +50,18 @@ Usa [ScrollTrigger](https://gsap.com/docs/v3/Plugins/ScrollTrigger/) para medir 
 - La [colección de tipos de madera de Hamilton](https://woodtype.org/blogs/news/76-the-first-familiar-faces-extended-families-letterpress-works) sirvió de referencia para combinar letras anchas y condensadas. «Cuernos» ocupa casi todo el ancho. El color y dos trazos cortos debajo de «sí» refuerzan el remate.
 - En el teléfono, prueba detenerte en el instante en que se hunde el icono de cámara. La [línea de tiempo de GSAP](https://gsap.com/docs/v3/GSAP/Timeline/) recorre los puntos de apoyo y gira el modelo alrededor del índice. El gesto de la [mano](mano/README.md) se recalcula al cambiar de orientación.
 - Para estudiar la carga, revisa el [HTML exportado de Next.js](https://nextjs.org/docs/app/guides/static-exports) y la [guía de LCP](https://web.dev/articles/optimize-lcp). En la pestaña de red puedes identificar el cartel de portada antes de que se solicite el GLB.
+
+## Segunda visita completa a Oryzo
+
+La nueva revisión se hizo con un visor de escritorio de 1366 × 768 y 257 capturas a lo largo de 47 950 píxeles de desplazamiento. Son muestras del recorrido. La velocidad de desplazamiento entre ellas es variable. Las capturas y su visor se conservan en local para no publicar material de terceros.
+
+| Muestras | Qué se observa | Cómo se aplicó en Bravío |
+| --- | --- | --- |
+| 1–26 | La mesa se oscurece, la pieza gira y el titular deja paso al producto. | El logo del preloader viaja hasta el encabezado. El motor sigue centrado durante la entrada al plano. |
+| 27–89 | Una mano sostiene el producto antes de que el encuadre se convierta en una galería. | El recorrido conecta los planos de mandos y altavoces con la vista de los personajes. |
+| 90–145 | Una tarjeta se amplía, cambia la iluminación y reaparece el escritorio. | La pantalla del teléfono crece desde el icono de cámara. El video queda nivelado mientras gira el marco. |
+| 146–196 | La cámara sigue el borde y se acerca a la textura. El mismo titular pasa de oscuro a claro. | Los materiales permanecen sobre la misma malla al cambiar del dibujo técnico al acabado físico. |
+| 197–232 | La pieza vuelve al centro y enseguida comienza un carrusel de paneles. | El ruedo cede el encuadre al álbum y al sello infantil. |
+| 233–257 | El nombre de marca y la pieza reaparecen antes de la ficha y el directorio final. | El pie recupera el paisaje y la marca por encima de los enlaces, el domicilio y las redes simuladas. |
+
+Para los nuevos dibujos de la interfaz se consultaron las guías de Apple sobre [iconos de estado](https://support.apple.com/es-mx/guide/iphone/iphef7bb57dc/ios) y [grabación de video](https://support.apple.com/es-mx/guide/iphone/iph61f49e4bb/ios). Los iconos y la interfaz del sitio están hechos en SVG y CSS.

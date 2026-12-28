@@ -4,7 +4,7 @@ Los proyectos se crearon en Adobe After Effects 27.0.1 para Windows. La web ya i
 
 ## Qué abrir
 
-- **Bravio-rodeo.aep** contiene la composición `RODEO` de 6 segundos a 24 fps y 1920 × 1080. La cámara recorre la arena nocturna de Blender, asciende hasta la vista cenital del inflable cuadrado y regresa al hocico. El toro y la montura comparten el pivote del motor para el movimiento de cabeceo, balanceo y giro. After Effects añade el segundo movimiento de zoom, tres planos de partículas y dos ondas cuadradas con esquinas redondeadas sincronizadas con el cenit. Los marcadores de la composición identifican los cambios de plano. Conserva **pase.mp4** junto al proyecto para que Adobe pueda localizar el material original.
+- **Bravio-rodeo.aep** contiene la composición `RODEO` de 6 segundos a 24 fps y 1920 × 1080. La cámara recorre la arena nocturna de Blender con los tres personajes de [Microsoft Rocketbox](../gente/README.md), asciende hasta la vista cenital del inflable cuadrado y regresa al hocico. El toro, el jinete y la montura comparten el pivote del motor para el movimiento de cabeceo, balanceo y giro. After Effects añade el segundo movimiento de zoom, tres planos de partículas y dos ondas cuadradas con esquinas redondeadas sincronizadas con el cenit. Los marcadores de la composición identifican los cambios de plano. Conserva **pase.mp4** junto al proyecto para que Adobe pueda localizar el material original.
 - **Bravio-lottie.aep** contiene las composiciones `bota`, `sombrero` y `herradura`, con trazados editables y curvas de posición, rotación y escala. Cada una mide 320 × 320 y dura tres segundos a 30 fps. El fondo de composición sirve de referencia. El resultado para web es transparente.
 
 ## Volver a producir los archivos
@@ -26,7 +26,7 @@ Para renderizar el AEP existente y comprimir los 144 fotogramas, ejecuta estos d
 & $py studio/ae/encode.py web
 ```
 
-Si quieres cambiar la trayectoria de la cámara, edita la tabla `marks` de `camera.py`. Sus columnas corresponden al fotograma, radio de la órbita, azimut, altura, punto de interés, distancia focal, inclinación y apertura. El script usa Cycles con 21 muestras de forma predeterminada. El teléfono, su visor y el reencuadre para pantallas verticales se controlan en [motion.js](../../src/motion.js). Este proceso usa la escena 3D en memoria y reemplaza los archivos generados. Conserva una copia de cualquier edición manual antes de reconstruir los proyectos.
+Si quieres cambiar la trayectoria de la cámara, edita la tabla `marks` de `camera.py`. Sus columnas corresponden al fotograma, radio de la órbita, azimut, altura, punto de interés, distancia focal, inclinación y apertura. El script importa `public/3d/gente.glb` y anima las claves de forma `Gesto` de los tres personajes. Usa Cycles con 21 muestras de forma predeterminada. Para repetir el pase de esta revisión usa `$env:SAMPLES='17'` en PowerShell. El teléfono, su visor y el reencuadre para pantallas verticales se controlan en [iphone.js](../../src/iphone.js). Este proceso usa la escena 3D en memoria y reemplaza los archivos generados. Conserva una copia de cualquier edición manual antes de reconstruir los proyectos.
 
 ```powershell
 & "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe" -b --factory-startup studio/blender/bravio.blend -P studio/ae/camera.py

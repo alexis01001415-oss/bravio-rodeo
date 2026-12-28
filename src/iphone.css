@@ -285,7 +285,7 @@
   width: 0.152em;
   height: 0.152em;
   border-radius: 25%;
-  background: linear-gradient(#fff3, transparent), var(--tile);
+  background: var(--tile);
   box-shadow:
     0 1px 4px #08060820,
     inset 0 1px 1px #fffa;
@@ -298,21 +298,25 @@
   letter-spacing: -0.015em;
   text-shadow: 0 1px 2px #12101185;
 }
-.phone-home i svg {
-  width: 66%;
-  height: 66%;
-  stroke-width: 1.9;
+.phone-home i > svg {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  overflow: hidden;
 }
-.phone-home .camera-app i,
-.phone-home .clock-app i {
-  color: #1c1b20;
+.phone-home i {
+  overflow: hidden;
+  position: relative;
 }
-.phone-home .camera-app i svg {
-  fill: #1c1b20;
-  stroke: #1c1b20;
-}
-.camera-app svg circle {
-  fill: #b1afae;
+.phone-home i:after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  border-radius: inherit;
+  box-shadow:
+    inset 0 1px 1.5px #fff9,
+    inset 0 -2px 2px #1111;
+  background: linear-gradient(166deg, #fff2, transparent 42%);
 }
 .phone-home .dock {
   display: flex;
@@ -522,4 +526,72 @@
   transform: translateX(var(--shine-at, 0));
   opacity: var(--glint, 0);
   pointer-events: none;
+}
+.status-line .radio-stack:last-child {
+  height: 0.04em;
+  width: 0.195em;
+  stroke-width: 0;
+}
+.status-line {
+  left: 10%;
+  right: 7.8%;
+  top: 1.9%;
+}
+.status-line span {
+  font-size: 0.042em;
+}
+.phone-home .search-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.3em;
+}
+.search-pill svg {
+  height: 0.9em;
+  width: 0.9em;
+}
+.camera-ui {
+  background: linear-gradient(#010103dd 0 8%, transparent 9% 87%, #050507e6 92%);
+}
+.camera-ui .mode {
+  top: 91%;
+  background: #28282aaf;
+  backdrop-filter: blur(8px);
+  border: 1px solid #ffffff27;
+  border-radius: 4em;
+  padding: 0.7em 1em;
+  left: 21%;
+  right: 21%;
+}
+.reverse-lens,
+.reel {
+  bottom: 5.5%;
+  width: 0.1em;
+}
+.reel {
+  left: 6%;
+  border-radius: 50%;
+}
+.reverse-lens {
+  right: 6%;
+}
+.capture-ring {
+  bottom: 12%;
+  border-color: #fffc;
+}
+#accion .island i {
+  position: absolute;
+  right: 15%;
+  top: 38%;
+  width: 7%;
+  aspect-ratio: 1;
+  background: #59de68;
+  opacity: var(--camOn, 0);
+  border-radius: 50%;
+}
+.phone-home {
+  background: linear-gradient(#0b182133, #2723263b);
+  backdrop-filter: blur(8px);
+}
+#accion .phone {
+  backface-visibility: hidden;
 }

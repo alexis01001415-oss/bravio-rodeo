@@ -212,7 +212,7 @@ em {
   grid-template-columns: repeat(4, 1fr);
   grid-template-rows: repeat(3, 1fr);
   gap: 12px;
-  grid-template-areas: 'bull bull events film' 'bull bull how how' 'price faq game talk';
+  grid-template-areas: 'bull bull events film' 'bull bull how how' 'price faq kids talk';
 }
 .bento > * {
   position: relative;
@@ -335,12 +335,12 @@ em {
 .nav-price:hover:before {
   transform: translateY(-5%) rotate(-11deg) scale(1.09);
 }
-.bento .challenge {
-  grid-area: game;
+.bento .nav-kids {
+  grid-area: kids;
   background: #ecb561;
   color: var(--ink);
 }
-.bento .challenge .lottie {
+.bento .nav-kids .lottie {
   height: 62%;
   right: 25%;
   top: 4%;

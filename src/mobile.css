@@ -109,9 +109,6 @@
   .final-mark {
     width: 100%;
   }
-  .ender > * {
-    font-size: 1rem;
-  }
   .credits {
     font-size: 0.65rem;
     gap: 18px;
@@ -119,7 +116,7 @@
   .bento {
     grid-template-columns: 1fr 1fr;
     grid-template-rows: 1.3fr 1fr 1fr 1fr;
-    grid-template-areas: 'bull bull' 'events film' 'how game' 'faq talk';
+    grid-template-areas: 'bull bull' 'events film' 'how kids' 'faq talk';
   }
   .nav-price {
     display: none;
@@ -227,16 +224,9 @@
   #contacto h2 {
     font-size: 16vw;
   }
-  .ender > * {
-    font-size: 0.85rem;
-  }
-  .ender svg {
-    width: 1.15rem;
-  }
   .credits {
     font-size: 0.58rem;
   }
-  #juego,
   #borrador {
     padding-inline: 20px;
   }

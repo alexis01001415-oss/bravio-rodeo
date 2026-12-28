@@ -164,7 +164,7 @@ export function Contacto() {
       >
         <button
           type="button"
-          className="game-close"
+          className="dialog-close"
           aria-label="Cerrar mensaje"
           onClick={() => modal.current.close()}
         >

@@ -578,23 +578,12 @@ details p {
 .final-mark:hover img {
   transform: scale(1.05) rotate(-2deg);
 }
-.ender,
 .credits {
   display: flex;
   align-items: center;
   justify-content: space-between;
   width: 100%;
   z-index: 3;
-}
-.ender > * {
-  display: inline-flex;
-  gap: 0.5em;
-  font-size: 1.2rem;
-  font-weight: 700;
-  align-items: center;
-}
-.ender > *:hover {
-  color: #ff8960;
 }
 .credits {
   margin-top: 24px;
@@ -605,7 +594,6 @@ details p {
   text-transform: uppercase;
 }
 
-#juego,
 #borrador {
   margin: auto;
   background: var(--paper);
@@ -622,7 +610,7 @@ dialog::backdrop {
   background: #080f14bf;
   backdrop-filter: blur(10px);
 }
-.game-close {
+.dialog-close {
   position: absolute;
   right: 12px;
   top: 14px;
@@ -631,19 +619,9 @@ dialog::backdrop {
 dialog .kicker {
   justify-content: center;
 }
-#juego h2,
 #borrador h2 {
   font-size: clamp(2.9rem, 7.1vw, 4.3rem);
   margin: 0.4em auto 0.3em;
-}
-.counter {
-  display: block;
-  font: 400 min(15svh, 21vw, 112px)/1 var(--display);
-  margin: 0.32em 0 0.2em;
-}
-.result {
-  font: 600 0.9rem var(--mono);
-  margin-bottom: 24px;
 }
 #borrador textarea {
   width: 100%;

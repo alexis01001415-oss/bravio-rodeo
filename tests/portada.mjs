@@ -55,7 +55,9 @@ try {
       })
       await page.goto(url, { waitUntil: 'domcontentloaded' })
       await page.waitForFunction(
-        () => document.querySelector('.load-value')?.textContent === '100%',
+        () =>
+          !document.documentElement.classList.contains('loading') &&
+          document.querySelector('.load-value')?.textContent === '100%',
       )
       await page.evaluate(() => document.fonts.ready)
       const poster = page.locator('.hero-print')

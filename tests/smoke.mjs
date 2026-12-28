@@ -67,7 +67,10 @@ try {
     await page.goto(url, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('.bq-options', { state: 'attached' })
     await page.evaluate(() => document.fonts.ready)
-    await state(() => document.querySelector('.load-value').textContent === '100%')
+    await state(() => document.documentElement.classList.contains('drawing'))
+    await wait(775)
+    await capture('entrada')
+    await state(() => !document.documentElement.classList.contains('loading'))
     await page.locator('.hero-print').evaluate((e) => e.decode())
     await capture('cartel')
     await page.keyboard.press('Shift')
@@ -94,26 +97,31 @@ try {
     await state(() => document.querySelectorAll('#menu .lottie svg').length === 2)
     await wait(750)
     await capture('menu')
-    await click('#menu .challenge')
+    await click('#menu .nav-kids')
     assert(await page.locator('#menu').isHidden())
-    await click('.game-start')
-    await wait(550)
-    await click('.game-start')
-    assert.notEqual(await page.locator('.counter').textContent(), '0.00')
-    await click('#juego .game-close')
+    await wait(580)
+    await capture('familias')
+    const rule = page.locator('.turns button').nth(2)
+    await rule.click()
+    assert.equal(await rule.getAttribute('aria-expanded'), 'true')
+    await click('.family-book .family-cta')
+    await state(() => document.querySelector('#cotizar input[value=Infantil]').checked)
     await menu('.nav-bull')
     await page.waitForSelector('.model canvas')
     await wait(950)
     await capture('plano')
-    console.log(width, 'portada, menú, llamas, juego y plano')
+    console.log(width, 'portada, menú, llamas, familias y plano')
     for (const [i, text, name] of [
       [2, 'nervio', 'motor'],
       [3, 'parte del plan', 'cama'],
       [4, 'con estilo', 'toro'],
       [4.7, 'con ganas', 'montura'],
-      [5.6, 'el ritmo', 'armado'],
+      [5.55, 'el ritmo', 'consola'],
+      [6.24, 'todo volumen', 'audio'],
+      [7.3, 'valiente', 'jinete'],
+      [8.42, 'el relajo', 'armado'],
     ]) {
-      await jump('.experience', (i + 1) / 6.65)
+      await jump('.experience', (i + 1) / 9.45)
       await page.waitForFunction(
         (t) =>
           [...document.querySelectorAll('.annotation')].some(
@@ -122,6 +130,7 @@ try {
         text,
       )
       await wait(850)
+      if (i > 7) await state(() => document.querySelector('.model').dataset.people === 'ready')
       await capture(name)
     }
     const canvas = page.locator('.model canvas')
@@ -197,6 +206,14 @@ try {
     await capture('lottie')
     await page.locator('.illustrations article:last-child').scrollIntoViewIfNeeded()
     await state(() => document.querySelectorAll('.illustrations .lottie svg').length === 3)
+    await jump('#espacio')
+    await wait(750)
+    await capture('patio')
+    const slider = page.locator('#espacio input').first()
+    await slider.press('Home')
+    assert(await page.locator('.mat.too-big').isVisible())
+    await slider.press('End')
+    assert.equal(await page.locator('.mat.too-big').count(), 0)
     await click('#cabecera .compact')
     await wait(1200)
     await capture('cotizar')
@@ -246,20 +263,24 @@ try {
       new URL(await page.locator('#borrador .mail').getAttribute('href')).searchParams.get('body'),
       draft,
     )
-    await click('#borrador .game-close')
+    await click('#borrador .dialog-close')
     await menu('.nav-faq')
     await wait(900)
     await click('.answers details:first-child summary')
     await page.waitForSelector('.answers details:first-child[open]')
     await jump('#eventos', 0.88)
     await wait(350)
-    await page.locator('.kids a').evaluate((el) => el.click())
+    await page.evaluate(() => (location.hash = 'menores'))
     await page.waitForSelector('#menores[open]')
     await wait(750)
     await capture('preguntas')
     await jump('#pie', 1)
     await wait(520)
     await capture('pie')
+    await click('.redes button[aria-label=TikTok]')
+    await state(() => document.querySelector('dialog.feed video')?.readyState >= 2)
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('dialog.feed', { state: 'hidden' })
     await click('.final-mark')
     await state(() => scrollY < 3)
     await page.close()
@@ -279,7 +300,7 @@ try {
   await page.goto(url + '#toro')
   await page.waitForSelector('.flat img')
   assert(await page.locator('.drag-note').isHidden())
-  assert.equal(await page.locator('.assembly-notes h3').count(), 4)
+  assert.equal(await page.locator('.assembly-notes h3').count(), 7)
   await page.screenshot({ path: dir + '/reducido.jpg' })
   await page.goto(new URL('preguntas.html#menores', url).href)
   await page.waitForSelector('#menores[open]')

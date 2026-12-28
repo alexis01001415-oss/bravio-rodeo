@@ -124,9 +124,40 @@ export function initMotion(reduce, signal) {
       duration: 0.5,
       scrollTrigger: { trigger: '#preguntas', start: 'top 78%' },
     })
+    gsap.fromTo(
+      '.kids-print',
+      { yPercent: 16, rotation: -18 },
+      {
+        yPercent: -7,
+        rotation: 10,
+        ease: 'none',
+        scrollTrigger: { trigger: '#peques', start: 'top bottom', end: 'bottom top', scrub: 0.32 },
+      },
+    )
+    gsap.from('.family-book h2 em', {
+      y: 28,
+      opacity: 0,
+      ease: 'power2.out',
+      duration: 0.6,
+      scrollTrigger: { trigger: '.family-book', start: 'top 76%' },
+    })
+    gsap.from('.plan-map', {
+      scale: 0.78,
+      rotation: 6,
+      y: 50,
+      scrollTrigger: { trigger: '#espacio', start: 'top 95%', end: 'top 15%', scrub: 0.24 },
+    })
+    gsap.from('.ranch-directory > *', {
+      y: 35,
+      opacity: 0,
+      stagger: 0.075,
+      duration: 0.65,
+      scrollTrigger: { trigger: '.ranch-directory', start: 'top 96%' },
+    })
     const pie = document.getElementById('pie')
     const resize = new ResizeObserver(() => ScrollTrigger.refresh())
     resize.observe(document.querySelector('#preguntas'))
+    resize.observe(document.querySelector('#peques'))
     signal.addEventListener('abort', () => resize.disconnect(), { once: true })
     ScrollTrigger.create({
       trigger: pie,

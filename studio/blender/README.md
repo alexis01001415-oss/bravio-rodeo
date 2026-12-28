@@ -1,6 +1,6 @@
 # Bravío en Blender
 
-Abre `bravio.blend` en Blender 5.1 y activa la vista previa de materiales. El archivo contiene siete piezas, once materiales y cinco texturas empaquetadas. El atributo de color por vértice `COLOR_0` también almacena el oscurecimiento de las zonas de contacto.
+Abre `bravio.blend` en Blender 5.1 y activa la vista previa de materiales. La exportación web contiene siete piezas, catorce materiales y nueve imágenes. Los [tres personajes](../gente/README.md) se cargan desde un archivo independiente al acercarse la cámara a la montura. El atributo de color por vértice `COLOR_0` también almacena el oscurecimiento de las zonas de contacto.
 
 El toro pinto, la cama cuadrada con canales longitudinales y el pórtico trasero se diseñaron tomando como referencia el video facilitado para esta prueba. El clip no se distribuye. La [maquinaria de GS Engineering](https://www.rodeosales.co.uk/pages/gs-engineering) y el [pupitre de U-Rides](https://rodeobull.en.made-in-china.com/product/joMJXANgAect/China-Rodeo-Bull-Amusement-Royal-Mechanical-Bull-Rodeo-From-Party-Fun.html) también sirvieron de referencias visuales. Las dimensiones y el funcionamiento son ilustrativos.
 
@@ -10,14 +10,16 @@ En Blender, el eje vertical es Z. En Three.js es Y. La cabeza apunta hacia −X 
 
 | Nodo GLB | Contenido | Pivote en Three.js |
 | --- | --- | --- |
-| Motor | Accionamiento de doble eje, bielas, fuelles, cableado y herrajes | (0, 0, 0) |
-| Inflable | Cama cuadrada de unos 5,2 m de lado, valla de dos travesaños y pórtico trasero | (0, 0, 0) |
+| Motor | Bastidor con pies aislantes, corona dentada, motorreductor aleteado, bisagra, dos cilindros y mangueras | (0, 0, 0) |
+| Inflable | Cama cuadrada de unos 5,2 m de lado, canales soldados, collarín, asas, válvulas, doble valla y pórtico | (0, 0, 0) |
 | Toro | Acolchado con manchas negras, hocico de goma, astas y cola | (0, 1.02, 0) |
 | Montura | Asiento de cuero con costuras, remaches y agarradera trenzada | (0, 1.02, 0) |
-| Control | Pupitre, palanca, pantalla, controles y paro de emergencia | (0, 0, 0) |
-| BocinaL y BocinaR | Altavoces sobre pedestal | (0, 0, 0) |
+| Control | Pupitre inclinado, esquineros, pantalla, pulsadores, palanca con fuelle y paro de emergencia | (0, 0, 0) |
+| BocinaL y BocinaR | Altavoces con rejilla microperforada y trípodes | (0, 0, 0) |
 
 Para simular la monta, aplica la misma rotación a `Toro` y `Montura`. Para ver el detalle de la cara en Three.js, sitúa una cámara de perspectiva en `(-2.33, 1.667, 0.71)` y usa `lookAt(-0.89, 1.382, 0)`.
+
+El conjunto del motor forma una sola pieza en la web. El giro y el balanceo se aplican en el pivote de la montura. Los vástagos y engranes son detalles visuales fijos. Para estudiar las tomas individuales abre [model.js](../../src/model.js) y para ver el recorrido nocturno abre [camera.py](../ae/camera.py).
 
 ## Cambiar el acabado
 

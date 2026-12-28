@@ -51,7 +51,6 @@
 .flares,
 .sparks {
   fill: #ff4d08;
-  transform-origin: 58px 59px;
 }
 .flares {
   opacity: 0;
@@ -114,7 +113,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: #6c2e17;
+  background: #28130b;
   clip-path: circle(0% at var(--x, 50%) 110%);
   z-index: -2;
   transition: clip-path 0.55s cubic-bezier(0.15, 0.9, 0.3, 1);
@@ -132,7 +131,7 @@
 }
 #cotizar .bq-view:is(:hover, :focus-visible),
 #cotizar .bq-bar [data-download]:is(:hover, :focus-visible) {
-  background: #6c2e17;
+  background: #28130b;
 }
 .ticket svg {
   width: 1.2em;
@@ -167,15 +166,21 @@
   display: none;
 }
 .prelude {
-  position: fixed;
-  z-index: 55;
-  top: 0;
-  left: 0;
-  width: 100%;
-  color: var(--arcilla);
-  visibility: hidden;
-  pointer-events: none;
+  display: none;
 }
+.loading {
+  overflow: hidden;
+}
+.loading .prelude {
+  display: flex;
+  position: fixed;
+  z-index: 49;
+  inset: 0;
+  justify-content: center;
+  background: radial-gradient(ellipse at 50% 47%, #bb381b 2%, #992814 62%, #80210f);
+  color: var(--papel);
+}
+.loading .prelude:before,
 .arena-paper:before,
 .events:after {
   content: '';
@@ -186,16 +191,21 @@
   mix-blend-mode: multiply;
   background: url(../public/art/grano.svg) repeat;
 }
-.load-status {
-  display: flex;
-  align-items: start;
-  position: relative;
+.loading #cabecera {
+  pointer-events: none;
 }
-.load-value {
+.loading:not(.drawing) .emblem,
+.loading .tools:not([style]) {
+  visibility: hidden;
+}
+.load-status {
   position: absolute;
-  right: 1em;
-  top: 5px;
-  font: 600 12px var(--mono);
+  bottom: 11svh;
+  display: flex;
+  width: min(64vw, 310px);
+  align-items: center;
+  gap: 1.1rem;
+  font: 600 1rem var(--mono);
 }
 .load-rail {
   height: 2px;
@@ -216,7 +226,7 @@
 }
 /* El papel y las letras quedan detrás del mismo lienzo WebGL durante todo el giro. */
 .experience {
-  height: 765svh;
+  height: 1045svh;
 }
 #toro {
   top: 200svh;
@@ -373,10 +383,6 @@
   mix-blend-mode: screen;
 }
 @media (max-height: 460px) and (orientation: landscape) {
-  .load-value {
-    top: 0;
-    right: calc(50% + 34px);
-  }
 }
 .model:not(.flat) .kit-view {
   display: none;
@@ -689,5 +695,44 @@ main {
   }
   .playbill p {
     top: 74svh;
+  }
+}
+.print-entry {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+#cabecera {
+  grid-template-columns: auto 1fr;
+}
+#cabecera .emblem {
+  justify-self: start;
+}
+#cabecera .tools {
+  gap: clamp(18px, 2.2vw, 46px);
+}
+#cabecera .menu-toggle {
+  flex-direction: row-reverse;
+  gap: 10px;
+}
+#cabecera .menu-toggle:hover .burger {
+  background: var(--ink);
+  color: var(--papel);
+}
+#cabecera.scrolled .menu-toggle:hover .burger,
+.menu-open #cabecera .menu-toggle:hover .burger {
+  background: var(--papel);
+  color: var(--ink);
+}
+#cabecera .compact:hover,
+#cabecera .compact:focus-visible {
+  color: white;
+  box-shadow:
+    0 4px 0 #080200,
+    0 9px 18px #31110466;
+}
+@media (max-width: 420px) {
+  #cabecera .tools {
+    gap: 16px;
   }
 }

@@ -12,16 +12,22 @@ const keys = [
   [0.74, -4.97, 0.64, 6.02, 4.4, 1.05, 0],
   [1, -0.395, 0.41, 8.36, 5.95, 1.13, 0],
   [1.28, -0.33, 0.46, 8.2, 5.9, 1.13, 0],
-  [1.96, -1.14, 0.11, 2.55, 1.86, 0.56, 0],
-  [2.2, -1.28, 0.16, 2.55, 1.86, 0.56, 0],
+  [1.96, -0.775, 0.32, 2.28, 1.77, 0.48, 0],
+  [2.2, -0.89, 0.29, 2.28, 1.77, 0.48, 0],
   [2.89, -0.04, 1.04, 7.8, 6.6, 0.58, 0],
   [3.16, 0.04, 0.95, 7.8, 6.66, 0.74, 0],
   [3.97, -1.11, 0.22, 3.65, 2.52, 1.34, -0.25],
   [4.2, -1.18, 0.205, 3.53, 2.46, 1.38, -0.29],
   [4.66, -0.46, 0.51, 2.44, 1.95, 1.6, -0.12],
   [4.84, -0.4, 0.5, 2.44, 1.95, 1.6, -0.12],
-  [5.4, -0.25, 0.45, 8.65, 6.06, 1.09, 0],
-  [5.65, -0.38, 0.41, 8.8, 6.08, 1.09, 0],
+  [5.42, -0.46, 0.62, 1.47, 1.24, 1.06, 2.973],
+  [5.67, -0.29, 0.67, 1.46, 1.22, 1.06, 2.973],
+  [6.13, 0.27, 0.21, 1.49, 2.4, 1.13, 2.969],
+  [6.39, 0.45, 0.15, 1.46, 2.37, 1.15, 2.969],
+  [7.05, -0.82, 0.195, 3.82, 4.03, 1.66, 0],
+  [7.7, -1.19, 0.14, 3.65, 3.78, 1.67, -0.08],
+  [8.23, -0.25, 0.48, 8.75, 6.15, 1.17, 0],
+  [8.45, -0.39, 0.405, 8.88, 6.1, 1.2, 0],
 ]
 function pose(progress) {
   const i = Math.max(
@@ -95,7 +101,7 @@ export async function createModel(holder, signal, firstFrame) {
   if (!context) throw new Error('WebGL 2 no disponible')
   const { scene: kit } = await new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync('./3d/bravio.glb')
+    .loadAsync('./3d/bravio.glb?v=5')
   if (signal.aborted) return
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -202,6 +208,32 @@ export async function createModel(holder, signal, firstFrame) {
     started = false
   canvas.setAttribute('aria-hidden', 'true')
   holder.prepend(canvas)
+  // La escena de público se descarga al acercarse a la consola.
+  let cast,
+    peopleRequested = false
+  async function loadPeople() {
+    if (peopleRequested) return
+    peopleRequested = true
+    try {
+      const { scene: people } = await new GLTFLoader().loadAsync('./3d/gente.glb?v=5')
+      if (signal.aborted) return
+      const rider = people.getObjectByName('Jinete')
+      const fan = people.getObjectByName('Publico')
+      const crowd = []
+      people.traverse((o) => {
+        if (!o.isMesh) return
+        o.castShadow = o.receiveShadow = true
+        if (o.morphTargetInfluences) crowd.push(o)
+      })
+      cast = { people, rider, fan, crowd }
+      scene.add(people)
+      shadowStep = -1
+      holder.dataset.people = 'ready'
+      request()
+    } catch (e) {
+      console.warn('El equipo se muestra sin los personajes', e)
+    }
+  }
   let shadowStep = -1,
     visible = false,
     raf = 0,
@@ -232,7 +264,9 @@ export async function createModel(holder, signal, firstFrame) {
     nod += (pitch - nod) * k * 0.46
     const yaw = a + turn + show * drift * 0.125
     const angle = b + show * nod * 0.043
-    const target = new THREE.Vector3(x, y, 0)
+    const consoleView = ease(p, 4.84, 5.42) - ease(p, 5.67, 6.13)
+    const speakerView = ease(p, 5.67, 6.13) - ease(p, 6.39, 7.05)
+    const target = new THREE.Vector3(x, y, 1.023 * consoleView - 1.716 * speakerView)
     const margin = wide
       ? 1.0 +
         0.197 *
@@ -240,7 +274,7 @@ export async function createModel(holder, signal, firstFrame) {
             ease(p, 1.28, 1.89) +
             ease(p, 2.36, 2.82) -
             ease(p, 3.18, 3.85) +
-            ease(p, 4.91, 5.34))
+            ease(p, 7.72, 8.22))
       : 1.015
     const distance =
       (Math.max((sx - (wide ? 0 : 0.62 * show)) / aspect, sy * (wide ? 1 : 1 + 0.2 * show)) *
@@ -263,9 +297,9 @@ export async function createModel(holder, signal, firstFrame) {
     const bed = ease(p, 2.26, 2.85),
       body = ease(p, 3.18, 3.89),
       seat = ease(p, 4.08, 4.54)
-    const external = ease(p, 4.85, 5.39)
+    const external = ease(p, 4.76, 5.25)
     const unfold = ease(p, 0.535, 0.955)
-    const extension = 0.55 + 0.45 * ease(p, 0.075, 0.46)
+    const extension = 0.61 + 0.39 * ease(p, 0.075, 0.46)
     shadow.material.opacity = 1 - ease(p, 0.26, 0.62)
     shadow.visible = shadow.material.opacity > 0
     parts.forEach(({ part, level, start }, i) => {
@@ -283,9 +317,11 @@ export async function createModel(holder, signal, firstFrame) {
       } else if (i === 2 || i === 3) {
         part.position.y += strip * (1 - t) * (i === 3 ? 2.35 : 1.72)
         part.position.y -= start.y * (1 - extension)
-        part.rotation.z = 0.18 * ease(p, 5.11, 5.65) - show * 0.085
-        part.rotation.x = show * 0.038
-        part.rotation.y = -0.13 * ease(p, 5.11, 5.65)
+        const ride = ease(p, 6.48, 6.92)
+        const phase = (p - 6.49) * Math.PI
+        part.rotation.z = ride * 0.125 * Math.sin(phase * 4) - show * 0.085
+        part.rotation.x = show * 0.038 + ride * 0.077 * Math.sin(phase * 3)
+        part.rotation.y = ride * (0.57 * Math.sin(phase * 2.7) - 0.22)
       } else if (i > 3) {
         part.visible = part.visible && unfold > 0.001
         part.position.x += (i === 5 ? -1 : 1) * (strip * (1 - t) + 1 - unfold) * 3.5
@@ -297,12 +333,25 @@ export async function createModel(holder, signal, firstFrame) {
         ease(p, at, at + (i === 1 ? 0.56 : 0.35)),
       )
     })
+    if (p > 3.7 && !peopleRequested) loadPeople()
+    if (cast) {
+      const { people, rider, fan, crowd } = cast
+      // La consola sale de cuadro antes de descubrir al operador.
+      people.visible = p > 6.2
+      if (people.visible) {
+        rider.rotation.copy(parts[2].part.rotation)
+        fan.position.y = 0.095 * Math.max(0, Math.sin((p - 6.4) * 14)) ** 2
+        crowd.forEach((person, i) => {
+          person.morphTargetInfluences[0] = 0.5 + 0.48 * Math.sin((p - 6.4) * (9 + 2 * i) + i)
+        })
+      }
+    }
     // La sombra solo debe recalcularse cuando cambie la geometría.
     renderer.shadowMap.autoUpdate = false
     renderer.shadowMap.needsUpdate = !started || shadowStep !== p
     shadowStep = p
     floor.material.opacity =
-      0.135 * (1 - ease(p, 0.15, 0.58)) + (0.48 - 0.27 * ease(p, 5.05, 5.58)) * ease(p, 1.6, 2.2)
+      0.135 * (1 - ease(p, 0.15, 0.58)) + (0.48 - 0.27 * ease(p, 7.85, 8.33)) * ease(p, 1.6, 2.2)
 
     renderer.render(scene, cam)
     if (!started) {

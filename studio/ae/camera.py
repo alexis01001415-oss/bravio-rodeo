@@ -245,17 +245,27 @@ cam.rotation_mode='QUATERNION'
 cam.data.dof.use_dof=True
 cam.data.dof.aperture_blades=9
 # Fotograma, radio, azimut, altura, objeto de interés, focal, inclinación, diafragma
+# Actores de Rocketbox en espacio de Blender. Todos conservan su pivote local.
+bpy.ops.import_scene.gltf(filepath=str(root / 'public' / '3d' / 'gente.glb'))
+rider=bpy.data.objects['Jinete']
+rider.rotation_mode='XYZ'
+actor_keys=[]
+for actor in (rider,bpy.data.objects['Operador'],bpy.data.objects['Publico']):
+    for part in (actor,*actor.children_recursive):
+        if part.type=='MESH' and part.data.shape_keys and part.data.shape_keys.key_blocks.get('Gesto'):
+            actor_keys.append((actor.name,part.data.shape_keys.key_blocks['Gesto']))
+print('Actores y gestos',[(n,key.name) for n,key in actor_keys])
 marks=[
-    (1,4.39,84,1.27,(-.47,-.39,1.32),33,-1,1.08),
-    (18,3.69,75,1.4,(-.40,-.17,1.32),36,1,1.18),
-    (34,3.36,59,2.04,(-.28,0,1.36),42,2.2,1.92),
-    (48,3.73,80,2.67,(-.11,0,1.26),36,3,3.3),
+    (1,4.53,81,1.24,(-.23,-.23,1.72),28,-2,1.5),
+    (18,4.04,58,1.74,(-.28,-.17,1.8),30,2,1.8),
+    (34,3.89,45,2.15,(-.22,0,1.76),32,3.2,2.45),
+    (48,5.12,67,2.99,(-.11,0,1.64),31,3,3.3),
     (67,4.68,106,5.62,(0,0,.92),29,4,4.6),
     (86,1.8,98,10.5,(0,0,.47),28,1,5.6),
     (94,1.52,89,10.78,(0,0,.45),28,0,5.6),
-    (115,4.18,70,6.38,(0,0,.89),32,-4,4.5),
-    (134,3.77,47,2.21,(-.18,0,1.34),37,-1,1.42),
-    (144,3.57,33,1.76,(-.32,0,1.35),39,0,1.34)
+    (115,5.28,68,6.47,(0,0,1.32),29,-4,4.5),
+    (134,4.27,41,2.39,(-.12,0,1.8),32,-1,1.78),
+    (144,3.74,28,1.92,(-.2,0,1.78),30,0,1.75)
 ]
 
 def interpolated(frame):
@@ -282,7 +292,11 @@ for frame in range(1,145):
     rocking=w*(10.1*sin(10*pi*t)+2.4*sin(6*pi*t))+.8
     yaw=48*exp(-((frame-1)/20)**2)+w*(49*sin(4*pi*t)-11*sin(6*pi*t))
     roll=w*(5.8*sin(7*pi*t))
-    for name in ['Toro','Montura']:
+    for name,key in actor_keys:
+        cycle = {'Jinete':t*5.5+.15, 'Publico':t*8.1, 'Operador':t*3.25}[name]
+        key.value = .5+.46*sin(cycle*pi)
+        key.keyframe_insert(data_path='value',frame=frame)
+    for name in ['Toro','Montura','Jinete']:
         ob=bpy.data.objects[name]
         ob.rotation_euler=tuple(map(radians,[roll,rocking,yaw]))
         ob.keyframe_insert(data_path='rotation_euler',frame=frame)

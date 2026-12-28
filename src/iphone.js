@@ -88,13 +88,14 @@ export function initPhone(reduce, signal) {
     const stop = smooth(0.443, 0.468, t)
     panel.style.setProperty('--dawn', t < 0.25 ? 1 : 0)
     panel.style.setProperty('--curtain', (1 - smooth(0.036, 0.25, t)) * 80 + 'vmax')
-    phone.style.setProperty('--glint', Math.sin(turn * Math.PI) * 0.52)
+    phone.style.setProperty('--camOn', app)
+    phone.style.setProperty('--glint', Math.sin(turn * Math.PI) * 0.54)
     phone.style.setProperty('--shine-at', -25 + turn * 145 + '%')
     phone.style.setProperty('--hardware', 1 - smooth(0.06, 0.71, zoom))
     fingertips(t, scale)
     mobile.style.display = app === 1 ? 'none' : 'block'
     mobile.style.opacity = 1 - app
-    mobile.style.transform = 'scale(' + (1 + 0.06 * swipe + 0.48 * app) + ')'
+    mobile.style.transform = 'scale(' + (1 + 0.06 * swipe + 0.65 * app) + ')'
     lock.style.transform = 'translateY(' + (-swipe * 6 - open * 35) + '%)'
     lock.querySelector('.day').style.opacity = 1 - smooth(0.08, 0.106, t)
     lock.style.opacity = 1 - open
@@ -106,8 +107,8 @@ export function initPhone(reduce, signal) {
     scan.children[1].style.opacity = ok
     scan.children[2].style.top = range(0.101, 0.134, t) * 100 + '%'
     home.style.opacity = open
-    home.style.transform = 'scale(' + (1.4 - open * 0.4) + ')'
-    status.firstElementChild.textContent = open < 0.8 ? 'MX' : '9:41'
+    home.style.transform = 'scale(' + (1.58 - open * 0.58) + ')'
+    status.firstElementChild.textContent = open < 0.8 ? 'Telcel' : '9:41'
     status.style.opacity = 1 - app
     touch.style.transform = 'scale(' + (1 - 0.16 * tap) + ')'
     bar.style.opacity = (1 - smooth(0.05, 0.09, t) + smooth(0.165, 0.201, t)) * (1 - turn)
@@ -116,17 +117,33 @@ export function initPhone(reduce, signal) {
     camera.querySelector('.lens-select').style.opacity = 1 - smooth(0.334, 0.412, t)
     camera.querySelector('.mode').style.opacity = 1 - smooth(0.348, 0.423, t)
     camera.querySelector('.reverse-lens').style.transform = 'rotate(' + turn * 90 + 'deg)'
-    camera.style.opacity = 1 - smooth(0.16, 0.68, zoom)
+    camera.style.opacity = app * (1 - smooth(0.16, 0.68, zoom))
+    camera.style.transform = 'scale(' + (0.88 + 0.12 * app) + ')'
     shutter.style.borderRadius = 50 - stop * 38 + '%'
     shutter.style.transform = 'scale(' + (1 - 0.55 * stop) + ')'
-    lens.style.clipPath = app < 1 ? 'circle(' + app * 113 + '% at 82.5% 30.1%)' : 'none'
+    const cx = cameraX * 100,
+      cy = cameraY * 100
+    lens.style.clipPath =
+      app < 1
+        ? 'inset(' +
+          cy * (1 - app) +
+          '% ' +
+          (100 - cx) * (1 - app) +
+          '% ' +
+          (100 - cy) * (1 - app) +
+          '% ' +
+          cx * (1 - app) +
+          '% round ' +
+          (1 - app) * 14 +
+          '%)'
+        : 'none'
   }
 
   function prepare() {
     if (video.hasAttribute('src')) return
     video.preload = 'auto'
-    video.poster = './media/rodeo.jpg?v=2'
-    video.src = './media/rodeo.mp4?v=2'
+    video.poster = './media/rodeo.jpg?v=5'
+    video.src = './media/rodeo.mp4?v=5'
     video.load()
   }
   // Durante un desplazamiento rápido, se conserva el fotograma solicitado más reciente.
@@ -211,7 +228,7 @@ export function initPhone(reduce, signal) {
       const width = Math.max(innerWidth * 1.01, ((viewHeight * 16) / 9) * density) / scale
       const height = (width * 9) / 16
       const pan = portrait
-        ? 0.27 * (1 - smooth(0.425, 0.55, reel)) + 0.19 * smooth(0.8, 0.94, reel)
+        ? 0.012 * (1 - smooth(0.425, 0.55, reel)) + 0.032 * smooth(0.8, 0.94, reel)
         : 0
       const x = Math.min(Math.max(0, (width - innerWidth / scale) * 0.5), width * pan)
       video.style.width = (vw + 1) * (1 - full) + width * full + 'px'
@@ -224,7 +241,7 @@ export function initPhone(reduce, signal) {
       video.style.transform = 'translate(-50%,-50%)'
       video.style.maskImage = 'none'
     }
-    video.style.objectPosition = 39 + 11 * turn + '% 50%'
+    video.style.objectPosition = '50% 50%'
     sync()
   }
 

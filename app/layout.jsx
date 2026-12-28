@@ -4,6 +4,7 @@ import '../src/mobile.css'
 import '../src/cotizador.css'
 import '../src/rancho.css'
 import '../src/iphone.css'
+import '../src/verbena.css'
 
 const url = 'https://alexis01001415-oss.github.io/bravio-rodeo/'
 const title = 'Bravío — Renta de toro mecánico en CDMX'
@@ -26,7 +27,17 @@ export const metadata = {
 export const viewport = { themeColor: '#f8edda' }
 export default function RootLayout({ children }) {
   return (
-    <html lang="es-MX">
+    <html lang="es-MX" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `if((!location.hash || location.hash==='#inicio')&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+          document.documentElement.classList.add('loading')
+          window.bravioRelease=setTimeout(()=>document.documentElement.classList.remove('loading','drawing'), 6500)
+        }`,
+          }}
+        />
+      </head>
       <body id="inicio">{children}</body>
     </html>
   )

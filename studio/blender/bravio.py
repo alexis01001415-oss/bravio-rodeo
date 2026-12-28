@@ -116,7 +116,7 @@ mats=[material(*x) for x in [
     ('Piel · engrasada',0,.43,(leather,.63)),
     ('Acero pulido',.81,.23),
     ('Caucho',.015,.55,None,None,.35),
-    ('PVC · satinado',.03,.29,(vinyl,.84)),
+    ('PVC · satinado',.015,.386,(vinyl,1.12),None,.42),
     ('Cristal',.15,.14),
     ('Asta · marfil',.03,.39,(leather,.34)),
     ('Acero · pavonado',.69,.37),
@@ -254,47 +254,154 @@ def bolt(x,y,z,r=.018):
     cyl(x,y,z,r*1.32,.004,steel,G,12)
     cyl(x,y,z+.004,r,.73*r,'969698',G,6)
     cyl(x,y,z+.004+.73*r,r*.53,.001,'383932',M,6)
-# Conjunto motriz de doble eje con motor aletado, cojinetes y bieletas
+# Partes mecánicas. Los auxiliares locales insertan piezas repetidas sin crear nodos adicionales.
+def orient(start,pivot,rotation):
+    o=V(pivot); rot=Euler(rotation).to_matrix()
+    verts[start:]=[tuple(o+rot@(V(p)-o)) for p in verts[start:]]
+def block(pos,size,c,m,rot=(0,0,0),b=.004):
+    start=len(verts)
+    box(pos,size,c,m,b)
+    orient(start,pos,rot)
+def plate(a,b,r,c,m,n=12):
+    # Un tramo recto prescinde de redondeos añadidos en piezas diminutas.
+    curve([a,b],r,c,m,n,1)
+def screw(point,axis,r=.012):
+    p=V(point);d=V(axis)*r
+    plate(p,p+d*.24,r*1.29,steel,G,10)
+    plate(p+d*.19,p+d*.82,r,'A8ADB0',G,6)
+    plate(p+d*.81,p+d*.85,r*.47,'232730',B,6)
+def brace(a,b,width,depth,c,m):
+    diff=V(b)-V(a)
+    block((V(a)+V(b))/2,(width,depth,diff.length),c,m,diff.to_track_quat('Z','Y').to_euler())
+# Las superficies de la fundición tienen un grano distinto al de los vástagos cromados.
+u,v=np.mgrid[:160,:160].astype(np.float32)/160
+metalmap=normal('Fundición · grano',rng.standard_normal(u.shape).astype(np.float32)*.036+field(u,v,20)*.07)
+CAST=len(mats)
+mats.append(material('Fundición · esmalte horneado',.46,.42,(metalmap,.63)))
+graphite='31383F';gun='485058';oxide='912C1F';burnish='8B9499';petrol='315568'; machinery='274457'
+# Bastidor con pies aislantes y dos largueros. La cara que mira al visitante es −X.
 begin('Motor')
-box((0,0,.041),(1.12,.974,.08),'343338',M,.028)
-for d in [-1,1]:
-    for t in [-1,1]:
-        bolt(.484*d,.408*t,.081,.031)
-        box((d*.383,t*.236,.152),(.204,.1,.157),iron,M)
-for z,r,h,c,m in [(.078,.438,.264,iron,M),(.344,.413,.038,steel,G),(.38,.376,.028,ink,M),(.413,.349,.036,iron,M),(.45,.237,.048,black,M),(.497,.201,.026,steel,G),(.52,.211,.077,'323135',M),(.598,.132,.291,steel,G),(.852,.163,.038,iron,M),(.887,.183,.034,steel,G)]:
-    cyl(0,0,z,r,h,c,m,40,.005)
-for r,z,q in [(.386,.38,10),(.308,.449,12),(.18,.597,8)]:
-    for i in range(q): bolt(r*cos(tau*i/q),r*sin(tau*i/q),z)
-for i in range(5):
-    z=.598+i*.047
-    lathe(0,0,[(z,.135),(z+.008,.143),(z+.014,.158),(z+.022,.162),(z+.031,.157),(z+.041,.139),(z+.047,.136)],lambda u,v:mix('0B0B0D','262526',sin(v*pi)),B,28)
-for d in [-1,1]:
-    # Vástagos articulados
-    p=V((.19*d,-.209,.494));q=V((.328*d,-.12,.93))
-    for a,b,r,c,m in [(0,.51,.037,iron,M),(.08,.154,.046,steel,G),(.391,.45,.042,steel,G),(.51,.93,.022,steel,G),(.877,1,.036,iron,M)]:
-        rod(p.lerp(q,a),p.lerp(q,b),r,c,m,12)
-    for a in [p,q]:
-        rod(a-V((0,.038,0)),a+V((0,.038,0)),.048,iron,M)
-        rod(a-V((0,.05,0)),a-V((0,.038,0)),.029,steel,G,6)
-    box((d*.19,-.209,.465),(.118,.116,.062),iron,M)
-    for j in range(2):
-        curve([(.065*d,-.183,.47),(.183*d,-.262,.528+j*.02),(.29*d,-.25,.642),(.296*d,-.184,.758+j*.034),(.16*d,-.107,.845)],.011+j*.003,ink,B,7,4)
-    for i in range(3):
-        cyl(.065*d,-.183,.45+.017*i,.019+i*.002,.018,brass2,G,8)
-# Motor reductor
-for a,b,r,c,m in [(-.173,-.138,.087,iron,M),(-.136,.098,.087,'292A2D',M),(.097,.139,.096,steel,G),(.138,.216,.098,iron,M)]:
-    rod((.251,a,.63),(.251,b,.63),r,c,m,22)
-for i in range(13):
-    y=-.131+i*.017
-    rod((.251,y,.63),(.251,y+.008,.63),.094,'494B4B',M,18)
-box((.248,-.033,.51),(.16,.162,.128),iron,M)
-box((-.2,.102,.55),(.113,.16,.198),iron,M)
-box((-.234,.014,.554),(.031,.017,.081),'D5AF33',B)
-ball((-.226,.016,.625),(.012,.012,.012),'4BD56B',E,10,6)
-box((0,0,.927),(.78,.394,.061),ink,M,.02)
-for x in [-.34,.34]:
-    for y in [-.132,.132]:
-        rod((x,y,.882),(x,y,.9),.021,steel,G,6)
+for side in (-1,1):
+    for end in (-1,1):
+        x,y=.47*side,.396*end
+        box((x,y,.012),(.175,.176,.024),'18191B',B,.007)
+        box((x,y,.036),(.176,.179,.025),gun,CAST,.004)
+        bolt(x,y,.126,.022)
+        # Tapas del tubo, soldadura de esquina y tornillos de la cartela superior.
+        box((.551*side,y,.084),(.008,.123,.066),'1E2126',B,.003)
+        box((.307*side,y,.13),(.155,.125,.016),gun,CAST,.003)
+        bolt(.321*side,y,.138,.014)
+    box((0,side*.396,.083),(1.096,.136,.086),graphite,CAST,.008)
+    box((.474*side,0,.083),(.122,.67,.086),graphite,CAST,.008)
+    box((.243*side,0,.085),(.087,.68,.08),gun,CAST,.006)
+    for y in (-.323,.323):
+        curve([(.416*side,y,.118),(.432*side,y,.127),(.52*side,y,.127),(.53*side,y,.122)],.005,iron,M,5,1)
+    # Placa con manija en U.
+    for y in (-.096,.096):
+        box((.548*side,y,.093),(.024,.042,.058),burnish,G,.005)
+    curve([(.544*side,-.096,.1),(.573*side,-.096,.113),(.581*side,-.078,.119),(.581*side,.078,.119),(.573*side,.096,.113),(.544*side,.096,.1)],.009,gun,M,8,3)
+# Plataforma anular, anillos de apoyo con bridas y corona dentada.
+for z,r,h,c,m in [(.12,.398,.033,graphite,CAST),(.151,.351,.029,burnish,G),(.172,.309,.064,graphite,CAST),
+                   (.221,.329,.021,steel,G),(.241,.345,.067,iron,M),(.308,.346,.026,burnish,G),(.333,.379,.033,graphite,CAST),
+                   (.365,.352,.025,oxide,CAST),(.388,.336,.032,gun,CAST),(.42,.204,.055,graphite,M)]:
+    cyl(0,0,z,r,h,c,m,44,.003)
+def teeth(u,v):
+    phase=round(256*u)%4
+    a=tau*(u+(.0006 if phase in (0,2) else 0))
+    edge=min(1,v*3,(1-v)*3)
+    radius=.34 if phase in (0,3) else .367+.003*edge
+    return radius*cos(a),radius*sin(a),.244+.061*v
+surface(teeth,256,3,lambda u,v:burnish if round(u*256)%4 in (1,2) else graphite,M)
+for z,r,n in [(.153,.371,12),(.42,.306,12),(.475,.176,8)]:
+    for j in range(n):bolt(r*cos(j*tau/n),r*sin(j*tau/n),z,.013)
+# Cuna de la bisagra central. Su eje transversal soporta la cabeza basculante.
+for s in (-1,1):
+    box((0,s*.121,.479),(.279,.102,.079),graphite,CAST,.009)
+    box((0,s*.121,.656),(.129,.079,.334),gun,CAST,.009)
+    for side in (-1,1):
+        brace((.117*side,s*.122,.497),(.038*side,s*.122,.741),.047,.079,gun,CAST)
+        bolt(.103*side,s*.113,.519,.012)
+    a=s*.121
+    rod((0,a-.041,.802),(0,a+.041,.802),.104,graphite,CAST,28)
+    rod((0,s*.16,.802),(0,s*.197,.802),.079,burnish,G,24)
+    rod((0,s*.185,.802),(0,s*.206,.802),.063,steel,G,24)
+    rod((0,s*.2,.802),(0,s*.227,.802),.042,gun,M,6)
+    screw((0,s*.226,.802),(0,s,0),.018)
+    for j in range(6):
+        screw((.064*sin(j*tau/6),s*.196,.802+.064*cos(j*tau/6)),(0,s,0),.007)
+rod((0,-.192,.802),(0,.192,.802),.056,steel,G,24)
+box((0,0,.878),(.197,.138,.146),iron,M,.008)
+box((0,0,.95),(.78,.356,.059),graphite,CAST,.009)
+box((0,0,.984),(.703,.321,.02),'1B1B1A',B,.004)
+for d in (-1,1):
+    for s in (-1,1):
+        screw((.324*d,.118*s,.92),(0,0,-1),.016)
+        box((.229*d,.166*s,.953),(.138,.036,.035),burnish,G,.005)
+# Motorreductor horizontal aleteado con ventilador, caja de bornes y manguera flexible.
+mx=-.237
+mz=.573
+box((mx,0,.464),(.16,.237,.09),machinery,CAST,.009)
+for a,b,r,c,m in [(-.203,-.148,.118,machinery,CAST),(-.152,-.127,.121,petrol,CAST),
+                  (-.132,.127,.092,machinery,CAST),(.105,.137,.123,petrol,CAST),(.135,.147,.114,burnish,G),
+                  (.144,.229,.12,petrol,CAST)]:
+    rod((mx,a,mz),(mx,b,mz),r,c,m,24)
+for j in range(20):
+    a=tau*j/20
+    block((mx+.102*sin(a),-.01,mz+.102*cos(a)),(.008,.251,.031),petrol,CAST,(0,a,0),.002)
+for s in (-1,1):
+    for h in (-1,1):
+        x=mx+.082*s;z=mz+.082*h
+        plate((x,-.136,z),(x,.15,z),.006,steel,G,8)
+        screw((x,-.201,z),(0,-1,0),.009)
+plate((mx,-.203,mz),(mx,-.207,mz),.106,black,B,32)
+for j in range(4):
+    r=.025+j*.021
+    ring((mx,-.211,mz),(r,0,0),(0,0,r),.003,petrol,CAST,24,4)
+for j in range(10):
+    a=tau*j/10
+    plate((mx,-.21,mz),(mx+.106*cos(a),-.21,mz+.106*sin(a)),.0034,petrol,CAST,5)
+rod((mx,-.205,mz),(mx,-.216,mz),.027,gun,M)
+box((mx-.105,-.01,mz),(.056,.142,.101),machinery,CAST,.009)
+box((mx-.138,-.01,mz),(.01,.152,.109),petrol,CAST,.004)
+for a in [-1,1]:
+    for b in [-1,1]:screw((mx-.143,-.01+.059*a,mz+.041*b),(-1,0,0),.005)
+# Chapa y pictograma de tensión.
+box((mx-.144,-.011,mz),(.004,.087,.057),'C9C1AE',G,.001)
+for j in range(4):
+    box((mx-.147,-.024,mz+.014-j*.01),(.003,.043,.003),black,B,.0007)
+box((mx-.148,.014,mz),(.002,.025,.042),'FFA315',B,.0004)
+curve([(mx-.151,.009,mz+.015),(mx-.151,.02,mz),(mx-.151,.009,mz+.002),(mx-.151,.018,mz-.015)],.0019,black,B,5,1)
+for j in range(3):
+    rod((mx-.109,.063+j*.013,mz),(mx-.109,.076+j*.013,mz),.019,brass if j==1 else grey,G,8)
+curve([(mx-.109,.099,mz),(-.37,.144,.555),(-.359,.224,.428),(-.251,.289,.407),(-.118,.266,.496),(-.11,.214,.547)],.012,ink,B,9,5)
+box((-.129,.194,.556),(.209,.138,.181),machinery,CAST,.018)
+rod((-.159,.19,.579),(-.049,.19,.579),.112,petrol,CAST,20)
+rod((-.106,.19,.579),(-.037,.19,.579),.084,burnish,G,20)
+# Cilindros gemelos con horquillas, pasadores, camisa, racores y retorno.
+for side in [-1,1]:
+    p=V((.099*side,-.233,.484));q=V((.287*side,-.19,.859))
+    for a,b,r,c,m in [(0,.17,.029,gun,M),(.115,.222,.05,graphite,CAST),(.185,.52,.044,oxide,CAST),(.5,.575,.052,gun,M),(.56,.609,.045,steel,G),(.592,.919,.021,steel,G),(.888,.932,.033,brass2,G),(.922,1,.028,burnish,M)]:
+        rod(p.lerp(q,a),p.lerp(q,b),r,c,m,16)
+    for pos,sign in [(p,-1),(q,1)]:
+        for s in (-1,1):
+            box(pos+V((0,.037*s,.031*sign)),(.094,.022,.097),gun,CAST,.008)
+        rod(pos-V((0,.05,0)),pos+V((0,.05,0)),.046,gun,M)
+        rod(pos-V((0,.053,0)),pos+V((0,.053,0)),.025,steel,G,18)
+        screw(pos-V((0,.053,0)),(0,-1,0),.013)
+        box(pos+V((0,.017 if sign==-1 else .022,.064*sign)),(.114,.166,.02),graphite,CAST,.006)
+    for j in [0,1]:
+        tip=p.lerp(q,.154+.385*j)
+        for i in range(3):
+            rod(tip-V((0,.04+.012*i,0)),tip-V((0,.052+.012*i,0)),.019 if i!=2 else .014,brass if i!=1 else steel,G,6)
+        curve([tip-V((0,.074,0)),tip+V((side*.028,-.112,-.015)),(side*(.191+.092*j),-.313,.468),(side*(.222+.067*j),-.288,.384),(side*.392,-.146-.055*j,.365),(side*.395,.04,.38),(side*.281,.187,.461),(side*.217,.186,.492)],.011,ink,B,7,3)
+# Unidad secundaria y sus pasacables
+box((.194,.111,.541),(.184,.185,.261),graphite,CAST,.014)
+box((.194,.113,.682),(.192,.191,.037),gun,CAST,.006)
+for i in range(6):
+    box((.194,.016,.52+.018*i),(.122,.007,.008),ink,B,.002)
+for x in [.13,.25]:
+    for y in [.05,.163]:bolt(x,y,.7,.009)
+curve([(.228,.205,.584),(.238,.258,.594),(.241,.246,.718),(.153,.187,.849),(.149,.115,.926)],.013,ink,B,8,4)
 finish()
 
 # Almohadillado taurino. La sección del lomo es redonda y los flancos
@@ -370,9 +477,9 @@ for d in [-1,1]:
     p=facepoint(u,.461)
     tangent=(facepoint(u,.482)-facepoint(u,.437)).normalized()
     across=(facepoint(u-.009*d,.461)-facepoint(u+.009*d,.461)).normalized()
-    normal=tangent.cross(across).normalized()
-    if normal.y*d<0:normal=-normal
-    def eye(x,y,z):return tuple(p+tangent*x+normal*y+across*z)
+    eye_normal=tangent.cross(across).normalized()
+    if eye_normal.y*d<0:eye_normal=-eye_normal
+    def eye(x,y,z):return tuple(p+tangent*x+eye_normal*y+across*z)
     ball(eye(0,-.009,0),(.035,.026,.027),'140D08',E,18,9)
     ball(eye(0,.005,0),(.02,.016,.019),'392311',E,15,8)
     ball(eye(0,.012,0),(.017,.012,.014),'090606',E,14,7)
@@ -486,11 +593,11 @@ for i in range(12):
         t=tau*u
         a=abs((v-.5)*2)
         y=4.93*(v-.5)
-        crown=.142+.002*cos(i)
-        puck=.0024*sin((y*.5+x)*26+sin(19*y))+.002*sin(x*12+3*y+u*24)
+        crown=.144+.004*cos(i)+.005*sin(4*y+i)
+        puck=.0034*sin((y*.5+x)*26+sin(19*y))+.003*sin(x*12+3*y+u*24)+.009*a**7*sin(x*71+u*49+6*y)
         press=1-.556*a**27
         return (x+(.243+.002*sin(y*4))*sin(t)*(1-.113*a**28),y,.204+(.033+crown*press)*cos(t)+puck)
-    surface(channel,24,23,lambda u,v:mix('8B0312','C8061A',soft(.37+.68*cos(tau*u))),P,True,True,(1.42,7))
+    surface(channel,24,32,lambda u,v:mix('8B0312','C8061A',soft(.37+.68*cos(tau*u))),P,True,True,(1.42,7))
     if i:
         def weld(u,v):
             a=abs((v-.5)*2)
@@ -511,13 +618,18 @@ for d in (0,1):
 def post(x,y,h,r=.155):
     def wall(u,v):
         z,rad=spline([(.212,.64),(.275,.95),(.34,.999),(.389,.928),(.467,.958),(.535,1.),(.724,1.01),(h-.182,.995),(h-.094,.979),(h-.043,.866),(h-.017,.617),(h-.004,.337),(h,.044)],v)
-        s=rad*r+.0018*sin(u*tau*9+z*3)+.001*sin(11*z)
+        s=rad*r+.0029*sin(u*tau*9+z*3)+.002*sin(11*z)+.0048*exp(-55*(z-.46)**2)*sin(12*z+u*62)
         return x+cos(u*tau)*s,y+sin(u*tau)*s,z
-    surface(wall,16,14,lambda u,v:mix('545960','90939B',.83-.26*cos(v*pi*2)),P,True,True,(1.2,2.1))
+    surface(wall,20,20,lambda u,v:mix('545960','90939B',.83-.26*cos(v*pi*2)),P,True,True,(1.2,2.1))
     for z,rad,c in [(.357,r*.973,'6A696B'),(h-.093,r*.979,'888C8D')]:
         ring((x,y,z),(rad,0,0),(0,rad,0),.005,c,P,16,5)
     for ang in [.72,3.86]:
         curve([wall(ang/tau,i/12) for i in range(2,13)],.003,'717477',P,4,1)
+    # Faja de soldadura y doble vivo en cada columna.
+    for height,width,shade in [(.439,.059,'941528'),(.501,.016,'E0B397'),(h-.158,.025,'722433')]:
+        cyl(x,y,height,r*1.022,width,shade,P,20,.004)
+    for ang in (0,pi):
+        curve([wall(ang/tau,i/20) for i in range(5,19)],.004,'5A585C',P,4,1)
 spacing=1.212
 for i in range(-2,3):
     for j in range(-2,3):
@@ -528,9 +640,14 @@ def rail(x,y,dx,dy,z,r):
     def tube(u,v):
         t=tau*u
         a=abs((v-.5)*2)
-        rad=r*(1-.18*a**13)+.0017*sin(t*9+v*21)
-        return x+dx*v+dy/length*sin(t)*rad,y+dy*v-dx/length*sin(t)*rad,z+cos(t)*rad+.015*sin(v*pi)
+        rad=r*(1-.18*a**13)+.0025*sin(t*9+v*21)+.004*a**5*sin(t*5-v*17)
+        return x+dx*v+dy/length*sin(t)*rad,y+dy*v-dx/length*sin(t)*rad,z+cos(t)*rad-.021*sin(v*pi)
     surface(tube,14,9,lambda u,v:mix('7C0312','BD0418',soft(.21+.96*sin(v*pi)**.59)),P,True,True,(1.3,2))
+    for t in (.127,.873):
+        # Manguitos de refuerzo en los empalmes de la valla.
+        a=V((x,y,z))+V((dx,dy,0))*t
+        b=a+V((dx,dy,0))*(.039 if t<.5 else -.039)
+        rod(a,b,r*1.04,'8E081A',P,15)
     for u in (.17,.67):
         curve([tube(u,i/10) for i in range(11)],.0035,'A70613',P,4,1)
     for v in (.112,.888):
@@ -567,78 +684,227 @@ for d in [-1,1]:
     curve([(.421*d,2.425,2.274,.098),(.688*d,2.425,2.281,.127),(1.004*d,2.409,2.296,.113),(1.269*d,2.396,2.386,.082),(1.369*d,2.372,2.542,.055),(1.337*d,2.362,2.737,.016)],None,lambda u,v:mix('676767','242324',soft((v-.4)*1.4)),P,18,5)
     for j in [0,1]:
         ring((d*(.655+j*.052),2.425,2.285),(0,.127,0),(0,0,.127),.005,'777777',P,18,4)
+# Asas de lona con lengüetas de refuerzo en los laterales.
+for side in (-1,1):
+    for n in (-1,0,1):
+        y=1.626*n
+        for t in (-1,1):
+            box((2.597*side,y+.133*t,.142),(.027,.1,.129),'80111A',P,.009)
+        curve([(2.602*side,y-.139,.142),(2.66*side,y-.099,.16),(2.66*side,y+.099,.16),(2.602*side,y+.139,.142)],.015,graphite,B,8,3)
+# Collarín en torno al apoyo motriz y costura radial sobre la lona.
+for rad,thick,c in [(.413,.021,'6B1516'),(.444,.007,'D23C30'),(.463,.004,'EFA890')]:
+    ring((0,0,.4),(rad,0,0),(0,rad,0),thick,c,P,54,6)
+for j in range(12):
+    x=.524*cos(tau*j/12);y=.524*sin(tau*j/12)
+    cyl(x,y,.389,.022,.013,'651321',P,10)
+    cyl(x,y,.402,.015,.004,'BB9F7C',M,10)
+    cyl(x,y,.406,.008,.001,'331B19',B,8)
 # Escalón neumático de acceso
 for i in range(4):
     y=-2.542-.103*i
     h=.191-.022*i
     curve([(-.621,y,h/2,.048),(-.55,y,h/2,.49*h,.074),(.55,y,h/2,.49*h,.074),(.621,y,h/2,.043)],None,red if i<3 else grey,P,14,3)
+for d in (-1,1):
+    curve([(.534*d,-2.468,.165),(.534*d,-2.572,.196),(.534*d,-2.76,.152),(.534*d,-2.884,.117)],.015,'750A17',P,8,3)
+    # Banda oscura de vinilo protectora sobre los primeros dos tubos.
+    for i in (0,1,2):
+        y=-2.542-.103*i
+        curve([(.034*d,y,.192-.022*i),(.276*d,y,.192-.022*i),(.479*d,y,.19-.022*i)],.008,'73101A',P,6,1)
 finish()
 
-# Pupitre, paro de emergencia, control manual y monitor
+
+# Atlas de rótulos dibujado con una matriz de puntos propia.
+glyphs={
+ 'A':'0E11111F111111','B':'1E11111E11111E','C':'0F10101010100F','D':'1E11111111111E',
+ 'E':'1F10101E10101F','F':'1F10101E101010','G':'0F10101711110F','H':'1111111F111111',
+ 'I':'1F04040404041F','J':'0702020212120C','K':'11121418141211','L':'1010101010101F',
+ 'M':'111B1515111111','N':'11191513111111','O':'0E11111111110E','P':'1E11111E101010',
+ 'Q':'0E11111115120D','R':'1E11111E141211','S':'0F10100E01011E','T':'1F040404040404',
+ 'U':'1111111111110E','V':'11111111110A04','W':'1111111515150A','X':'11110A040A1111',
+ 'Y':'11110A04040404','Z':'1F01020408101F','0':'0E11131519110E','1':'040C040404040E',
+ '2':'0E11010204081F','3':'1E01010601011E','4':'02060A121F0202','5':'1F10101E01011E',
+ '6':'0E10101E11110E','7':'1F010204040404','8':'0E11110E11110E','9':'0E11110F01010E',
+ ' ':'00000000000000','-':'0000001F000000',':':'00040000000400'}
+labels=['BRAVIO','GIRO','RITMO','MODO','PARO','MANUAL','INICIO','RESET','AUTO','00:24','LISTO','BR-24','B-12','RODEO']
+atlas=np.zeros((512,384,3),dtype=np.float32)
+for j,word in enumerate(labels):
+    for i,ch in enumerate(word):
+        for row,bits in enumerate(bytes.fromhex(glyphs[ch])):
+            for x in range(5):
+                if (bits>>(4-x))&1:
+                    yy=j*32+4+(6-row)*3;xx=i*48+x*8+4
+                    atlas[yy:yy+3,xx:xx+8,:]=1.
+PRINT=len(mats)
+mats.append(material('Rotulación · serigrafía',.04,.46,None,pixels('Placas',atlas,False)))
+def lettering(word,pos,width,height,c='FFE8B6',front=False):
+    j=labels.index(word)
+    def label(u,v):
+        x=pos[0]+(u-.5)*width
+        if front:return x,pos[1],pos[2]+(v-.5)*height
+        return x,pos[1]+(v-.5)*height,pos[2]
+    start=len(verts)
+    surface(label,1,1,c,PRINT,False,False,(len(word)/8,1/16))
+    uv[start:]=[(a,b+j/16) for a,b in uv[start:]]
+# Pupitre de control, caja de transporte con perfiles de aleación y cerraduras.
 begin('Control')
 cx,cy=2.973,-1.023
-box((cx,cy,.494),(.612,.464,.94),ink,M,.023)
-box((cx,cy,.524),(.565,.479,.842),red,P,.015)
-for d in [-1,1]:
-    box((cx+d*.278,cy,.49),(.024,.495,.94),steel,G,.009)
-box((cx,cy,.985),(.675,.517,.104),iron,M)
-box((cx,cy,1.039),(.621,.462,.016),ink,B,.004)
-box((cx-.08,cy+.103,1.049),(.289,.166,.022),'29444A',E,.009)
-for j in range(7):
-    box((cx-.193+j*.038,cy+.099,1.062),(.016,.044+.039*sin(j),.004),'5CF2D1',E,.001)
-for j in range(4):
-    cyl(cx-.221+j*.072,cy-.051,1.048,.027,.013,'9CEE89' if j%2==0 else cream,P,12)
-cyl(cx+.191,cy+.113,1.048,.071,.019,'FFBA0D',P)
-cyl(cx+.191,cy+.113,1.063,.045,.075,red,P)
-cyl(cx+.191,cy-.095,1.048,.062,.026,iron,B)
-curve([(cx+.191,cy-.095,1.058),(cx+.145,cy-.107,1.179)],.014,steel,G)
-ball((cx+.145,cy-.107,1.179),(.042,)*3,red,P)
-box((cx,cy-.246,.524),(.481,.016,.681),iron,M,.015)
 for d in (-1,1):
-    for z in (.222,.83):
-        rod((cx+.21*d,cy-.253,z),(cx+.21*d,cy-.259,z),.009,steel,G,6)
-    box((cx+d*.31,cy,.741),(.043,.172,.028),steel,G,.009)
-for j in range(8):box((cx,cy-.257,.26+.024*j),(.234,.008,.012),ink,B,.003)
-for j in range(3):
-    cyl(cx-.184+j*.078,cy-.151,1.048,.032,.035,black,B,14)
-    cyl(cx-.184+j*.078,cy-.151,1.084,.029,.006,steel,G,14)
-    box((cx-.184+j*.078,cy-.136,1.091),(.003,.015,.003),ink,B,.001)
-for j in range(5):
-    box((cx+.096+j*.04,cy-.059,1.05),(.023,.011,.004),red if j>2 else cream,P,.001)
-# Cableado hasta el lateral de la colchoneta
+    for s in (-1,1):
+        cyl(cx+.239*d,cy+.18*s,.001,.037,.062,black,B,12)
+box((cx,cy,.498),(.605,.46,.904),'211F20',B,.016)
+for d in [-1,1]:
+    x=cx+d*.293
+    box((x,cy,.492),(.018,.482,.891),oxide,CAST,.006)
+    for s in [-1,1]:
+        box((x,cy+s*.23,.51),(.039,.039,.918),burnish,G,.009)
+        for z in [.079,.892]:
+            box((x,cy+s*.226,z),(.058,.066,.06),steel,G,.012)
+        for z in [.164,.438,.666,.819]:
+            screw((x,cy+s*.25,z),(0,s,0),.005)
+    # Asidero de transporte empotrado y enganche lateral.
+    box((cx+.303*d,cy,.621),(.013,.231,.137),black,B,.006)
+    box((cx+.314*d,cy,.626),(.014,.188,.09),gun,M,.004)
+    curve([(cx+.315*d,cy-.077,.633),(cx+.334*d,cy-.077,.646),(cx+.346*d,cy-.063,.638),(cx+.346*d,cy+.063,.638),(cx+.334*d,cy+.077,.646),(cx+.315*d,cy+.077,.633)],.009,burnish,G,7,2)
+    plate((cx+.346*d,cy-.061,.638),(cx+.346*d,cy+.061,.638),.013,black,B)
+    box((cx+.219*d,cy-.24,.774),(.072,.02,.144),steel,G,.009)
+    box((cx+.219*d,cy-.253,.768),(.046,.014,.074),graphite,M,.005)
+    screw((cx+.219*d,cy-.261,.765),(0,-1,0),.015)
+    for z in [.722,.833]:screw((cx+.219*d,cy-.251,z),(0,-1,0),.006)
+for z,h in [(.064,.044),(.781,.029),(.899,.029)]:
+    box((cx,cy,z),(.618,.483,h),burnish,G,.008)
+for j in range(8):box((cx,cy-.236,.21+.022*j),(.344,.017,.011),gun,M,.003)
+box((cx,cy-.234,.569),(.326,.013,.119),graphite,CAST,.004)
+lettering('BRAVIO',(cx,cy-.242,.565),.268,.069,cream,True)
+for s in [-1,1]:
+    for t in [-1,1]:screw((cx+.15*s,cy-.241,.567+.044*t),(0,-1,0),.005)
+# Panel inclinado en bloque. La cara frontal queda a -Y.
+start=len(verts)
+box((cx,cy,.981),(.688,.535,.094),graphite,CAST,.018)
+box((cx,cy,1.025),(.69,.532,.017),burnish,G,.005)
+box((cx,cy,1.037),(.657,.494,.012),'20242A',B,.004)
+for d in (-1,1):
+    for s in (-1,1):bolt(cx+.309*d,cy+.22*s,1.043,.007)
+    box((cx+.332*d,cy,1.032),(.024,.509,.045),gun,M,.005)
+# Pantalla, retroiluminación y escalas.
+box((cx-.084,cy+.099,1.048),(.321,.168,.023),graphite,M,.01)
+box((cx-.084,cy+.099,1.06),(.295,.149,.013),black,B,.004)
+box((cx-.084,cy+.099,1.067),(.274,.133,.004),'071B1C',E,.002)
+lettering('00:24',(cx-.154,cy+.114,1.07),.122,.063,'9BFFE7')
+lettering('MANUAL',(cx-.156,cy+.058,1.071),.098,.023,'B1FFB3')
+lettering('LISTO',(cx-.016,cy+.133,1.071),.081,.023,'B1FFB3')
 for i in range(2):
-    curve([(cx-.29,cy-.044*i,.196),(cx-.311,cy-.057*i,.175),(2.662,cy-.134,.027),(2.644,cy-.347,.008),(2.689,cy-.612,.012),(2.611,cy-.726+.084*i,.104),(2.574,cy-.751+.084*i,.131)],.009,black,B,7,4)
+    for j in range(9):
+        color='37454B' if j>(3+2*i) else ('FFD046' if j>4 else '39E4B0')
+        box((cx-.07+j*.013,cy+.056+i*.026,1.071),(.009,.019,.001),color,E,.0003)
+lettering('BR-24',(cx-.088,cy+.212,1.045),.085,.019)
+# Pulsadores de arranque, modos y restablecimiento.
+for j,word in enumerate(['INICIO','MANUAL','AUTO','RESET']):
+    x=cx-.22+j*.072
+    cyl(x,cy-.052,1.043,.027,.012,steel,G,14)
+    cyl(x,cy-.052,1.054,.023,.009,ink,B,14)
+    cyl(x,cy-.052,1.062,.019,.009,['7FD267',cream,'F4B63C','C0331B'][j],E,14)
+    lettering(word,(x,cy-.094,1.045),.061,.016)
+# Seta de paro con collarín de contraste.
+x=cx+.191;y=cy+.112
+cyl(x,y,1.044,.08,.013,'FFBC16',P,28)
+cyl(x,y,1.057,.05,.02,black,B,22)
+lathe(x,y,[(1.073,.03),(1.109,.03),(1.116,.045),(1.124,.049),(1.138,.049),(1.143,.042),(1.145,.024)],'D4060F',P,28)
+ring((x,y,1.143),(.031,0,0),(0,.031,0),.0013,cream,P,18,4)
+lettering('PARO',(x,cy+.211,1.045),.085,.019)
+# Joystick con fuelle de caucho.
+x=cx+.19;y=cy-.11
+cyl(x,y,1.044,.073,.009,gun,M,22)
+for j in range(4):
+    z=1.053+j*.016
+    r=.061-.011*j
+    lathe(x-.002*j,y,[(z,r-.007),(z+.007,r),(z+.011,r),(z+.017,r-.012)],black,B,18)
+rod((x-.006,y,1.11),(x-.012,y-.012,1.153),.012,steel,G,12)
+ball((x-.012,y-.012,1.156),(.037,)*3,'C82116',P)
+for j in range(3):
+    x=cx-.213+j*.105;y=cy-.157
+    cyl(x,y,1.043,.036,.012,gun,M,18)
+    cyl(x,y,1.054,.028,.032,black,B,18)
+    cyl(x,y,1.085,.025,.007,burnish,G,18)
+    for t in range(11):
+        a=(t-5)*.44
+        plate((x+sin(a)*.039,y+cos(a)*.039,1.045),(x+sin(a)*.046,y+cos(a)*.046,1.045),.0012,cream if t<9 else red,B,4)
+    a=(j-1)*.7
+    plate((x,y,1.093),(x+sin(a)*.026,y+cos(a)*.026,1.093),.002,ink,B,5)
+    lettering(['GIRO','RITMO','MODO'][j],(x,cy-.215,1.045),.06,.017)
+orient(start,(cx,cy,1.032),(.16,0,0))
+# Conectores flexibles y recorridos a ras del suelo.
+for i in range(2):
+    sy=cy-.066*i
+    for j in range(3):
+        rod((cx-.299-.017*j,sy,.189),(cx-.317-.017*j,sy,.189),.026-j*.004,ink if j!=1 else steel,M,10)
+    curve([(cx-.349,sy,.189),(cx-.355,sy,.165),(2.632,sy-.089,.021),(2.651+.026*i,cy-.34,.012),(2.717+.02*i,cy-.604,.012),(2.668,cy-.73+.084*i,.073),(2.595,cy-.751+.084*i,.131)],.009,black,B,7,4)
     rod((2.555,cy-.751+.084*i,.131),(2.612,cy-.751+.084*i,.131),.022,'2C2A2A',B,12)
 finish()
-# Sonido de dos vías
+
+# Panel microperforado. Una baldosa de dieciséis perforaciones se repite sobre el recinto.
+v,u=np.mgrid[:96,:96].astype(np.float32)/96
+g=(u*4+np.floor(v*4)*.5)%1
+d=np.sqrt((g-.5)**2+((v*4)%1-.5)**2)
+val=np.clip((d-.31)*25,0,1)
+grill=pixels('Rejilla · microperforaciones',np.repeat((.096+val*.904)[:,:,None],3,axis=2),False)
+grip=normal('Rejilla · relieve',np.clip((d-.28)*11,0,1)*2)
+PERF=len(mats)
+mats.append(material('Rejilla acústica',.49,.43,(grip,.8),grill))
 for d in [-1,1]:
     begin('BocinaL' if d<0 else 'BocinaR')
     x,y=d*2.969,1.716
-    cyl(x,y,.016,.236,.041,iron,M,25)
-    cyl(x,y,.042,.033,1.021,ink,M,16)
-    cyl(x,y,.57,.042,.087,steel,M,16)
-    box((x,y,1.404),(.481,.394,.794),black,B,.049)
-    box((x,y-.192,1.412),(.434,.033,.734),iron,M,.014)
-    for z,r in [(1.303,.178),(1.632,.091)]:
-        ball((x,y-.226,z),(r,.041,r),'161419',B,24,8)
-        ring((x,y-.23,z),(r,0,0),(0,0,r),.008,'95151B',P,30,6)
-        ring((x,y-.245,z),(r*.85,0,0),(0,0,r*.85),.013,iron,B,24,6)
-        ball((x,y-.26,z),(.37*r,.042,.37*r),iron,M,18,8)
-    box((x,y-.224,1.079),(.134,.022,.027),brass,G,.004)
-    for m in (-1,1):
-        for z in (1.078,1.383,1.663,1.747):
-            rod((x+.192*m,y-.207,z),(x+.192*m,y-.216,z),.008,'726F6C',G,6)
-        box((x+.241*m,y,1.455),(.021,.171,.076),black,B)
-        box((x+.253*m,y,1.455),(.013,.114,.029),iron,M,.007)
-    for z,r in [(1.303,.178),(1.632,.091)]:
-        for i in (0,1,2):
-            rr=r*(.52+.095*i)
-            ring((x,y-.26+.005*i,z),(rr,0,0),(0,0,rr),.003,'383638',B,21,4)
-    cyl(x,y,.058,.056,.047,iron,M,16)
-    cyl(x,y,.93,.049,.088,iron,M,16)
-    curve([(x,y+.208,1.175),(x+.006,y+.236,.958),(x,y+.05,.824),(x-.05,y+.037,.525),(x+.028,y+.058,.301),(x+.061,y+.08,.065),(x-.04*d,y+.247,.018),(x-.304*d,y+.396,.018),(x-.555*d,y+.481,.018)],.009,'17161A',B,6,5)
-    rot=Euler((0,0,-d*.543)).to_matrix()
-    verts[:]=[tuple(rot@(V(point)-V((x,y,0)))+V((x,y,0))) for point in verts]
+    # Trípode telescópico con tirantes y collar de bloqueo.
+    cyl(x,y,.154,.023,1.041,graphite,M,16)
+    cyl(x,y,.692,.018,.511,burnish,G,16)
+    for z,r,h in [(.187,.043,.058),(.494,.045,.089),(.7,.036,.057),(1.031,.046,.052)]:
+        cyl(x,y,z,r,h,ink,B,14)
+        screw((x,y-r,z+h*.47),(0,-1,0),.012)
+    for j in range(3):
+        a=tau*j/3+.51
+        axis=V((cos(a),sin(a),0))
+        A=V((x,y,.543))+axis*.031
+        Btm=V((x,y,.024))+axis*.344
+        rod(A,Btm,.019,graphite,M,10)
+        rod(A.lerp(Btm,.896),Btm,.025,black,B,10)
+        rod(V((x,y,.211))+axis*.019,A.lerp(Btm,.56),.009,burnish,G,8)
+        rod(A.lerp(Btm,.515),A.lerp(Btm,.601),.023,gun,M,10)
+    box((x,y,1.46),(.439,.369,.769),'1A1B20',B,.054)
+    box((x,y-.165,1.462),(.447,.108,.764),'252930',B,.036)
+    box((x,y-.207,1.464),(.404,.034,.711),ink,B,.011)
+    # Relieve visible a través de la malla mediante sombreado PBR y arranque de la bocina.
+    for z,r in [(1.359,.173),(1.675,.084)]:
+        ball((x,y-.226,z),(r,.039,r),graphite,B,24,8)
+        ring((x,y-.245,z),(r,0,0),(0,0,r),.008,gun,M,28,6)
+    def grill_pos(u,v):
+        z=(v-.5)*.695
+        xx=(u-.5)*.390
+        return x+xx,y-.249-.026*(1-4*(u-.5)**2),1.463+z
+    def speaker(u,v):
+        xx,_,zz=grill_pos(u,v)
+        a=sqrt((xx-x)**2+(zz-1.359)**2)/.17
+        b=max(abs(xx-x)/.141,abs(zz-1.674)/.091)
+        def tilt(t):return .45*exp(-((t-.94)*10)**2)+.28*exp(-((t-.32)*12)**2)+.12*exp(-((t-.65)*4)**2)
+        return mix('242930','929BA6',.11+tilt(a)+tilt(b))
+    surface(grill_pos,24,36,speaker,PERF,False,False,(14,25))
+    for s in (-1,1):
+        xx=x+.194*s
+        box((xx,y-.229,1.464),(.012,.053,.714),iron,M,.004)
+        for z in (1.148,1.398,1.678,1.784):
+            screw((xx,y-.253,z),(0,-1,0),.005)
+        box((x+.219*s,y,1.535),(.014,.185,.094),graphite,B,.005)
+        box((x+.224*s,y,1.531),(.012,.153,.054),black,B,.005)
+        rod((x+.231*s,y-.061,1.54),(x+.231*s,y+.061,1.54),.009,gun,M,9)
+        z=1.463+s*.346
+        curve([(x-.191,y-.241,z),(x-.134,y-.26,z),(x,y-.269,z),(x+.134,y-.26,z),(x+.191,y-.241,z)],.011,gun,M,6,2)
+    box((x,y-.276,1.164),(.091,.011,.045),oxide,CAST,.005)
+    lettering('B-12',(x,y-.284,1.164),.079,.029,cream,True)
+    box((x,y+.187,1.37),(.159,.021,.368),graphite,M,.01)
+    for j in range(3):
+        rod((x-.04+j*.04,y+.198,1.392),(x-.04+j*.04,y+.219,1.392),.014,steel,G,10)
+    for j in range(5):
+        box((x,y+.198,1.441+j*.017),(.116,.009,.009),black,B,.003)
+    curve([(x,y+.198,1.242),(x,y+.238,1.211),(x+.016,y+.174,1.047),(x,y+.041,.974),(x-.019,y+.023,.525),(x+.027,y+.049,.315),(x+.066,y+.083,.047),(x-.04*d,y+.247,.018),(x-.304*d,y+.396,.018),(x-.555*d,y+.481,.018)],.008,'17161A',B,6,4)
+    orient(0,(x,y,0),(0,0,-d*.48))
     finish()
 
 # Oclusión ambiental de radio corto precalculada. Se guarda por vértice para

@@ -1,6 +1,7 @@
-import { MoveHorizontal, ArrowUpRight, Timer, ArrowUp } from 'lucide-react'
+import { MoveHorizontal, ArrowUpRight, ArrowUp } from 'lucide-react'
 import { QuoteProvider, Cotizador } from '../src/cotizador'
 import { Contacto } from '../src/contacto'
+import { Peques, Espacio, Redes } from './Fiesta'
 import Header from './Header'
 import Motion from './Motion'
 import Telefono from './Telefono'
@@ -11,7 +12,7 @@ const chapters = [
     1.52,
     'Puro',
     'nervio',
-    'Un eje de acero, dos movimientos. El motor combina giros y balanceos para que no le agarres el modo.',
+    'La corona dentada hace girar la base. El eje de acero permite que la montura se incline al mismo tiempo. Ahí empieza el relajo.',
   ],
   [
     2.47,
@@ -35,7 +36,25 @@ const chapters = [
     4.97,
     'Tú marcas',
     'el ritmo',
-    'La consola permite ajustar el giro y parar la monta. Dos bocinas para que se oigan las porras. Y los gritos.',
+    'Con la palanca y los mandos de giro y balanceo, el operador ajusta la intensidad. El paro queda al alcance de su mano.',
+  ],
+  [
+    5.8,
+    'Porras a',
+    'todo volumen',
+    'Dos bocinas sobre tripié para la música y el llamado a pista. Tus cuates se encargan de los gritos.',
+  ],
+  [
+    6.63,
+    'Se busca',
+    'valiente',
+    'Una mano en la cuerda, la otra arriba. A ver si te dura esa sonrisita cuando el toro cambie de rumbo.',
+  ],
+  [
+    7.82,
+    'Que empiece',
+    'el relajo',
+    'Tú pones la banda. Nosotros llevamos el ruedo, el operador y todo el equipo para armar la fiesta.',
   ],
 ]
 
@@ -46,16 +65,18 @@ function Ruedo() {
         <div id="toro"></div>
         <div className="stage">
           <section className="cover" aria-label="Bravío, renta de toro mecánico">
-            <img
-              className="hero-print"
-              fetchPriority="high"
-              src="./3d/portada.webp"
-              srcSet="./3d/portada-m.webp 960w, ./3d/portada.webp 1700w"
-              sizes="(max-width: 680px) 108vw, 105vh"
-              width="1700"
-              height="1530"
-              alt=""
-            />
+            <div className="print-entry">
+              <img
+                className="hero-print"
+                fetchPriority="high"
+                src="./3d/portada.webp?v=5"
+                srcSet="./3d/portada-m.webp?v=5 960w, ./3d/portada.webp?v=5 1700w"
+                sizes="(max-width: 680px) 108vw, 105vh"
+                width="1700"
+                height="1530"
+                alt=""
+              />
+            </div>
             <div className="playbill">
               <h1>
                 <span className="opening">
@@ -104,7 +125,7 @@ function Ruedo() {
             >
               <img
                 className="kit-view"
-                src="./3d/bravio.webp"
+                src="./3d/bravio.webp?v=5"
                 loading="lazy"
                 width="1600"
                 height="1152"
@@ -190,7 +211,7 @@ function Eventos() {
               Un turno a la vez, modo suave y un adulto presente. El operador verifica los límites
               del equipo antes de cada monta.
             </p>
-            <a href="#menores">
+            <a href="#peques">
               Seguridad para peques <ArrowUpRight aria-hidden="true" />
             </a>
           </article>
@@ -281,7 +302,10 @@ function Preguntas() {
           <p>
             Se monta de uno en uno, con movimientos suaves, cama inflable y control de parada en
             manos del operador. Si el menor no cumple los requisitos, quiere bajar o hay alguna
-            duda, se suspende el turno. Toda monta conlleva riesgo de caída.
+            duda, se suspende el turno. Toda monta conlleva riesgo de caída.{' '}
+            <a className="parent-link" href="#peques">
+              Consulta la guía para familias.
+            </a>
           </p>
         </details>
         <details>
@@ -324,18 +348,47 @@ function Footer() {
       <a className="final-mark" href="#inicio" aria-label="Volver al inicio">
         <img src="./art/bravio.svg" width="1170" height="330" alt="Bravío" />
       </a>
-      <div className="ender">
-        <button className="challenge">
-          ¿Aguantas 8 segundos? <Timer aria-hidden="true" />
-        </button>
-        <a href="#inicio">
-          Volver arriba <ArrowUp aria-hidden="true" />
-        </a>
+      <div className="ranch-directory">
+        <nav aria-label="Mapa del sitio">
+          <h3>El ruedo</h3>
+          <a href="#toro">El toro 3D</a>
+          <a href="#eventos">Eventos</a>
+          <a href="#peques">Para peques</a>
+          <a href="#accion">En acción</a>
+        </nav>
+        <nav aria-label="Planear el evento">
+          <h3>Tu fiesta</h3>
+          <a href="#pista">Cómo funciona</a>
+          <a href="#espacio">Espacio necesario</a>
+          <a href="#cotizar">Cotizador</a>
+          <a href="#preguntas">Preguntas</a>
+        </nav>
+        <address>
+          <h3>La base</h3>
+          <p>
+            Privada del Estribo 27
+            <br />
+            Col. Rancho Estrella
+            <br />
+            Ciudad de México
+          </p>
+          <a href="#contacto">
+            hola@bravio.example <ArrowUpRight size={16} />
+          </a>
+        </address>
+        <div>
+          <h3>La banda</h3>
+          <Redes />
+          <a className="ticket" href="#contacto">
+            <span>Escríbenos</span>
+            <ArrowUpRight size={18} />
+          </a>
+        </div>
       </div>
       <div className="credits">
-        <span>Bravío · CDMX y área metropolitana · Proyecto ficticio</span>
-        <a href="https://github.com/alexis01001415-oss/bravio-rodeo" target="_blank" rel="noopener">
-          Código y fuentes ↗
+        <span>© Bravío · Proyecto ficticio · Dirección y redes simuladas</span>
+        <a href="#inicio">
+          Volver arriba <ArrowUp aria-hidden="true" />
         </a>
       </div>
     </footer>
@@ -357,8 +410,10 @@ export default function Home() {
       <main>
         <Ruedo />
         <Eventos />
+        <Peques />
         <Telefono />
         <Montaje />
+        <Espacio />
         <Cotizador />
         <Preguntas />
         <Contacto />

@@ -31,7 +31,7 @@ export function initAssembly(reduce, controller) {
   const sync = () => {
     const pos = playhead.position
     p = pos <= 2 ? pos * 0.5 : pos - 1
-    assembly.classList.toggle('last', p > 5.32)
+    assembly.classList.toggle('last', p > 8.07)
     if (render) render(p)
     else if (p > 0.001 || loading) {
       boot()
@@ -71,7 +71,7 @@ export function initAssembly(reduce, controller) {
     },
   })
   film
-    .to(playhead, { position: 6.65, duration: 6.65, ease: 'none', onUpdate: sync }, 0)
+    .to(playhead, { position: 9.45, duration: 9.45, ease: 'none', onUpdate: sync }, 0)
     .to('.opening', { yPercent: -130, autoAlpha: 0, duration: 0.32 }, 0.025)
     .to('.horn-type', { scale: 1.27, yPercent: -33, autoAlpha: 0, duration: 0.62 }, 0.02)
     .to('.punchline', { yPercent: 86, autoAlpha: 0, duration: 0.35 }, 0.015)
@@ -84,11 +84,11 @@ export function initAssembly(reduce, controller) {
     .to('.grid', { opacity: 0.11, duration: 1.43 }, 2.31)
     .to(assembly, { '--blue': 0, duration: 1.2 }, 2.31)
     .to('.model', { '--shade': 1, duration: 0.47 }, 4.01)
-    .to('.model', { '--shade': 0, duration: 0.25 }, 6.05)
-    .to('.arena-paper', { opacity: 1, duration: 0.6 }, 6)
+    .to('.model', { '--shade': 0, duration: 0.25 }, 8.93)
+    .to('.arena-paper', { opacity: 1, duration: 0.54 }, 8.82)
     .to(hint, { autoAlpha: 1, duration: 0.24 }, 1.82)
     .to(hint, { autoAlpha: 0, duration: 0.22 }, 2.26)
-    .to(hint, { autoAlpha: 1, duration: 0.2 }, 6.39)
+    .to(hint, { autoAlpha: 1, duration: 0.2 }, 9.21)
     .fromTo('.drag-note svg', { x: -5 }, { x: 4, duration: 0.14, repeat: 3, yoyo: true }, 1.92)
   notes.forEach((note, i) => {
     const at = i ? time(+note.dataset.at) : 1.56

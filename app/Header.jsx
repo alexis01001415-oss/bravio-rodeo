@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { animate, stagger } from 'animejs'
 import { gsap } from 'gsap'
-import { ArrowUpRight, X } from 'lucide-react'
+import { ArrowUpRight } from 'lucide-react'
 
 function reducedMotion() {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -29,7 +29,7 @@ function Emblem({ onNavigate }) {
       )
       .fromTo(
         flares,
-        { opacity: 0, scaleY: 0.01 },
+        { opacity: 0, svgOrigin: '58 59', scaleY: 0.01 },
         { opacity: 1, scaleY: 1, duration: 0.27, ease: 'power2.out' },
         0.08,
       )
@@ -113,7 +113,7 @@ function MenuLink({ href, className, children }) {
   )
 }
 
-function Navigation({ open, onClose, onPlay }) {
+function Navigation({ open, onClose }) {
   const menu = useRef(null)
 
   useLayoutEffect(() => {
@@ -163,7 +163,7 @@ function Navigation({ open, onClose, onPlay }) {
     >
       <div className="bento">
         <MenuLink href="#toro" className="nav-bull">
-          <img src="./3d/bravio.webp?v=2" loading="lazy" width="1600" height="1152" alt="" />
+          <img src="./3d/bravio.webp?v=5" loading="lazy" width="1600" height="1152" alt="" />
           <span>El toro 3D</span>
         </MenuLink>
         <MenuLink href="#eventos" className="nav-events">
@@ -182,17 +182,10 @@ function Navigation({ open, onClose, onPlay }) {
         <MenuLink href="#preguntas" className="nav-faq">
           <span>Preguntas</span>
         </MenuLink>
-        <button
-          type="button"
-          className="challenge"
-          aria-label="Jugar al reto de los ocho segundos"
-          aria-haspopup="dialog"
-          aria-controls="juego"
-          onClick={onPlay}
-        >
+        <MenuLink className="nav-kids" href="#peques">
           <span className="lottie" aria-hidden="true" data-name="herradura" />
-          <span>Reto de 8 s</span>
-        </button>
+          <span>Para peques</span>
+        </MenuLink>
         <MenuLink href="#contacto" className="nav-talk">
           <span>Contacto</span>
         </MenuLink>
@@ -201,130 +194,10 @@ function Navigation({ open, onClose, onPlay }) {
   )
 }
 
-function score(time) {
-  const difference = Math.abs(800 - time)
-  const seconds = (difference / 100).toFixed(2)
-  if (difference <= 5) return '¡Campeón del rodeo!'
-  if (difference < 25) return '¡Por un pelo! A ' + seconds + ' s del récord.'
-  return (time > 800 ? 'Te pasaste por ' : 'Te faltaron ') + seconds + ' s.'
-}
-
-function Game({ open, onClose }) {
-  const modal = useRef(null)
-  const start = useRef(null)
-  const [startedAt, setStartedAt] = useState(null)
-  const [time, setTime] = useState(null)
-  const running = startedAt !== null
-
-  useEffect(() => {
-    if (!open) return
-    const dialog = modal.current
-    dialog.showModal()
-    start.current.focus({ preventScroll: true })
-    if (reducedMotion()) return
-    const entrance = animate(dialog, {
-      scale: [0.82, 1],
-      rotate: [-5, 0],
-      duration: 520,
-      ease: 'outBack',
-    })
-    return () => entrance.revert()
-  }, [open])
-
-  // El contador usa centésimas. Cuando se oculta, deja de dibujar fotogramas.
-  useEffect(() => {
-    if (startedAt === null) return
-    let frame
-    function tick() {
-      const elapsed = performance.now() - startedAt
-      setTime(Math.round(elapsed / 10))
-      if (elapsed < 3000) frame = requestAnimationFrame(tick)
-    }
-    frame = requestAnimationFrame(tick)
-    const limit = setTimeout(
-      () => {
-        setTime(3000)
-        setStartedAt(null)
-      },
-      Math.max(0, startedAt + 30000 - performance.now()),
-    )
-    return () => {
-      cancelAnimationFrame(frame)
-      clearTimeout(limit)
-    }
-  }, [startedAt])
-
-  function toggleTimer() {
-    const now = performance.now()
-    if (running) {
-      setTime(Math.min(3000, Math.round((now - startedAt) / 10)))
-      setStartedAt(null)
-    } else {
-      setTime(0)
-      setStartedAt(now)
-    }
-  }
-
-  return (
-    <dialog
-      ref={modal}
-      id="juego"
-      aria-labelledby="challenge-title"
-      aria-describedby="challenge-rules"
-      onClose={() => {
-        setStartedAt(null)
-        setTime(null)
-        onClose()
-      }}
-      onClick={(e) => {
-        if (e.currentTarget !== e.target) return
-        const rect = e.currentTarget.getBoundingClientRect()
-        if (
-          e.clientX < rect.left ||
-          e.clientX > rect.right ||
-          e.clientY < rect.top ||
-          e.clientY > rect.bottom
-        )
-          e.currentTarget.close()
-      }}
-    >
-      <button
-        type="button"
-        aria-label="Cerrar reto"
-        className="game-close"
-        onClick={() => modal.current.close()}
-      >
-        <X aria-hidden="true" />
-      </button>
-      <div className="kicker">Reto Bravío</div>
-      <h2 id="challenge-title">
-        Clava los <em>8 s.</em>
-      </h2>
-      <p id="challenge-rules">
-        Arranca el reloj y páralo a los 8 segundos. Después del segundo 3, cuenta de memoria.
-      </p>
-      <output className="counter" aria-live="off">
-        {running && time >= 300 ? '?.??' : ((time ?? 0) / 100).toFixed(2)}
-      </output>
-      <div className="result" aria-live="polite">
-        {running
-          ? 'Detén el reloj a los 8 segundos'
-          : time === null
-            ? '¿Listo para la monta?'
-            : score(time)}
-      </div>
-      <button ref={start} type="button" className="ticket game-start" onClick={toggleTimer}>
-        <span>{running ? '¡Parar!' : time === null ? 'Iniciar reto' : 'Otra vuelta'}</span>
-      </button>
-    </dialog>
-  )
-}
-
 export default function Header() {
   const toggle = useRef(null)
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const [gameOpen, setGameOpen] = useState(false)
 
   useEffect(() => {
     function update() {
@@ -339,13 +212,6 @@ export default function Header() {
     }
   }, [])
 
-  useEffect(() => {
-    const challenge = document.querySelector('#pie .challenge')
-    const play = () => setGameOpen(true)
-    challenge?.addEventListener('click', play)
-    return () => challenge?.removeEventListener('click', play)
-  }, [])
-
   const closeMenu = useCallback(() => {
     setMenuOpen(false)
     toggle.current.focus({ preventScroll: true })
@@ -357,34 +223,26 @@ export default function Header() {
   return (
     <>
       <header id="cabecera" className={scrolled ? 'scrolled' : undefined}>
-        <button
-          ref={toggle}
-          type="button"
-          className="menu-toggle"
-          aria-label={menuOpen ? 'Cerrar menú' : 'Menú'}
-          aria-expanded={menuOpen}
-          aria-controls="menu"
-          onClick={() => setMenuOpen((previous) => !previous)}
-        >
-          <span className="burger" />
-          <span>{menuOpen ? 'Cerrar' : 'Menú'}</span>
-        </button>
         <Emblem onNavigate={navigate} />
         <div className="tools">
           <a className="ticket compact" href="#cotizar" onClick={navigate}>
             <span>Cotizar</span>
           </a>
+          <button
+            ref={toggle}
+            type="button"
+            className="menu-toggle"
+            aria-label={menuOpen ? 'Cerrar menú' : 'Menú'}
+            aria-expanded={menuOpen}
+            aria-controls="menu"
+            onClick={() => setMenuOpen((previous) => !previous)}
+          >
+            <span className="burger" />
+            <span>{menuOpen ? 'Cerrar' : 'Menú'}</span>
+          </button>
         </div>
-        <Navigation
-          open={menuOpen}
-          onClose={closeMenu}
-          onPlay={() => {
-            closeMenu()
-            setGameOpen(true)
-          }}
-        />
+        <Navigation open={menuOpen} onClose={closeMenu} />
       </header>
-      <Game open={gameOpen} onClose={() => setGameOpen(false)} />
     </>
   )
 }
