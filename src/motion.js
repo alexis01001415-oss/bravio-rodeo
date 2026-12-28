@@ -155,7 +155,15 @@ export function initMotion(reduce, signal) {
       scrollTrigger: { trigger: '.ranch-directory', start: 'top 96%' },
     })
     const pie = document.getElementById('pie')
-    const resize = new ResizeObserver(() => ScrollTrigger.refresh())
+    const heights = new WeakMap()
+    const resize = new ResizeObserver((entries) => {
+      let changed = false
+      for (const { target, contentRect } of entries) {
+        if (heights.has(target) && heights.get(target) !== contentRect.height) changed = true
+        heights.set(target, contentRect.height)
+      }
+      if (changed) ScrollTrigger.refresh()
+    })
     resize.observe(document.querySelector('#preguntas'))
     resize.observe(document.querySelector('#peques'))
     signal.addEventListener('abort', () => resize.disconnect(), { once: true })

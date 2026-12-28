@@ -595,3 +595,8 @@
 #accion .phone {
   backface-visibility: hidden;
 }
+
+/* El panel tiene una altura fija. Sus iconos no intervienen en el primer trazado de la portada. */
+#accion .cinema:not(.prepared) {
+  content-visibility: auto;
+}

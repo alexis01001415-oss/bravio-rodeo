@@ -73,6 +73,11 @@ try {
     await state(() => !document.documentElement.classList.contains('loading'))
     await page.locator('.hero-print').evaluate((e) => e.decode())
     await capture('cartel')
+    assert.equal(
+      await page.locator('#accion .cinema.prepared, #accion video[src]').count(),
+      0,
+      'El teléfono debe esperar hasta que se acerque a la vista',
+    )
     await page.keyboard.press('Shift')
     await page.waitForSelector('.is-live canvas')
     await wait(320)
@@ -154,6 +159,7 @@ try {
     await capture('galeria')
     await menu('.nav-film')
     await state(() => document.querySelector('video').readyState >= 2)
+    assert.equal(await page.locator('#accion .cinema.prepared').count(), 1)
     assert.equal(await page.locator('video').evaluate((v) => v.videoWidth), 1920)
     for (const n of [
       0, 0.064, 0.121, 0.152, 0.229, 0.29, 0.36, 0.48, 0.62, 0.794, 0.96, 0.64, 0.23,

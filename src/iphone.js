@@ -1,5 +1,4 @@
 import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 const range = (a, b, t) => Math.max(0, Math.min(1, (t - a) / (b - a)))
 const smooth = (a, b, t) => {
   const n = range(a, b, t)
@@ -245,7 +244,8 @@ export function initPhone(reduce, signal) {
     sync()
   }
 
-  if (!reduce) {
+  // El marco y los iconos solo se miden cuando el teléfono se acerca a la vista.
+  function startCamera() {
     measure()
     record(0)
     const frame = { p: 0 }
@@ -269,8 +269,11 @@ export function initPhone(reduce, signal) {
     async ([entry]) => {
       if (!entry.isIntersecting || signal.aborted) return
       nearby.disconnect()
+      panel.classList.add('prepared')
       prepare()
       if (reduce) return
+      const tracking = gsap.context(startCamera)
+      signal.addEventListener('abort', () => tracking.revert(), { once: true })
       try {
         const { createHand } = await import('./hand.js')
         if (signal.aborted) return
