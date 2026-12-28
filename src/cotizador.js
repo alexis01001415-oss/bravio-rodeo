@@ -13,8 +13,9 @@ const currency = new Intl.NumberFormat('es-MX', {
   currency: 'MXN',
   maximumFractionDigits: 0,
 })
-const money = n => currency.format(n)
-const star = '<svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M16 1 20.3 11.1 31.3 12.1 23 19.4 25.5 30.1 16 24.5 6.5 30.1 9 19.4.7 12.1 11.7 11.1Z"/></svg>'
+const money = (n) => currency.format(n)
+const star =
+  '<svg aria-hidden="true" viewBox="0 0 32 32" fill="currentColor"><path d="M16 1 20.3 11.1 31.3 12.1 23 19.4 25.5 30.1 16 24.5 6.5 30.1 9 19.4.7 12.1 11.7 11.1Z"/></svg>'
 
 function calculate(form) {
   const data = new FormData(form)
@@ -24,19 +25,24 @@ function calculate(form) {
   const items = [
     { title: 'Renta de ' + includedHours + ' horas', price: base, count: 1 },
     { title: additional === 1 ? 'Hora extra' : 'Horas extra', price: hourly, count: additional },
-    ...extras.map(item => ({ ...item, count: Number(data.has(item.id)) })),
+    ...extras.map((item) => ({ ...item, count: Number(data.has(item.id)) })),
   ]
   const total = items.reduce((sum, item) => sum + item.count * item.price, 0)
-  const code = 'BR-' + event.charAt(0) + hours + '-' + extras.map(({id}) => Number(data.has(id))).join('')
+  const code =
+    'BR-' + event.charAt(0) + hours + '-' + extras.map(({ id }) => Number(data.has(id))).join('')
   return { event, hours, items, total, code }
 }
 
 function choices(name, options, selected, suffix = '') {
-  return options.map(value => `
+  return options
+    .map(
+      (value) => `
     <label>
       <input type="radio" name="${name}" value="${value}" ${value === selected ? 'checked' : ''}>
       <span>${value}${suffix}</span>
-    </label>`).join('')
+    </label>`,
+    )
+    .join('')
 }
 
 export function initCotizador() {
@@ -60,12 +66,16 @@ export function initCotizador() {
         </fieldset>
         <fieldset>
           <legend>Dale un extra</legend>
-          ${extras.map(({id, title, price}) => `
+          ${extras
+            .map(
+              ({ id, title, price }) => `
             <label class="bq-extra">
               <input name="${id}" type="checkbox">
               <span>${title}</span>
               <span>+ ${money(price)}</span>
-            </label>`).join('')}
+            </label>`,
+            )
+            .join('')}
         </fieldset>
       </form>
       <div class="bq-print">
@@ -103,7 +113,7 @@ export function initCotizador() {
       <iframe title="Vista previa de la cotización en PDF"></iframe>
     </dialog>`
 
-  const find = selector => root.querySelector(selector)
+  const find = (selector) => root.querySelector(selector)
   const form = find('form')
   const output = find('output')
   const modal = find('dialog')
@@ -112,18 +122,32 @@ export function initCotizador() {
   let pdfURL
 
   function render() {
-    const {event, hours, items, total, code} = calculate(form)
+    const { event, hours, items, total, code } = calculate(form)
     find('[data-code]').textContent = code
     find('.bq-event').textContent = 'Evento ' + event.toLowerCase() + ' · ' + hours + ' h'
-    find('.bq-items').innerHTML = items.map(({ count, title, price }) => `
+    find('.bq-items').innerHTML = items
+      .map(
+        ({ count, title, price }) => `
       <div class="${count ? '' : 'bq-empty'}">
         <span>${count > 1 ? count + ' ' + title.toLowerCase() : title}</span>
         <span>${count ? money(count * price) : '—'}</span>
-      </div>`).join('')
+      </div>`,
+      )
+      .join('')
     const previous = output.textContent
     output.innerHTML = money(total) + ' <small>MXN</small>'
-    if (previous && previous !== output.textContent && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      output.animate?.([{ transform: 'translateY(4px)', opacity: .45 }, { transform: 'none', opacity: 1 }], { duration: 180 })
+    if (
+      previous &&
+      previous !== output.textContent &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      output.animate?.(
+        [
+          { transform: 'translateY(4px)', opacity: 0.45 },
+          { transform: 'none', opacity: 1 },
+        ],
+        { duration: 180 },
+      )
     }
   }
   form.addEventListener('change', render)
@@ -149,7 +173,7 @@ export function initCotizador() {
     }
   })
   find('.bq-bar button').addEventListener('click', () => modal.close())
-  modal.addEventListener('click', e => {
+  modal.addEventListener('click', (e) => {
     if (e.target === modal) modal.close()
   })
   modal.addEventListener('close', () => {
@@ -162,29 +186,42 @@ export function initCotizador() {
 }
 
 // Carta, en puntos. El texto y los adornos son vectores para poder imprimirlos.
-function makePdf(jsPDF, {event, hours, items, total, code}) {
+function makePdf(jsPDF, { event, hours, items, total, code }) {
   const pdf = new jsPDF({ unit: 'pt', format: 'letter', compress: true })
   pdf.setProperties({ title: 'Bravío | Cotización ' + code, author: 'Bravío' })
   const ink = '#201c18'
   const red = '#c63322'
   const paper = '#f5ebd4'
   const today = new Intl.DateTimeFormat('es-MX', {
-    dateStyle: 'long', timeZone: 'America/Mexico_City'
+    dateStyle: 'long',
+    timeZone: 'America/Mexico_City',
   }).format(new Date())
-  function label(str, x, y, size = 12, font = 'helvetica', weight = 'normal', color = ink, align = 'left') {
+  function label(
+    str,
+    x,
+    y,
+    size = 12,
+    font = 'helvetica',
+    weight = 'normal',
+    color = ink,
+    align = 'left',
+  ) {
     pdf.setFont(font, weight).setFontSize(size).setTextColor(color).text(str, x, y, { align })
   }
   function rule(y, dashed = false) {
-    pdf.setDrawColor(ink).setLineWidth(dashed ? .7 : 1.5).setLineDashPattern(dashed ? [3, 3] : [], 0)
+    pdf
+      .setDrawColor(ink)
+      .setLineWidth(dashed ? 0.7 : 1.5)
+      .setLineDashPattern(dashed ? [3, 3] : [], 0)
     pdf.line(52, y, 560, y)
   }
   function emblem(cx, cy, radius) {
     const path = Array.from({ length: 10 }, (_, i) => {
-      const a = i * Math.PI / 5
-      const r = i % 2 ? radius * .45 : radius
+      const a = (i * Math.PI) / 5
+      const r = i % 2 ? radius * 0.45 : radius
       return { op: i ? 'l' : 'm', c: [cx + r * Math.sin(a), cy - r * Math.cos(a)] }
     })
-    pdf.path([...path, {op: 'h', c: []}]).fill()
+    pdf.path([...path, { op: 'h', c: [] }]).fill()
   }
   pdf.setFillColor(paper).setDrawColor(ink).setLineWidth(2).rect(22, 22, 568, 748, 'FD')
   pdf.setFillColor(red)
@@ -196,14 +233,25 @@ function makePdf(jsPDF, {event, hours, items, total, code}) {
   label('COTIZACIÓN', 50, 160, 48, 'helvetica', 'bold', red)
   label(code, 560, 137, 14, 'courier', 'bold', ink, 'right')
   label('Emitida el ' + today, 560, 158, 11, 'helvetica', 'normal', ink, 'right')
-  label('Evento ' + event.toLowerCase() + '  /  ' + hours + ' horas de juego', 52, 191, 16, 'helvetica', 'bold')
+  label(
+    'Evento ' + event.toLowerCase() + '  /  ' + hours + ' horas de juego',
+    52,
+    191,
+    16,
+    'helvetica',
+    'bold',
+  )
   rule(214)
   label('CONCEPTO', 52, 241, 11, 'courier', 'bold')
-  for (const [name, x] of [['PRECIO', 364], ['CANT.', 431], ['IMPORTE', 560]]) {
+  for (const [name, x] of [
+    ['PRECIO', 364],
+    ['CANT.', 431],
+    ['IMPORTE', 560],
+  ]) {
     label(name, x, 241, 11, 'courier', 'bold', ink, 'right')
   }
   rule(255, true)
-  items.forEach(({title, price, count}, i) => {
+  items.forEach(({ title, price, count }, i) => {
     const y = 282 + 42 * i
     label(title, 52, y, 13)
     label(money(price), 364, y, 13, 'courier', 'normal', ink, 'right')

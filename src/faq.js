@@ -1,11 +1,11 @@
 import './shared.js'
 const questions = document.querySelectorAll('.answers details')
-function onHash(){
+function onHash() {
   const q = document.getElementById(location.hash.slice(1))
-  if(q?.matches('details')){
-    questions.forEach(el=>el.open=el===q)
-    q.scrollIntoView({block:'center'})
+  if (q?.matches('details')) {
+    questions.forEach((el) => (el.open = el === q))
+    q.scrollIntoView({ block: 'center' })
   }
 }
 onHash()
-window.addEventListener('hashchange',onHash)
+window.addEventListener('hashchange', onHash)
