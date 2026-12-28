@@ -12,6 +12,19 @@ Abre [Oryzo](https://oryzo.ai/) y baja lentamente. Fíjate en el borde de corcho
 
 El [índice del estudio](https://blog.lusion.co/) mostraba esas tres entregas al revisarlo. Las cuatro sobre técnicas WebGL figuraban pendientes. [Lusion](https://lusion.co/projects/oryzo_ai/) confirma el trabajo en WebGL. [Awwwards](https://www.awwwards.com/sites/oryzo-ai) identifica además Three.js y GSAP y reúne clips de la [transición entre 3D y 2D](https://www.awwwards.com/inspiration/3d-2d-3d-transition-oryzo-ai), la [galería](https://www.awwwards.com/inspiration/gallery-transition-oryzo-ai) y las [partículas del pie](https://www.awwwards.com/inspiration/footer-interactive-particles-oryzo-ai).
 
+### Estudio de 24 capturas
+
+Se recorrió [Oryzo](https://oryzo.ai/) con una ventana de 1366 × 768 y desplazamientos de longitud variable. Esta lectura se basa en lo que aparece en las capturas. Los archivos del estudio visual se conservan localmente.
+
+| Capturas | Cambio observado | Decisión en Bravío |
+| --- | --- | --- |
+| 01–02 | El corcho mantiene su sitio en el escritorio mientras empieza el acercamiento. | El sello de la carga se encoge hasta ocupar la cabecera. El toro entra sobre las letras. |
+| 03–05 | Desaparece el entorno de oficina y el texto se reparte a ambos lados. | Al avanzar, el fondo de papel se cierra como un iris sobre el cuerpo del toro. |
+| 06–12 | El canto recibe la luz durante la vuelta completa. | Una sola cámara orbita el mismo modelo. El motor y el inflable llegan durante la vuelta. |
+| 13–16 | El objeto retrocede y deja sitio a otro titular. | El equipo se abre en plano general antes de acercarse de nuevo al mecanismo. |
+| 17–22 | Una mano entra por abajo hasta tocar el objeto. | La punta del dedo se alinea con la barra de inicio y el icono de cámara en dos momentos. |
+| 23–24 | El borde de la imagen cambia de color sin desplazar la mano. | El círculo de papel se repite al abrir la cámara y el paisaje de bloqueo reaparece en el pie. |
+
 ## Ocho comparaciones para el rodeo
 
 Las dos primeras columnas describen lo observado en Chrome. La última propone ejercicios de diseño para Bravío.

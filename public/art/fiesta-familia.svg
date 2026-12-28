@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480">
+<defs>
+<pattern id="trama" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(23)"><circle cx="4" cy="4" r="1.42" fill="#21190f"/></pattern>
+<pattern id="linea" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path d="M2 0V6" stroke="#21190f" stroke-width="1.6"/></pattern>
+<pattern id="claro" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(40)"><path d="M2 0V7" stroke="#f8edda" stroke-width="1.8"/></pattern>
+<path id="destello" d="M0-29C3-7 5-4 20 0C5 4 3 7 0 29C-3 7-5 4-20 0C-5-4-3-7 0-29Z"/>
+<path id="estrella" d="M0-32 8-10 31-10 13 5 19 27 0 14-19 27-13 5-31-10-8-10Z"/>
+<pattern id="papel" width="89" height="93" patternUnits="userSpaceOnUse"><path fill="#f8edda" d="M14 6l1 2-3-1ZM45 3l-1 3h2ZM64 17l5-1-4 2ZM2 28h3l-1 2ZM80 35l4 1-2-3ZM59 56h2v2h-2ZM32 39l9-2-7 3ZM16 65l3 1-1-3ZM5 80l2-6-1 7ZM73 71l3 1-2 1ZM31 79l2 3 1-2ZM44 87l2 5-1-5Z"/><path fill="#21190f" d="M80 9h2v2h-2ZM21 13l-6 2 4-2ZM78 49l8 2-3-2ZM25 33h2v2h-2ZM40 23l-5 2 6-1ZM49 64h2v2h-2ZM31 54l6-2-5 1ZM80 82l3-2-3 3ZM65 89h2v2h-2Z"/></pattern>
+<g id="sombrero" stroke="#21190f" stroke-linecap="round" stroke-linejoin="round" stroke-width="5">
+<path fill="#21190f" d="M-163 14Q-177-17-130-21L106-20Q188-52 168 20Q148 65 32 77Q-111 99-163 14Z" transform="translate(2 5)"/>
+<path fill="#21190f" d="M-165-7Q-150-28-86-25L108-20Q153-49 168-21L133 25-135 34Z"/>
+<path d="M-93 17L-78-62Q-74-92-53-97Q-37-101-9-92Q38-120 62-95Q76-82 80-51L96 8Q0 44-93 17Z"/>
+<path fill="#21190f" stroke="none" d="M-81-45Q-56-90-6-75Q42-103 67-81L57-95L35-102L-11-90L-54-96L-71-85ZM45-67Q65-61 71-31L91 10L63 21Z"/>
+<path fill="url(#linea)" stroke="none" d="M47-70Q70-45 71-18L36 5Q56-27 47-70ZM-77-57Q-62-73-43-74L-58-8L-87-16Z"/>
+<path fill="none" stroke-width="2.5" d="M-52-67Q-7-29 43-76M-57-63Q-28-33-1-43M68-51L73-26"/>
+<path fill="none" stroke="#f8edda" stroke-width="4" d="M-66-29L-59-52M-39-79Q-17-78-11-83"/>
+<path fill="currentColor" d="M-88-20Q-8 10 88-24L95 7Q0 45-94 11Z"/>
+<path fill="none" stroke-width="2.7" d="M-88-10L-79 5-64-4-52 11-38 1-25 15-9 4 5 16 18 2 33 13 46-2 62 8 71-8 86-1"/>
+<path d="M-165-7Q-161-24-128-11Q-51 45 77 14Q110 7 136-15Q172-44 170-6Q179 59 41 73Q-118 89-161 20Q-169 9-165-7Z"/>
+<path fill="#21190f" stroke="none" d="M-146 5Q-70 63 75 36Q102 30 126 13Q90 56 3 59Q-118 67-146 5Z"/>
+<path fill="url(#linea)" stroke="none" d="M-113 9Q-71 39 78 14Q33 52-70 36ZM60 63Q134 39 158-4Q165 41 60 63Z"/>
+<path d="M-153-2Q-112 78 40 62Q133 56 158-6" stroke-width="2" fill="none"/>
+<path d="M-140 5Q-134 17-122 23M139 0L148-9M39-16L46-17" fill="none" stroke="#f8edda" stroke-width="4"/>
+</g>
+</defs>
+<rect width="480" height="480" fill="#efb450"/>
+
+<circle cx="243" cy="240" r="187" fill="#db4525"/>
+<circle cx="243" cy="240" r="181" fill="url(#trama)" opacity=".6"/>
+<g transform="translate(243 240)" fill="#f8edda" opacity="0.24">
+<path transform="rotate(0)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(12)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(24)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(36)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(48)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(60)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(72)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(84)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(96)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(108)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(120)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(132)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(144)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(156)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(168)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(180)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(192)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(204)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(216)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(228)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(240)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(252)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(264)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(276)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(288)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(300)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(312)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(324)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(336)" d="M-2-118 L-14 -348 H14 L2-118Z"/><path transform="rotate(348)" d="M-2-118 L-14 -348 H14 L2-118Z"/>
+</g>
+<g fill="none" stroke="#21190f" stroke-linecap="round" stroke-width="3.5">
+<path d="M84 90q33-31 80-36M100 69q22-16 48-23M104 320q25 21 74 13M98 330q13 15 40 19M364 210q40-17 53-66M406 191l9-16"/>
+</g>
+<use href="#destello" fill="#f8edda" transform="translate(94 135) rotate(0) scale(0.8)"/>
+<use href="#destello" fill="#21190f" transform="translate(326 60) rotate(0) scale(0.8)"/>
+<use href="#estrella" fill="#164941" transform="translate(378 102) rotate(13) scale(1.1)"/>
+<use href="#destello" fill="#21190f" transform="translate(350 408) rotate(0) scale(0.65)"/>
+<use href="#estrella" fill="#164941" transform="translate(95 389) rotate(-12) scale(1.1)"/>
+<use href="#destello" fill="#f8edda" transform="translate(54 310) rotate(0) scale(0.58)"/>
+<use href="#destello" fill="#f8edda" transform="translate(166 401) rotate(0) scale(0.54)"/>
+<use href="#destello" fill="#f8edda" transform="translate(220 424) rotate(0) scale(0.8)"/>
+<use href="#destello" fill="#21190f" transform="translate(412 245) rotate(0) scale(0.54)"/>
+<use href="#destello" fill="#21190f" transform="translate(421 77) rotate(0) scale(0.4)"/>
+<use href="#sombrero" fill="#f8edda" color="#db4525" transform="translate(210 187) rotate(-14) scale(1.025)"/>
+<use href="#sombrero" fill="#164941" color="#efb450" transform="translate(306 320) rotate(14) scale(.705)"/>
+<g stroke="#21190f" stroke-width="3">
+<use href="#estrella" fill="#f8edda" transform="translate(311 325) rotate(12) scale(.56)"/>
+</g>
+<rect width="480" height="480" fill="url(#papel)" opacity=".21"/>
+</svg>

@@ -2,7 +2,6 @@
 .assembly {
   --blue: 1;
   --grid: 1;
-  isolation: isolate;
   background: radial-gradient(
     ellipse at 75% 38%,
     #62402e 0,
@@ -17,7 +16,6 @@
   inset: 0;
   opacity: var(--blue);
   background: radial-gradient(ellipse at 63% 48%, #164b74, #0b304f 45%, #011627);
-  z-index: -1;
 }
 .grid {
   opacity: var(--grid);
@@ -176,7 +174,7 @@
 .photo div {
   width: 100%;
   height: 100%;
-  background: url(/art/fiestas.webp) left 8%/300% auto;
+  background: var(--print) center/cover;
   transform: scale(1.06);
 }
 .scene:nth-of-type(even) .photo {
@@ -196,19 +194,20 @@
   max-width: 37ch;
   letter-spacing: -0.018em;
 }
-.wedding .photo div,
-.friends .photo div {
-  background-image: url(/art/boda.webp);
-  background-size: auto 100%;
+.family {
+  --print: url(/art/fiesta-familia.svg);
 }
-.team .photo div {
-  background-position: center 32%;
+.wedding {
+  --print: url(/art/fiesta-boda.svg);
 }
-.friends .photo div {
-  background-position: right center;
+.team {
+  --print: url(/art/fiesta-equipo.svg);
 }
-.kids .photo div {
-  background-position: right 10%;
+.kids {
+  --print: url(/art/fiesta-peques.svg);
+}
+.friends {
+  --print: url(/art/fiesta-cumple.svg);
 }
 .kids a {
   display: inline-flex;
@@ -241,7 +240,7 @@
   text-align: center;
   white-space: nowrap;
   font-size: 12.5vw;
-  letter-spacing: -0.045em;
+  letter-spacing: -0.008em;
 }
 .cinema h2 em {
   font-size: 0.97em;
@@ -459,7 +458,7 @@ details summary {
   font-weight: 800;
   cursor: pointer;
   gap: 0.9em;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.018em;
   padding: 1.02em 0;
 }
 summary::-webkit-details-marker {
@@ -566,7 +565,7 @@ details p {
   z-index: -1;
   background:
     linear-gradient(#030c12 4%, transparent 40%, transparent 65%, #050605dc),
-    url(/art/ocaso.webp) center/cover;
+    url(/art/sierra.svg) center bottom/cover;
   transform: translateY(var(--drift, 0%));
 }
 .final-mark {

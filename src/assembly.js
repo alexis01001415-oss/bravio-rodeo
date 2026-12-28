@@ -1,3 +1,4 @@
+import { resource } from './intro.js'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { reduce } from './shared.js'
@@ -32,15 +33,11 @@ const chapters = [
   ],
 ]
 const sequence = document.querySelector('.experience')
-const stage = document.querySelector('.stage')
 const cover = document.querySelector('.cover')
 const assembly = document.querySelector('.assembly')
 const holder = document.querySelector('.model')
 const notes = document.querySelector('.annotation')
 const hint = document.querySelector('.drag-note')
-const landscape = cover.querySelector('.landscape')
-const text = cover.querySelector('h1')
-const promise = cover.querySelector('.promise')
 let current = 0,
   p = 0,
   render
@@ -51,25 +48,31 @@ function update(value) {
   if (reduce) {
     p = 5.65
     current = chapters.length - 1
+    assembly.classList.add('last')
   } else {
-    const intro = mix(0, 0.99, p)
-    landscape.style.transform = 'scale(' + (1 + 0.32 * intro) + ')'
-    text.style.transform = 'translate(-50%,' + -intro * 72 + '%)'
-    promise.style.opacity = 1 - mix(0, 0.35, p)
-    cover.style.opacity = 1 - mix(0.15, 0.88, p)
-    cover.style.visibility = p > 0.91 ? 'hidden' : 'visible'
-    assembly.style.pointerEvents = p > 0.72 ? 'auto' : 'none'
-    holder.tabIndex = p > 0.72 && !holder.classList.contains('flat') ? 0 : -1
-    assembly.style.setProperty('--shade', mix(3.03, 3.48, p) * (1 - mix(4.92, 5.29, p)))
+    const intro = mix(0, 0.48, p)
+    cover.style.transform = 'translateY(' + -intro * 14 + '%) scale(' + (1 + intro * 0.18) + ')'
+    cover.style.opacity = 1 - mix(0.03, 0.36, p)
+    cover.style.visibility = p > 0.38 ? 'hidden' : 'visible'
+    const threshold = Math.max(1 - mix(0.075, 0.45, p), mix(5.08, 5.55, p))
+    assembly.style.setProperty('--paper-light', threshold > 0 ? 1 : 0)
+    assembly.style.setProperty('--iris', threshold * 91 + 'vmax')
+    assembly.classList.toggle('last', p > 5.275)
+    if (holder.classList.contains('flat')) assembly.style.setProperty('--kit', mix(0.22, 0.45, p))
+    holder.tabIndex = holder.classList.contains('flat') ? -1 : 0
+    assembly.style.setProperty('--shade', mix(3.03, 3.48, p) * (1 - mix(5.125, 5.28, p)))
     assembly.style.setProperty('--blue', 1 - mix(1.35, 2.4, p))
     assembly.style.setProperty('--grid', 1 - 0.86 * mix(1.3, 2.7, p))
     hint.style.opacity = mix(0.9, 1.06, p) * (1 - mix(1.29, 1.55, p)) + mix(5.24, 5.53, p)
-    notes.style.opacity = mix(0.71, 1, p)
+    notes.style.opacity = mix(0.825, 1, p)
   }
   const n = chapters.findLastIndex(([pos]) => p >= pos)
   if (n !== current || reduce) {
     current = n
-    notes.querySelector('h2').innerHTML = chapters[n][1]
+    notes.querySelector('h2').innerHTML = chapters[n][1].replace(
+      /(por dentro|nervio|del plan|con estilo|con ganas|el ritmo)/,
+      '<span>$1</span>',
+    )
     notes.querySelector('p').textContent = chapters[n][2]
     if (!reduce)
       gsap.fromTo(
@@ -94,37 +97,50 @@ if (reduce) {
   update(5.65)
 } else {
   update(0)
+  const travel = (t) => {
+    const y = 6.65 * t.progress
+    update(y < 2 ? y / 2 : y - 1)
+  }
   ScrollTrigger.create({
     trigger: sequence,
     start: 'top top',
     end: 'bottom bottom',
-    onRefresh: (t) => update(5.65 * t.progress),
-    onUpdate: (t) => update(5.65 * t.progress),
+    onRefresh: travel,
+    onUpdate: travel,
   })
 }
 function fallback() {
   holder.classList.add('flat')
+  assembly.style.setProperty('--kit', mix(0.22, 0.45, p))
   hint.hidden = true
   holder.innerHTML =
     '<img src="./3d/bravio.webp?v=2" alt="Vista del toro mecánico con cama de aire, consola y bocinas">'
   holder.removeAttribute('aria-label')
   holder.removeAttribute('tabindex')
 }
-const lazy = new IntersectionObserver(
-  ([entry]) => {
-    if (!entry.isIntersecting) return
-    lazy.disconnect()
-    if (!document.createElement('canvas').getContext('webgl2')) return fallback()
-    import('./model.js')
-      .then(async ({ createModel }) => {
-        render = await createModel(holder, reduce)
-        render(p)
-      })
-      .catch((e) => {
-        console.warn('Vista de respaldo', e)
-        fallback()
-      })
-  },
-  { rootMargin: '450px' },
-)
-lazy.observe(document.querySelector('#toro'))
+// El modelo de portada se solicita de inmediato y se dibuja antes de salir del preloader.
+async function boot() {
+  resource(0.04)
+  if (!document.createElement('canvas').getContext('webgl2')) {
+    fallback()
+    resource(1)
+    return
+  }
+  try {
+    const { createModel } = await import('./model.js')
+    resource(0.14)
+    render = await createModel(
+      holder,
+      reduce,
+      (value) => resource(0.14 + 0.75 * value),
+      () => resource(1),
+    )
+    render(p)
+    if (location.hash && location.hash !== '#inicio') resource(1)
+  } catch (error) {
+    console.warn('Vista de respaldo', error)
+    fallback()
+    resource(1)
+  }
+}
+boot()

@@ -5,9 +5,9 @@
 @import '@fontsource/ibm-plex-mono/latin-600.css';
 @import '@fontsource/fraunces/latin-600-italic.css';
 :root {
-  --ink: #141514;
-  --paper: #fff1d9;
-  --red: #f64724;
+  --ink: #28190f;
+  --paper: #f8edda;
+  --red: #d44521;
   --night: #060f14;
   --body: 'DM Sans', sans-serif;
   --mono: 'IBM Plex Mono', monospace;
@@ -82,7 +82,7 @@ svg {
 h2,
 h3 {
   font: 400 clamp(4.5rem, 8.8vw, 10rem)/1.01 var(--display);
-  letter-spacing: -0.025em;
+  letter-spacing: 0.002em;
   text-transform: uppercase;
 }
 h3 {
@@ -90,7 +90,7 @@ h3 {
 }
 em {
   font: italic 600 1em/1 var(--italic);
-  letter-spacing: -0.055em;
+  letter-spacing: -0.026em;
   text-transform: none;
 }
 .kicker {
@@ -100,71 +100,6 @@ em {
   font: 600 clamp(0.72rem, 1vw, 1.05rem)/1.4 var(--mono);
   letter-spacing: 0.14em;
   text-transform: uppercase;
-}
-.ticket {
-  --cut: polygon(
-    9px 0,
-    calc(100% - 9px) 0,
-    100% 9px,
-    100% calc(100% - 9px),
-    calc(100% - 9px) 100%,
-    9px 100%,
-    0 calc(100% - 9px),
-    0 9px
-  );
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1.25em;
-  isolation: isolate;
-  position: relative;
-  min-height: 58px;
-  padding: 0 1.7em;
-  color: white;
-  font: 800 1rem/1 var(--body);
-  letter-spacing: -0.018em;
-  filter: drop-shadow(0 4px 0 #90200d) drop-shadow(0 7px 9px #080d1150);
-  transition:
-    transform 0.3s,
-    filter 0.3s,
-    color 0.3s;
-}
-.ticket:before,
-.ticket:after {
-  position: absolute;
-  inset: 0;
-  content: '';
-  z-index: -1;
-  clip-path: var(--cut);
-}
-.ticket:before {
-  background: linear-gradient(180deg, #ff5832, var(--red) 40%, #ea3718);
-  box-shadow: inset 0 2px 0 #ff986b;
-}
-.ticket:after {
-  background: radial-gradient(ellipse 79% 170% at var(--x, 50%) 125%, var(--paper) 99%, transparent)
-    no-repeat 0 9em / 100% 100%;
-  transition: background-position 0.44s cubic-bezier(0.2, 0.75, 0.12, 1);
-}
-.ticket:is(:hover, :focus-visible) {
-  transform: translateY(-3px) rotate(-2deg);
-  color: var(--ink);
-  filter: drop-shadow(0 5px 0 #caac81) drop-shadow(0 12px 14px #01060959);
-}
-.ticket:is(:hover, :focus-visible):after {
-  background-position: 0 0;
-}
-.ticket svg {
-  width: 1.33em;
-  stroke-width: 2.4;
-  transition: transform 0.27s;
-}
-.ticket:hover svg {
-  transform: translate(2px, -2px);
-}
-.ticket:active {
-  transform: translateY(2px);
-  filter: drop-shadow(0 1px 0 #90200d);
 }
 /* Cabecera que acompaña el recorrido */
 #cabecera {
@@ -199,20 +134,8 @@ em {
 .menu-open #cabecera:before {
   opacity: 1;
 }
-.emblem {
-  width: clamp(55px, 4.4vw, 80px);
-  transition: transform 0.4s;
-}
-.scrolled .emblem {
-  transform: scale(0.8);
-}
-.emblem:hover {
-  transform: rotate(-10deg);
-}
 .menu-toggle,
-.music,
-.tools,
-.wave {
+.tools {
   display: flex;
   align-items: center;
 }
@@ -223,8 +146,7 @@ em {
   font-size: 1rem;
   letter-spacing: -0.01em;
 }
-.burger,
-.music {
+.burger {
   border: 1px solid #fff1d98f;
   border-radius: 50%;
   width: 47px;
@@ -258,12 +180,6 @@ em {
 .menu-open .burger:after {
   transform: rotate(-45deg);
 }
-.menu-toggle:hover .burger,
-.music:hover,
-.music[aria-pressed='true'] {
-  background: var(--paper);
-  color: var(--ink);
-}
 .tools {
   justify-self: end;
   gap: clamp(15px, 1.4vw, 35px);
@@ -273,40 +189,6 @@ em {
   padding: 0 1.45em;
   font-size: 1rem;
   gap: 1em;
-}
-.wave {
-  gap: 1.8px;
-}
-.wave i {
-  background: currentColor;
-  width: 2px;
-  min-height: 5px;
-}
-.wave i:nth-child(2n) {
-  height: 12px;
-  animation-delay: -0.32s !important;
-}
-.wave i:nth-child(3) {
-  height: 19px;
-  animation-delay: -0.6s !important;
-}
-.wave i:nth-child(4) {
-  height: 8px;
-}
-.wave i:nth-child(5) {
-  height: 16px;
-  animation-delay: -0.2s !important;
-}
-.music[aria-pressed='true'] i {
-  animation: wave 0.61s alternate infinite;
-}
-@keyframes wave {
-  from {
-    transform: scaleY(0.34);
-  }
-  to {
-    transform: scaleY(1.35);
-  }
 }
 #menu {
   position: absolute;
@@ -351,7 +233,7 @@ em {
 }
 .bento > * > span:last-of-type {
   font: 400 clamp(1.72rem, 3.15vw, 4.7rem)/1 var(--display);
-  letter-spacing: -0.02em;
+  letter-spacing: 0.005em;
   text-transform: uppercase;
   transition: transform 0.33s;
 }
@@ -398,8 +280,8 @@ em {
 .nav-events {
   grid-area: events;
   background:
-    linear-gradient(0deg, #0009, transparent),
-    url(/art/boda.webp) right 48%/200% no-repeat;
+    linear-gradient(0deg, #271808a6, transparent 75%),
+    url(/art/fiesta-cumple.svg) center 45% / cover;
 }
 .nav-film {
   grid-area: film;
@@ -464,7 +346,6 @@ em {
   right: 25%;
   top: 4%;
 }
-/* La misma toma va por delante y por detrás de las letras. */
 .experience {
   position: relative;
   height: 665svh;
@@ -484,8 +365,6 @@ em {
   pointer-events: none;
 }
 .cover,
-.landscape,
-.film-still,
 .dust,
 .assembly,
 .model,
@@ -493,96 +372,9 @@ em {
   position: absolute;
   inset: 0;
 }
-.cover {
-  z-index: 3;
-  background: #1c393f;
-  isolation: isolate;
-  overflow: hidden;
-}
-.landscape {
-  transform-origin: 50% 63%;
-}
-.film-still {
-  width: 100%;
-  height: 100%;
-  left: 0;
-  top: 0;
-}
-.film-still img {
-  width: 100%;
-  height: 100%;
-}
-.foreground {
-  clip-path: url(#jinete);
-}
-.cover h1 {
-  position: absolute;
-  width: min(77vw, 134svh);
-  height: 36svh;
-  left: 50%;
-  top: 10.5%;
-  transform: translateX(-50%);
-  margin: 0;
-  pointer-events: none;
-}
-.cover h1 img {
-  height: 100%;
-}
-.cover:after {
-  position: absolute;
-  inset: 0;
-  content: '';
-  background: linear-gradient(
-    0deg,
-    #090704fa,
-    rgba(11, 8, 4, 0.66) 11%,
-    transparent 32%,
-    transparent 88%,
-    #00000025
-  );
-  pointer-events: none;
-}
 .dust {
   height: 100%;
   width: 100%;
   z-index: 1;
   pointer-events: none;
-}
-.promise {
-  position: absolute;
-  inset: auto 0 5.35svh;
-  z-index: 2;
-  text-align: center;
-  padding: 0 5vw;
-  text-shadow: 0 3px 21px #0a0704;
-}
-.promise .kicker {
-  justify-content: center;
-  font-size: clamp(0.72rem, 0.95vw, 1rem);
-}
-.promise b {
-  font-size: 1.24em;
-  color: #ff7040;
-}
-.promise p {
-  font-size: clamp(1.75rem, 2.6vw, 3.95rem);
-  line-height: 1.12;
-  font-weight: 700;
-  letter-spacing: -0.05em;
-  margin-top: 0.27em;
-}
-.promise em {
-  font-size: 1.12em;
-}
-@media (max-aspect-ratio: 16/10) {
-  .film-still {
-    width: 177.68svh;
-    left: calc(50% - 88.84svh);
-  }
-}
-@media (min-aspect-ratio: 2/1) {
-  .film-still {
-    height: 50vw;
-    top: calc(50% - 25vw);
-  }
 }

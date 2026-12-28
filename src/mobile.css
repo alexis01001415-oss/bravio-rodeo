@@ -18,21 +18,6 @@
   }
 }
 @media (max-width: 900px) and (orientation: portrait) {
-  .cover h1 {
-    width: 88vw;
-    height: 25vw;
-    top: 14svh;
-  }
-  .film-still {
-    width: 151svh;
-    height: 85svh;
-    top: 16svh;
-    left: calc(50% - 75.5svh);
-    mask-image: linear-gradient(transparent, #000 12%);
-  }
-  .promise {
-    bottom: 6.5svh;
-  }
   .scene {
     width: min(55vw, 46svh);
   }
@@ -171,8 +156,7 @@
     font-size: 0.94rem;
     gap: 8px;
   }
-  .burger,
-  .music {
+  .burger {
     width: 38px;
   }
   .tools {
@@ -187,46 +171,12 @@
   .emblem {
     width: 47px;
   }
-  .wave {
-    gap: 1.2px;
-    transform: scale(0.85);
-  }
   .bento {
     gap: 8px;
     min-height: 480px;
   }
   .bento > * {
     padding: 14px;
-  }
-  .cover h1 {
-    top: 14.5svh;
-    height: min(34vw, 20svh);
-    width: 91vw;
-  }
-  .film-still {
-    width: 132svh;
-    left: calc(50% - 66svh);
-    height: 74.3svh;
-    top: 19svh;
-    mask-image: linear-gradient(transparent, #000 11% 77%, transparent 99.9%);
-  }
-  .cover {
-    background: linear-gradient(#133237, #2d4c52 25%, #2f4548 42%, #17100c 82%, #090704);
-  }
-  .promise {
-    bottom: 7svh;
-    padding-inline: 4vw;
-  }
-  .promise p {
-    font-size: clamp(1.5rem, 7vw, 2.2rem);
-    max-width: 19ch;
-    margin: 0.45em auto 0;
-    text-wrap: balance;
-  }
-  .promise .kicker {
-    font-size: 0.64rem;
-    letter-spacing: 0.1em;
-    gap: 0.65em;
   }
   .track {
     gap: 11vw;
@@ -308,9 +258,6 @@
   .compact svg {
     display: none;
   }
-  .music {
-    width: 35px;
-  }
   .bento .nav-how .lottie {
     right: 27%;
   }
@@ -325,8 +272,7 @@
   .emblem {
     width: 38px;
   }
-  .burger,
-  .music {
+  .burger {
     width: 33px;
   }
   .compact {
@@ -356,10 +302,6 @@
   .scene h3 {
     font-size: 1.7rem;
   }
-  .wedding .photo div,
-  .friends .photo div {
-    background-size: 200% auto;
-  }
   .lead h2 {
     font-size: min(9vw, 15svh);
   }
@@ -384,27 +326,6 @@
   }
   .model {
     inset: 10% 0 0;
-  }
-  .cover h1 {
-    width: min(77vw, 134svh);
-    height: 36svh;
-    top: 11svh;
-  }
-  .film-still {
-    width: 100%;
-    height: 100%;
-    inset: 0;
-    mask-image: none;
-  }
-  .promise {
-    bottom: 4svh;
-  }
-  .promise p {
-    font-size: 5svh;
-    max-width: none;
-  }
-  .promise .kicker {
-    font-size: 2.1svh;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -512,15 +433,6 @@
   }
 }
 @media (max-width: 680px) and (orientation: portrait) {
-  .film-still {
-    width: min(123svh, 245vw);
-    left: calc(50% - min(58svh, 115vw));
-    height: min(69.2svh, 137.9vw);
-    top: calc(56svh - min(34.6svh, 68.95vw));
-  }
-  .promise {
-    bottom: 6.2svh;
-  }
   .cinema h2 {
     top: 52svh;
     height: 73svh;

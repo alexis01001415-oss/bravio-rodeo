@@ -1,5 +1,3 @@
-import './cotizador.css'
-
 // Ejemplo en pesos mexicanos. Todas las opciones y el PDF usan la misma tarifa.
 const base = 3900
 const includedHours = 2
@@ -124,7 +122,7 @@ export function initCotizador() {
             <div class="bq-panel bq-body">
               <p class="bq-event"></p>
               <div class="bq-items"></div>
-              <p class="bq-included">Incluye toro, inflable, operador, bocinas, traslado en CDMX, montaje y retiro.</p>
+              <p class="bq-included">Incluye toro, inflable, operador, bocinas, montaje, retiro y traslado en CDMX. Fuera de CDMX, consulta el traslado.</p>
               <div class="bq-tear"></div>
             </div>
             <div class="bq-panel bq-stub">
@@ -309,7 +307,7 @@ function makePdf(jsPDF, { event, hours, items, total, code }) {
   label(money(total) + ' MXN', 542, 486, 29, 'helvetica', 'bold', paper, 'right')
   label('Tu renta incluye', 52, 552, 17, 'helvetica', 'bold')
   label('Toro mecánico, inflable, operador con controles manuales y bocinas.', 52, 578, 13)
-  label('El traslado en CDMX, el montaje y el retiro están incluidos en el total.', 52, 599, 13)
+  label('Incluye traslado en CDMX, montaje y retiro. Otras zonas se cotizan aparte.', 52, 599, 13)
   label('El tiempo de juego empieza cuando el toro está listo para montar.', 52, 620, 13)
   rule(655, true)
   for (const x of [22, 590]) {

@@ -67,7 +67,9 @@ try {
     await page.goto(url, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('.bq-options', { state: 'attached' })
     await page.evaluate(() => document.fonts.ready)
-    await wait(1300)
+    await state(() => !document.documentElement.classList.contains('loading'))
+    await page.waitForSelector('.model canvas')
+    await wait(320)
     await capture('hero')
     assert.equal(
       await page
@@ -77,9 +79,14 @@ try {
         .count(),
       0,
     )
-    await click('.music')
-    await state(() => document.querySelector('.music').getAttribute('aria-pressed') === 'true')
-    await click('.music')
+    assert.equal(await page.locator('audio,.music').count(), 0)
+    assert(await page.locator('video').evaluate((el) => el.muted))
+    assert.equal(await page.locator('.load-value').textContent(), '100%')
+    await page.hover('.emblem')
+    await state(
+      () => parseFloat(getComputedStyle(document.querySelector('.flares')).opacity) > 0.75,
+    )
+    await capture('llamarada')
     await click('.menu-toggle')
     await state(() => document.querySelectorAll('#menu .lottie svg').length === 2)
     await wait(750)
@@ -95,7 +102,7 @@ try {
     await page.waitForSelector('.model canvas')
     await wait(950)
     await capture('plano')
-    console.log(width, 'menú, juego, audio y plano')
+    console.log(width, 'portada, menú, llamas, juego y plano')
     for (const [i, text, name] of [
       [2, 'nervio', 'motor'],
       [3, 'parte del plan', 'cama'],
@@ -103,7 +110,7 @@ try {
       [4.7, 'con ganas', 'montura'],
       [5.6, 'el ritmo', 'armado'],
     ]) {
-      await jump('.experience', i / 5.65)
+      await jump('.experience', (i + 1) / 6.65)
       await page.waitForFunction(
         (t) => document.querySelector('.annotation h2').textContent.includes(t),
         text,
@@ -133,7 +140,9 @@ try {
     await menu('.nav-film')
     await state(() => document.querySelector('video').readyState >= 2)
     assert.equal(await page.locator('video').evaluate((v) => v.videoWidth), 1920)
-    for (const n of [0, 0.14, 0.24, 0.36, 0.6, 0.7, 0.96, 0.42]) {
+    for (const n of [
+      0, 0.064, 0.121, 0.152, 0.229, 0.29, 0.36, 0.48, 0.62, 0.794, 0.96, 0.64, 0.23,
+    ]) {
       await jump('#accion', n)
       await wait(240)
       await page.waitForFunction((p) => {
@@ -141,10 +150,25 @@ try {
         return (
           v.paused &&
           !v.seeking &&
-          Math.abs(v.currentTime / v.duration - Math.max(0, (p - 0.235) / 0.745)) < 0.025
+          Math.abs(v.currentTime / v.duration - Math.max(0, (p - 0.463) / 0.521)) < 0.025
         )
       }, n)
-      if (n === 0.24)
+      if (n === 0.064)
+        assert(
+          await page
+            .locator('.finger')
+            .evaluate((el) => el.naturalWidth > 0 && +el.style.opacity > 0.95),
+        )
+      if (n === 0.121)
+        assert(await page.locator('.scanner').evaluate((el) => +el.style.opacity > 0.9))
+      if (n === 0.152)
+        assert(
+          await page.locator('.scanner svg:nth-child(2)').evaluate((el) => +el.style.opacity > 0.9),
+        )
+      if (n === 0.229 || n === 0.23)
+        assert(await page.locator('.phone-home').evaluate((el) => +el.style.opacity > 0.95))
+      if (n === 0.29) assert(await page.locator('.mobile-ui').isHidden())
+      if (n === 0.48)
         assert(await page.locator('.recording').evaluate((el) => +el.style.opacity > 0.9))
       await capture('video' + n)
     }

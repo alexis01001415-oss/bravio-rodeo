@@ -58,24 +58,6 @@ document.addEventListener('keydown', (e) => {
     toggle.focus()
   }
 })
-const music = document.querySelector('.music')
-const song = new Audio()
-song.loop = true
-song.volume = 0.42
-music.onclick = async () => {
-  if (!song.src) song.src = './art/bravio.mp3'
-  if (song.paused) {
-    try {
-      await song.play()
-    } catch {
-      music.title = 'Audio no disponible'
-      return
-    }
-  } else song.pause()
-  music.setAttribute('aria-pressed', String(!song.paused))
-  music.title = song.paused ? 'Activar sonido' : 'Desactivar sonido'
-  music.setAttribute('aria-label', music.title)
-}
 document.querySelectorAll('.ticket').forEach((btn) =>
   btn.addEventListener('pointerenter', (e) => {
     const r = btn.getBoundingClientRect()
