@@ -1,146 +1,115 @@
-import { resource } from './intro.js'
 import { gsap } from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { reduce } from './shared.js'
-gsap.registerPlugin(ScrollTrigger)
 
-const chapters = [
-  [0, 'La bestia <br>por dentro.', 'Del primer tornillo al último giro.'],
-  [
-    1.52,
-    'Puro <br>nervio.',
-    'Un eje de acero, dos movimientos. El motor combina giros y balanceos para que no le agarres el modo.',
-  ],
-  [
-    2.47,
-    'Caer es <br>parte del plan.',
-    'Los canales de aire y el borde elevado de la lona de PVC ayudan a amortiguar la caída. Tu orgullo va por su cuenta.',
-  ],
-  [
-    3.55,
-    'Cuernos <br>con estilo.',
-    'Bajo la cubierta de pelo bicolor, un cuerpo acolchado se inclina sobre el eje. Aquí la única piel que se eriza es la tuya.',
-  ],
-  [
-    4.29,
-    'Agárrate <br>con ganas.',
-    'Montura baja de cuero, costuras reforzadas y agarre de cuerda. El operador te enseña dónde sujetarte antes de arrancar.',
-  ],
-  [
-    4.97,
-    'Tú marcas <br>el ritmo.',
-    'La consola permite ajustar el giro y parar la monta. Dos bocinas para que se oigan las porras. Y los gritos.',
-  ],
-]
-const sequence = document.querySelector('.experience')
-const cover = document.querySelector('.cover')
-const assembly = document.querySelector('.assembly')
-const holder = document.querySelector('.model')
-const notes = document.querySelector('.annotation')
-const hint = document.querySelector('.drag-note')
-let current = 0,
-  p = 0,
-  render
-const mix = (a, b, t) => Math.min(1, Math.max(0, (t - a) / (b - a)))
-
-function update(value) {
-  p = value
+export function initAssembly(reduce, controller) {
+  const { signal } = controller
+  const sequence = document.querySelector('.experience')
+  const stage = sequence.querySelector('.stage')
+  const assembly = sequence.querySelector('.assembly')
+  const notes = [...assembly.querySelectorAll('.annotation')]
+  const holder = sequence.querySelector('.model')
+  const hint = sequence.querySelector('.drag-note')
+  let render,
+    p = 0,
+    loading = false,
+    inView = scrollY < sequence.offsetHeight
+  const fallback = (offline = true) => {
+    holder.classList.toggle('offline', offline)
+    holder.classList.add('flat')
+    holder.tabIndex = -1
+    if (offline) holder.setAttribute('aria-label', 'Equipo del toro mecánico')
+    hint.hidden = true
+    holder.style.setProperty('--kit', reduce ? 1 : gsap.utils.clamp(0, 1, (p - 0.22) / 0.3))
+  }
   if (reduce) {
-    p = 5.65
-    current = chapters.length - 1
     assembly.classList.add('last')
-  } else {
-    const intro = mix(0, 0.48, p)
-    cover.style.transform = 'translateY(' + -intro * 14 + '%) scale(' + (1 + intro * 0.18) + ')'
-    cover.style.opacity = 1 - mix(0.03, 0.36, p)
-    cover.style.visibility = p > 0.38 ? 'hidden' : 'visible'
-    const threshold = Math.max(1 - mix(0.075, 0.45, p), mix(5.08, 5.55, p))
-    assembly.style.setProperty('--paper-light', threshold > 0 ? 1 : 0)
-    assembly.style.setProperty('--iris', threshold * 91 + 'vmax')
-    assembly.classList.toggle('last', p > 5.275)
-    if (holder.classList.contains('flat')) assembly.style.setProperty('--kit', mix(0.22, 0.45, p))
-    holder.tabIndex = holder.classList.contains('flat') ? -1 : 0
-    assembly.style.setProperty('--shade', mix(3.03, 3.48, p) * (1 - mix(5.125, 5.28, p)))
-    assembly.style.setProperty('--blue', 1 - mix(1.35, 2.4, p))
-    assembly.style.setProperty('--grid', 1 - 0.86 * mix(1.3, 2.7, p))
-    hint.style.opacity = mix(0.9, 1.06, p) * (1 - mix(1.29, 1.55, p)) + mix(5.24, 5.53, p)
-    notes.style.opacity = mix(0.825, 1, p)
-  }
-  const n = chapters.findLastIndex(([pos]) => p >= pos)
-  if (n !== current || reduce) {
-    current = n
-    notes.querySelector('h2').innerHTML = chapters[n][1].replace(
-      /(por dentro|nervio|del plan|con estilo|con ganas|el ritmo)/,
-      '<span>$1</span>',
-    )
-    notes.querySelector('p').textContent = chapters[n][2]
-    if (!reduce)
-      gsap.fromTo(
-        notes.children,
-        { opacity: 0, y: 14 },
-        { opacity: 1, y: 0, stagger: 0.065, duration: 0.37, ease: 'power2.out', overwrite: true },
-      )
-  }
-  render?.(p)
-}
-if (reduce) {
-  const list = document.createElement('div')
-  list.className = 'assembly-notes'
-  list.innerHTML = chapters
-    .slice(1, -1)
-    .map(
-      ([, name, body]) =>
-        '<div><h3>' + name.replace(' <br>', ' ') + '</h3><p>' + body + '</p></div>',
-    )
-    .join('')
-  sequence.after(list)
-  update(5.65)
-} else {
-  update(0)
-  const travel = (t) => {
-    const y = 6.65 * t.progress
-    update(y < 2 ? y / 2 : y - 1)
-  }
-  ScrollTrigger.create({
-    trigger: sequence,
-    start: 'top top',
-    end: 'bottom bottom',
-    onRefresh: travel,
-    onUpdate: travel,
-  })
-}
-function fallback() {
-  holder.classList.add('flat')
-  assembly.style.setProperty('--kit', mix(0.22, 0.45, p))
-  hint.hidden = true
-  holder.innerHTML =
-    '<img src="./3d/bravio.webp?v=2" alt="Vista del toro mecánico con cama de aire, consola y bocinas">'
-  holder.removeAttribute('aria-label')
-  holder.removeAttribute('tabindex')
-}
-// El modelo de portada se solicita de inmediato y se dibuja antes de salir del preloader.
-async function boot() {
-  resource(0.04)
-  if (!document.createElement('canvas').getContext('webgl2')) {
+    gsap.set(notes.at(-1), { autoAlpha: 1 })
     fallback()
-    resource(1)
     return
   }
-  try {
-    const { createModel } = await import('./model.js')
-    resource(0.14)
-    render = await createModel(
-      holder,
-      reduce,
-      (value) => resource(0.14 + 0.75 * value),
-      () => resource(1),
-    )
-    render(p)
-    if (location.hash && location.hash !== '#inicio') resource(1)
-  } catch (error) {
-    console.warn('Vista de respaldo', error)
-    fallback()
-    resource(1)
+  // Una sola progresión coordina la cámara, la luz y la tinta. No avanza mientras se detiene el scroll.
+  const playhead = { position: 0 }
+  const sync = () => {
+    const pos = playhead.position
+    p = pos <= 2 ? pos * 0.5 : pos - 1
+    assembly.classList.toggle('last', p > 5.32)
+    if (render) render(p)
+    else if (p > 0.001 || loading) {
+      boot()
+      if (p > 0.15 || holder.classList.contains('flat'))
+        fallback(holder.classList.contains('offline'))
+    }
   }
+  async function boot() {
+    if (loading || signal.aborted || !inView) return
+    loading = true
+    try {
+      if (!window.WebGL2RenderingContext) return fallback()
+      const { createModel } = await import('./model')
+      if (signal.aborted) return
+      render = await createModel(holder, signal, () => {
+        stage.classList.add('is-live')
+        holder.classList.remove('flat')
+        holder.tabIndex = 0
+        hint.hidden = false
+      })
+      render?.(p)
+    } catch (error) {
+      if (!signal.aborted) {
+        console.warn('Vista de respaldo', error)
+        fallback()
+      }
+    }
+  }
+  const time = (n) => (n < 1 ? n * 2 : n + 1)
+  const film = gsap.timeline({
+    defaults: { ease: 'sine.inOut' },
+    scrollTrigger: {
+      trigger: sequence,
+      start: 'top top',
+      end: 'bottom bottom',
+      scrub: 0.22,
+    },
+  })
+  film
+    .to(playhead, { position: 6.65, duration: 6.65, ease: 'none', onUpdate: sync }, 0)
+    .to('.opening', { yPercent: -130, autoAlpha: 0, duration: 0.32 }, 0.025)
+    .to('.horn-type', { scale: 1.27, yPercent: -33, autoAlpha: 0, duration: 0.62 }, 0.02)
+    .to('.punchline', { yPercent: 86, autoAlpha: 0, duration: 0.35 }, 0.015)
+    .to('.playbill p', { yPercent: 28, autoAlpha: 0, duration: 0.26 }, 0)
+    .to('.cover', { autoAlpha: 0, duration: 0.38 }, 0.42)
+    .to('.arena-paper', { opacity: 0, duration: 0.91 }, 0.12)
+    .to('.blue-glow', { opacity: 0.94, duration: 0.73 }, 0.06)
+    .to('.blue-glow', { opacity: 0, duration: 1.1 }, 0.79)
+    .fromTo('.grid', { opacity: 0, scale: 1.48 }, { opacity: 1, scale: 1, duration: 1.36 }, 0.56)
+    .to('.grid', { opacity: 0.11, duration: 1.43 }, 2.31)
+    .to(assembly, { '--blue': 0, duration: 1.2 }, 2.31)
+    .to('.model', { '--shade': 1, duration: 0.47 }, 4.01)
+    .to('.model', { '--shade': 0, duration: 0.25 }, 6.05)
+    .to('.arena-paper', { opacity: 1, duration: 0.6 }, 6)
+    .to(hint, { autoAlpha: 1, duration: 0.24 }, 1.82)
+    .to(hint, { autoAlpha: 0, duration: 0.22 }, 2.26)
+    .to(hint, { autoAlpha: 1, duration: 0.2 }, 6.39)
+    .fromTo('.drag-note svg', { x: -5 }, { x: 4, duration: 0.14, repeat: 3, yoyo: true }, 1.92)
+  notes.forEach((note, i) => {
+    const at = i ? time(+note.dataset.at) : 1.56
+    const next = notes[i + 1]
+    film
+      .fromTo(note, { y: 30, autoAlpha: 0 }, { autoAlpha: 1, y: 0, duration: 0.18 }, at)
+      .from(note.querySelector('p'), { y: 12, opacity: 0, duration: 0.15 }, at + 0.05)
+    if (next) film.to(note, { autoAlpha: 0, y: -20, duration: 0.15 }, time(+next.dataset.at) - 0.16)
+  })
+  // El cartel se entrega con el HTML. WebGL solo se inicia al comenzar la visita interactiva.
+  for (const event of ['pointermove', 'pointerdown', 'wheel', 'touchstart', 'keydown']) {
+    window.addEventListener(event, boot, { passive: true, once: true, signal })
+  }
+  holder.addEventListener('focus', boot, { signal })
+  const proximity = new IntersectionObserver(
+    ([entry]) => {
+      inView = entry.isIntersecting
+      if (inView && (scrollY > 0 || location.hash === '#toro')) boot()
+    },
+    { rootMargin: '240px 0px' },
+  )
+  proximity.observe(sequence)
+  signal.addEventListener('abort', () => proximity.disconnect(), { once: true })
 }
-boot()

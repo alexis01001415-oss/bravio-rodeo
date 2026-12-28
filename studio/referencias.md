@@ -43,3 +43,10 @@ Las dos primeras columnas describen lo observado en Chrome. La última propone e
 ## Prueba de continuidad
 
 Usa [ScrollTrigger](https://gsap.com/docs/v3/Plugins/ScrollTrigger/) para medir el avance y [currentTime](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/currentTime) para ubicar el video. Detente cuando el teléfono llegue a horizontal y vuelve un poco hacia arriba. El mismo fotograma debe conservar su posición al cruzar el borde del dispositivo en ambos sentidos. Repite en vertical y comprueba que las astas sigan dentro del encuadre.
+
+## Cambios de la cuarta iteración
+
+- Para el giro de entrada, sigue el centro de la montura mientras cae la iluminación y aparece la cuadrícula. El eje permanece a la vista. Puedes estudiar la curva de cámara en [model.js](../src/model.js) y los tiempos en [assembly.js](../src/assembly.js).
+- La [colección de tipos de madera de Hamilton](https://woodtype.org/blogs/news/76-the-first-familiar-faces-extended-families-letterpress-works) sirvió de referencia para combinar letras anchas y condensadas. «Cuernos» ocupa casi todo el ancho. El color y dos trazos cortos debajo de «sí» refuerzan el remate.
+- En el teléfono, prueba detenerte en el instante en que se hunde el icono de cámara. La [línea de tiempo de GSAP](https://gsap.com/docs/v3/GSAP/Timeline/) recorre los puntos de apoyo y gira el modelo alrededor del índice. El gesto de la [mano](mano/README.md) se recalcula al cambiar de orientación.
+- Para estudiar la carga, revisa el [HTML exportado de Next.js](https://nextjs.org/docs/app/guides/static-exports) y la [guía de LCP](https://web.dev/articles/optimize-lcp). En la pestaña de red puedes identificar el cartel de portada antes de que se solicite el GLB.

@@ -1,6 +1,4 @@
-import { reduce } from './shared.js'
-// Dos nubes de partículas en coordenadas de pantalla. Se detienen al salir del encuadre.
-function particles(canvas) {
+export function particles(canvas, signal) {
   const parent = canvas.parentElement
   const night = parent.id === 'pie'
   const ctx = canvas.getContext('2d')
@@ -27,7 +25,8 @@ function particles(canvas) {
     ctx.setTransform(dpi, 0, 0, dpi, 0, 0)
     ctx.fillStyle = '#ffe1a4'
   }
-  new ResizeObserver(measure).observe(parent)
+  const sizing = new ResizeObserver(measure)
+  sizing.observe(parent)
   const off = () => {
     pointer.x = pointer.y = -1000
   }
@@ -40,9 +39,9 @@ function particles(canvas) {
       pointer.dx = Math.min(12, Math.max(-12, e.movementX))
       pointer.dy = Math.min(12, Math.max(-12, e.movementY))
     },
-    { passive: true },
+    { passive: true, signal },
   )
-  parent.addEventListener('pointerleave', off)
+  parent.addEventListener('pointerleave', off, { signal })
   function frame(now) {
     if (!visible) return
     id = requestAnimationFrame(frame)
@@ -88,13 +87,15 @@ function particles(canvas) {
     cancelAnimationFrame(id)
     if (visible) id = requestAnimationFrame(frame)
   }
-  if (night) new IntersectionObserver(([e]) => show(e.isIntersecting)).observe(parent)
-  else {
-    // La portada permanece fija detrás del montaje aunque ya no se vea.
-    const sync = () => show(scrollY < innerHeight)
-    window.addEventListener('scroll', sync, { passive: true })
-    window.addEventListener('resize', sync)
-    sync()
-  }
+  const visibleArea = new IntersectionObserver(([e]) => show(e.isIntersecting))
+  visibleArea.observe(parent)
+  signal.addEventListener(
+    'abort',
+    () => {
+      visibleArea.disconnect()
+      sizing.disconnect()
+      show(false)
+    },
+    { once: true },
+  )
 }
-if (!reduce) document.querySelectorAll('canvas.dust').forEach(particles)

@@ -33,9 +33,14 @@ Si editaste el modelo a mano, guarda primero una copia. El generador vuelve a es
 
 ```sh
 blender --background --factory-startup --python studio/blender/bravio.py
+npm run modelo
 ```
 
-El archivo `public/3d/bravio.glb` usa glTF 2.0 y carga con GLTFLoader sin decodificadores adicionales. La exportación tiene 150 196 triángulos, 78 982 vértices y 29 primitivas. Las texturas se comprimen para la web en JPEG con calidad 92. Para reducir el peso de la descarga, las tangentes se calculan durante la visualización.
+Blender genera `tmp/modelo/bravio.glb` y empaqueta las texturas en JPEG. El comando de npm ejecuta gltfpack para crear `public/3d/bravio.glb` con compresión Meshopt, nombres de nodos y materiales, y pivotes editables por separado. El visor importa el decodificador con el módulo de Three.js. Usa la escena de Blender para editar la geometría original.
+
+## Cartel de carga
+
+Tras actualizar el GLB, genera la web con `npm run build` y deja `npm run preview` en ejecución. En una segunda terminal ejecuta `node studio/blender/cartel.mjs`. El script usa Chrome y el primer fotograma transparente de WebGL para generar `portada.webp` y `portada-m.webp`. También prepara la miniatura de cámara a partir del render de respaldo. Repite el build para incluir los cambios.
 
 ## Render de respaldo
 

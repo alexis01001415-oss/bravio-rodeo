@@ -1,4 +1,4 @@
-// Ejecuta contra vite preview o pasa la URL de GitHub Pages como argumento.
+// Ejecuta contra la exportación local de Next o pasa la URL de GitHub Pages como argumento.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -67,8 +67,11 @@ try {
     await page.goto(url, { waitUntil: 'domcontentloaded' })
     await page.waitForSelector('.bq-options', { state: 'attached' })
     await page.evaluate(() => document.fonts.ready)
-    await state(() => !document.documentElement.classList.contains('loading'))
-    await page.waitForSelector('.model canvas')
+    await state(() => document.querySelector('.load-value').textContent === '100%')
+    await page.locator('.hero-print').evaluate((e) => e.decode())
+    await capture('cartel')
+    await page.keyboard.press('Shift')
+    await page.waitForSelector('.is-live canvas')
     await wait(320)
     await capture('hero')
     assert.equal(
@@ -112,7 +115,10 @@ try {
     ]) {
       await jump('.experience', (i + 1) / 6.65)
       await page.waitForFunction(
-        (t) => document.querySelector('.annotation h2').textContent.includes(t),
+        (t) =>
+          [...document.querySelectorAll('.annotation')].some(
+            (el) => el.textContent.includes(t) && Number(getComputedStyle(el).opacity) > 0.8,
+          ),
         text,
       )
       await wait(850)
@@ -144,7 +150,8 @@ try {
       0, 0.064, 0.121, 0.152, 0.229, 0.29, 0.36, 0.48, 0.62, 0.794, 0.96, 0.64, 0.23,
     ]) {
       await jump('#accion', n)
-      await wait(240)
+      await wait(335)
+      if (n === 0.064) await page.waitForSelector('.finger[data-ready="3d"] canvas')
       await page.waitForFunction((p) => {
         const v = document.querySelector('video')
         return (
@@ -157,7 +164,7 @@ try {
         assert(
           await page
             .locator('.finger')
-            .evaluate((el) => el.naturalWidth > 0 && +el.style.opacity > 0.95),
+            .evaluate((el) => el.querySelector('canvas').width > 0 && +el.style.opacity > 0.95),
         )
       if (n === 0.121)
         assert(await page.locator('.scanner').evaluate((el) => +el.style.opacity > 0.9))
@@ -165,6 +172,18 @@ try {
         assert(
           await page.locator('.scanner svg:nth-child(2)').evaluate((el) => +el.style.opacity > 0.9),
         )
+      if (n === 0.229) {
+        const distance = await page.evaluate(() => {
+          const rect = (s) => document.querySelector(s).getBoundingClientRect(),
+            a = rect('.camera-app i'),
+            b = rect('.finger i')
+          return Math.hypot(
+            a.left + a.width / 2 - b.left - b.width / 2,
+            a.top + a.height / 2 - b.top - b.height / 2,
+          )
+        })
+        assert(distance < 4, `Contacto de la yema desplazado ${distance}px`)
+      }
       if (n === 0.229 || n === 0.23)
         assert(await page.locator('.phone-home').evaluate((el) => +el.style.opacity > 0.95))
       if (n === 0.29) assert(await page.locator('.mobile-ui').isHidden())

@@ -41,8 +41,7 @@
   display: grid;
   place-items: center;
 }
-.model canvas,
-.model-status {
+.model canvas {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -54,10 +53,7 @@
 .model canvas:active {
   cursor: grabbing;
 }
-.model-status {
-  background: url(/3d/bravio.webp?v=2) 80% 50%/58% auto no-repeat;
-  opacity: 0.22;
-}
+
 .flat img {
   position: absolute;
   right: 2%;
@@ -195,19 +191,19 @@
   letter-spacing: -0.018em;
 }
 .family {
-  --print: url(/art/fiesta-familia.svg);
+  --print: url(../public/art/fiesta-familia.svg);
 }
 .wedding {
-  --print: url(/art/fiesta-boda.svg);
+  --print: url(../public/art/fiesta-boda.svg);
 }
 .team {
-  --print: url(/art/fiesta-equipo.svg);
+  --print: url(../public/art/fiesta-equipo.svg);
 }
 .kids {
-  --print: url(/art/fiesta-peques.svg);
+  --print: url(../public/art/fiesta-peques.svg);
 }
 .friends {
-  --print: url(/art/fiesta-cumple.svg);
+  --print: url(../public/art/fiesta-cumple.svg);
 }
 .kids a {
   display: inline-flex;
@@ -565,7 +561,7 @@ details p {
   z-index: -1;
   background:
     linear-gradient(#030c12 4%, transparent 40%, transparent 65%, #050605dc),
-    url(/art/sierra.svg) center bottom/cover;
+    url(../public/art/sierra.svg) center bottom/cover;
   transform: translateY(var(--drift, 0%));
 }
 .final-mark {

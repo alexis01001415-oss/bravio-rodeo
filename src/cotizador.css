@@ -294,10 +294,15 @@
     background: linear-gradient(#632e0999, #44210944);
     animation-delay: 0.16s;
   }
-  .bq-unfold.bq-folded,
-  .bq-folded :is(.bq-hinge, .bq-stub),
-  .bq-folded .bq-panel::before {
-    animation-play-state: paused;
+  .bq-total output > span {
+    display: inline-block;
+    animation: bq-price 0.18s ease-out;
+  }
+}
+@keyframes bq-price {
+  from {
+    transform: translateY(4px);
+    opacity: 0.45;
   }
 }
 @keyframes bq-land {
@@ -533,9 +538,6 @@ html:has(.bq-modal[open]) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.bq-bar a:not([href]) {
-  display: none;
-}
 .bq-bar [data-download] {
   padding: 0.8rem 1.1rem;
   text-decoration: none;
@@ -550,9 +552,6 @@ html:has(.bq-modal[open]) {
   flex: 1;
   min-height: 0;
   border: 0;
-}
-.bq-modal iframe:not([src]) {
-  display: none;
 }
 
 @media (max-width: 960px) {

@@ -90,10 +90,7 @@
     right: 2.5%;
     height: 88%;
   }
-  .model-status {
-    background-position: center;
-    background-size: 95% auto;
-  }
+
   .illustrations {
     grid-template-columns: 1fr;
     gap: 48px;

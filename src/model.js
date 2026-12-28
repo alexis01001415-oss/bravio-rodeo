@@ -1,3 +1,4 @@
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
@@ -5,9 +6,9 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 const ease = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b)
 // Valores de desplazamiento, azimut, inclinación, ancho y alto del plano, centro Y y centro X.
 const keys = [
-  [0, -0.73, 0.165, 2.82, 3.08, 1.35, -0.17],
-  [0.27, -1.54, 0.035, 2.05, 2.18, 1.33, -0.32],
-  [0.5, -2.86, 0.06, 3.6, 2.5, 1.18, -0.1],
+  [0, -0.73, 0.174, 2.86, 3.49, 0.9, -0.17],
+  [0.27, -1.46, 0.08, 2.46, 2.5, 1.18, -0.32],
+  [0.5, -3.12, 0.19, 3.75, 2.8, 1.22, -0.1],
   [0.74, -4.97, 0.64, 6.02, 4.4, 1.05, 0],
   [1, -0.395, 0.41, 8.36, 5.95, 1.13, 0],
   [1.28, -0.33, 0.46, 8.2, 5.9, 1.13, 0],
@@ -84,16 +85,26 @@ function blue(material, level) {
   return mat
 }
 
-export async function createModel(holder, reduce, onProgress, firstFrame) {
-  const { scene: kit } = await new GLTFLoader().loadAsync('./3d/bravio.glb?v=2', (e) => {
-    if (e.total) onProgress(e.loaded / e.total)
-  })
-  const renderer = new THREE.WebGLRenderer({
+export async function createModel(holder, signal, firstFrame) {
+  const canvas = document.createElement('canvas')
+  const context = canvas.getContext('webgl2', {
     alpha: true,
     antialias: true,
     powerPreference: 'high-performance',
   })
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.7))
+  if (!context) throw new Error('WebGL 2 no disponible')
+  const { scene: kit } = await new GLTFLoader()
+    .setMeshoptDecoder(MeshoptDecoder)
+    .loadAsync('./3d/bravio.glb')
+  if (signal.aborted) return
+  const renderer = new THREE.WebGLRenderer({
+    canvas,
+    context,
+    alpha: true,
+    antialias: true,
+    powerPreference: 'high-performance',
+  })
+  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 800 ? 1.6 : 1.35))
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 0.98
   renderer.shadowMap.enabled = true
@@ -102,7 +113,8 @@ export async function createModel(holder, reduce, onProgress, firstFrame) {
   const cam = new THREE.PerspectiveCamera(26, 1, 0.08, 60)
   const environment = new RoomEnvironment()
   const pmrem = new THREE.PMREMGenerator(renderer)
-  scene.environment = pmrem.fromScene(environment, 0.06).texture
+  const envMap = pmrem.fromScene(environment, 0.06)
+  scene.environment = envMap.texture
   environment.dispose()
   pmrem.dispose()
   scene.environmentIntensity = 0.55
@@ -119,17 +131,18 @@ export async function createModel(holder, reduce, onProgress, firstFrame) {
     far: 22,
   })
   key.shadow.camera.updateProjectionMatrix()
-  key.shadow.mapSize.set(1536, 1536)
+  const resolution = innerWidth < 800 ? 1024 : 1536
+  key.shadow.mapSize.set(resolution, resolution)
   key.shadow.bias = -0.00025
   key.shadow.normalBias = 0.008
-  key.shadow.radius = 3
+  key.shadow.radius = 6
   const rim = new THREE.DirectionalLight(0xff9a57, 4.7)
   rim.position.set(2, 3, -6)
   const cool = new THREE.DirectionalLight(0xbddfff, 1.35)
   cool.position.set(-2, 2, -4)
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(36, 36),
-    new THREE.ShadowMaterial({ opacity: 0.51 }),
+    new THREE.ShadowMaterial({ color: 0x431d08, opacity: 0.35 }),
   )
   floor.rotation.x = -Math.PI / 2
   floor.position.y = -0.013
@@ -148,18 +161,30 @@ export async function createModel(holder, reduce, onProgress, firstFrame) {
       return { part, level, start: part.position.clone() }
     },
   )
-  // Un halo de contacto suaviza la sombra proyectada del cuerpo al abrir el cartel.
+  // Oclusión bajo la placa y penumbra difusa bajo el cuerpo, ambas en el suelo.
   const ink = document.createElement('canvas')
-  ink.width = ink.height = 256
+  ink.width = 512
+  ink.height = 384
   const ctx = ink.getContext('2d')
-  const falloff = ctx.createRadialGradient(128, 128, 0, 128, 128, 128)
-  falloff.addColorStop(0, '#321a08a6')
-  falloff.addColorStop(0.47, '#47251166')
-  falloff.addColorStop(1, '#321a0800')
+  ctx.scale(128, 128)
+  ctx.translate(2, 1.5)
+  ctx.save()
+  ctx.scale(1.92, 1.25)
+  const falloff = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
+  falloff.addColorStop(0, '#321804b8')
+  falloff.addColorStop(0.42, '#51240845')
+  falloff.addColorStop(0.72, '#6c311513')
+  falloff.addColorStop(1, '#6c311500')
   ctx.fillStyle = falloff
-  ctx.fillRect(0, 0, 256, 256)
+  ctx.fillRect(-1, -1, 2, 2)
+  ctx.restore()
+  for (const radius of [22, 7, 2]) {
+    ctx.filter = 'blur(' + radius + 'px)'
+    ctx.fillStyle = '#1c0c047a'
+    ctx.fillRect(-0.556, -0.49, 1.112, 0.98)
+  }
   const shadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.9, 1.03),
+    new THREE.PlaneGeometry(4, 3),
     new THREE.MeshBasicMaterial({
       map: new THREE.CanvasTexture(ink),
       transparent: true,
@@ -168,17 +193,17 @@ export async function createModel(holder, reduce, onProgress, firstFrame) {
     }),
   )
   shadow.rotation.x = -Math.PI / 2
-  shadow.position.set(-0.1, 0.56, 0)
+  shadow.position.set(0, -0.006, 0)
   scene.add(shadow)
   let drift = 0,
     nod = 0,
     aim = 0,
     pitch = 0,
     started = false
-  const canvas = renderer.domElement
-  holder.querySelector('.model-status').remove()
+  canvas.setAttribute('aria-hidden', 'true')
   holder.prepend(canvas)
-  let visible = false,
+  let shadowStep = -1,
+    visible = false,
     raf = 0,
     w = 1,
     h = 1,
@@ -194,28 +219,23 @@ export async function createModel(holder, reduce, onProgress, firstFrame) {
   function draw(now) {
     raf = 0
     if (!visible || w < 2 || h < 2) return
-    if (started && p === 0 && desired === 0 && now - lastTime < 31) {
-      request()
-      return
-    }
-    const k = reduce ? 1 : 1 - Math.exp(-Math.min(90, now - lastTime) * 0.017)
+    const k = 1 - Math.exp(-Math.min(150, now - lastTime) * 0.023)
     lastTime = now
-    p = Math.abs(desired - p) < 0.001 ? desired : p + (desired - p) * k
+    p = desired
     turn =
       Math.abs(requestedTurn - turn) < 0.0008 ? requestedTurn : turn + (requestedTurn - turn) * k
     const [_, a, b, sx, sy, y, x] = pose(p)
     const aspect = w / h,
       wide = innerWidth > 900 || innerWidth > innerHeight
-    const show = reduce ? 0 : 1 - ease(p, 0, 0.38)
+    const show = 1 - ease(p, 0, 0.38)
     drift += (aim - drift) * k * 0.46
     nod += (pitch - nod) * k * 0.46
-    const lift = show * Math.sin(now * 0.00138)
-    const yaw = a + turn + show * (drift * 0.135 + 0.045 * Math.sin(now * 0.00096))
+    const yaw = a + turn + show * drift * 0.125
     const angle = b + show * nod * 0.043
     const target = new THREE.Vector3(x, y, 0)
     const margin = wide
       ? 1.0 +
-        0.14 *
+        0.197 *
           (ease(p, 0.56, 1) -
             ease(p, 1.28, 1.89) +
             ease(p, 2.36, 2.82) -
@@ -223,7 +243,9 @@ export async function createModel(holder, reduce, onProgress, firstFrame) {
             ease(p, 4.91, 5.34))
       : 1.015
     const distance =
-      (Math.max((sx - (wide ? 0 : 0.62 * show)) / aspect, sy) * 0.5 * margin) /
+      (Math.max((sx - (wide ? 0 : 0.62 * show)) / aspect, sy * (wide ? 1 : 1 + 0.2 * show)) *
+        0.5 *
+        margin) /
       Math.tan(THREE.MathUtils.degToRad(cam.fov * 0.5))
     cam.aspect = aspect
     cam.position
@@ -235,17 +257,17 @@ export async function createModel(holder, reduce, onProgress, firstFrame) {
       .add(target)
     cam.lookAt(target)
     const all = ease(p, 0.59, 1)
-    const centerY = wide ? 0.035 * all + 0.11 * show : 0.008 * show - 0.086 * all
+    const centerY = wide ? 0.035 * all + 0.01 * show : -0.055 * show - 0.086 * all
     cam.setViewOffset(w, h, -w * all * (wide ? 0.155 : 0), -h * centerY, w, h)
     const strip = ease(p, 1.27, 1.76)
     const bed = ease(p, 2.26, 2.85),
       body = ease(p, 3.18, 3.89),
       seat = ease(p, 4.08, 4.54)
     const external = ease(p, 4.85, 5.39)
-    const unfold = ease(p, 0.48, 0.92)
-    const startMotor = ease(p, 0.265, 0.495)
-    shadow.visible = p < 0.32
-    shadow.material.opacity = (0.44 - lift * 0.046) * (1 - ease(p, 0.03, 0.32))
+    const unfold = ease(p, 0.535, 0.955)
+    const extension = 0.55 + 0.45 * ease(p, 0.075, 0.46)
+    shadow.material.opacity = 1 - ease(p, 0.26, 0.62)
+    shadow.visible = shadow.material.opacity > 0
     parts.forEach(({ part, level, start }, i) => {
       part.position.copy(start)
       part.scale.setScalar(1)
@@ -253,17 +275,16 @@ export async function createModel(holder, reduce, onProgress, firstFrame) {
       part.visible = strip < 0.997 || t > 0.002
       // El despiece deja a la vista el motor, el montaje invierte ese movimiento.
       if (i === 0) {
-        part.position.y -= (1 - startMotor) * 1.1
-        part.visible = startMotor > 0.001
+        part.scale.y = extension
       } else if (i === 1) {
         part.visible = part.visible && unfold > 0.001
         part.scale.y = Math.max(0.001, unfold * (1 - strip * (1 - t)))
         part.position.y = -0.32 * strip * (1 - t) - (1 - unfold) * 0.48
       } else if (i === 2 || i === 3) {
         part.position.y += strip * (1 - t) * (i === 3 ? 2.35 : 1.72)
-        part.position.y += lift * 0.029
-        part.rotation.z = 0.18 * ease(p, 5.11, 5.65) + show * (-0.12 + lift * 0.036)
-        part.rotation.x = show * (0.082 + 0.045 * Math.sin(now * 0.002))
+        part.position.y -= start.y * (1 - extension)
+        part.rotation.z = 0.18 * ease(p, 5.11, 5.65) - show * 0.085
+        part.rotation.x = show * 0.038
         part.rotation.y = -0.13 * ease(p, 5.11, 5.65)
       } else if (i > 3) {
         part.visible = part.visible && unfold > 0.001
@@ -271,14 +292,17 @@ export async function createModel(holder, reduce, onProgress, firstFrame) {
       }
       const at = [1.64, 2.63, 3.55, 4.31, 5, 5.06, 5.12][i]
       level.value = THREE.MathUtils.lerp(
-        3.1 - ease(p, 0.32, 0.87) * 3.54,
+        i === 1 || i > 3 ? -0.8 : 2.68 - ease(p, 0.16, 0.74) * 3.26,
         [1.55, 3.8, 2.18, 2.37, 2.12, 2.46, 2.46][i],
         ease(p, at, at + (i === 1 ? 0.56 : 0.35)),
       )
     })
-    renderer.shadowMap.autoUpdate = p > 0.26 && p < 5.65
-    renderer.shadowMap.needsUpdate = p === 5.65
-    floor.material.opacity = (0.48 - 0.27 * ease(p, 5.05, 5.58)) * ease(p, 1.6, 2.2)
+    // La sombra solo debe recalcularse cuando cambie la geometría.
+    renderer.shadowMap.autoUpdate = false
+    renderer.shadowMap.needsUpdate = !started || shadowStep !== p
+    shadowStep = p
+    floor.material.opacity =
+      0.135 * (1 - ease(p, 0.15, 0.58)) + (0.48 - 0.27 * ease(p, 5.05, 5.58)) * ease(p, 1.6, 2.2)
 
     renderer.render(scene, cam)
     if (!started) {
@@ -288,50 +312,70 @@ export async function createModel(holder, reduce, onProgress, firstFrame) {
     if (
       p !== desired ||
       turn !== requestedTurn ||
-      (show > 0 && !document.body.classList.contains('menu-open'))
+      (show > 0 && Math.abs(drift - aim) + Math.abs(pitch - nod) > 0.002)
     )
       request()
   }
-  new ResizeObserver(() => {
+  const sizing = new ResizeObserver(() => {
     w = holder.clientWidth
     h = holder.clientHeight
     if (w && h) renderer.setSize(w, h, false)
     request()
-  }).observe(holder)
-  new IntersectionObserver(([e]) => {
+  })
+  sizing.observe(holder)
+  const watching = new IntersectionObserver(([e]) => {
     visible = e.isIntersecting
     request()
-  }).observe(holder)
-  document.addEventListener('visibilitychange', request)
-  new MutationObserver(request).observe(document.body, {
-    attributes: true,
-    attributeFilter: ['class'],
   })
-  holder.addEventListener('pointermove', (e) => {
+  watching.observe(holder)
+  document.addEventListener('visibilitychange', request, { signal })
+  const listen = (node, event, fn) => node.addEventListener(event, fn, { signal })
+  listen(holder, 'pointermove', (e) => {
     if (e.pointerType !== 'mouse' || e.buttons || p > 0.4) return
     aim = (e.clientX / innerWidth) * 2 - 1
     pitch = (e.clientY / innerHeight) * 2 - 1
+    request()
   })
-  holder.addEventListener('pointerleave', () => {
+  listen(holder, 'pointerleave', () => {
     aim = pitch = 0
+    request()
   })
-  canvas.addEventListener('pointerdown', (e) => {
+  listen(canvas, 'pointerdown', (e) => {
     previous = e.clientX
     canvas.setPointerCapture(e.pointerId)
   })
-  canvas.addEventListener('pointermove', (e) => {
+  listen(canvas, 'pointermove', (e) => {
     if (previous === null || !canvas.hasPointerCapture(e.pointerId)) return
     requestedTurn -= (e.clientX - previous) * 0.009
     previous = e.clientX
     request()
   })
-  canvas.addEventListener('lostpointercapture', () => (previous = null))
-  holder.addEventListener('keydown', (e) => {
+  listen(canvas, 'lostpointercapture', () => (previous = null))
+  listen(holder, 'keydown', (e) => {
     if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return
     e.preventDefault()
     requestedTurn += e.key === 'ArrowLeft' ? 0.2 : -0.2
     request()
   })
+  signal.addEventListener(
+    'abort',
+    () => {
+      cancelAnimationFrame(raf)
+      sizing.disconnect()
+      watching.disconnect()
+      scene.traverse((node) => {
+        if (!node.isMesh) return
+        node.geometry.dispose()
+        for (const value of Object.values(node.material)) if (value?.isTexture) value.dispose()
+        node.material.dispose()
+      })
+      envMap.dispose()
+      key.shadow.dispose()
+      renderer.dispose()
+      canvas.remove()
+    },
+    { once: true },
+  )
   return (n) => {
     desired = n
     request()

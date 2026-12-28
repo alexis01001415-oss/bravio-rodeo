@@ -691,7 +691,7 @@ for screen in bpy.data.screens:
             view.region_3d.view_distance=7.1
             view.region_3d.view_location=(0,0,.96)
             view.region_3d.view_rotation=V((3.4,5.2,-2.54)).to_track_quat('-Z','Y')
-out=root/'public'/'3d'
+out=root/'tmp'/'modelo'
 out.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'studio'/'blender'/'bravio.blend'),compress=True)
 bpy.ops.export_scene.gltf(filepath=str(out/'bravio.glb'),export_format='GLB',export_vertex_color='MATERIAL',export_yup=True,
