@@ -18,7 +18,7 @@ export function initAssembly(reduce, controller) {
     holder.tabIndex = -1
     if (offline) holder.setAttribute('aria-label', 'Equipo del toro mecánico')
     hint.hidden = true
-    holder.style.setProperty('--kit', reduce ? 1 : gsap.utils.clamp(0, 1, (p - 0.22) / 0.3))
+    stage.style.setProperty('--kit', reduce ? 1 : gsap.utils.clamp(0, 1, (p - 0.22) / 0.3))
   }
   if (reduce) {
     assembly.classList.add('last')
@@ -95,6 +95,12 @@ export function initAssembly(reduce, controller) {
     const next = notes[i + 1]
     film
       .fromTo(note, { y: 30, autoAlpha: 0 }, { autoAlpha: 1, y: 0, duration: 0.18 }, at)
+      .fromTo(
+        note.querySelector('h2 span'),
+        { '--paint': '0%' },
+        { '--paint': '100%', duration: 0.245, ease: 'power1.inOut' },
+        at + 0.025,
+      )
       .from(note.querySelector('p'), { y: 12, opacity: 0, duration: 0.15 }, at + 0.05)
     if (next) film.to(note, { autoAlpha: 0, y: -20, duration: 0.15 }, time(+next.dataset.at) - 0.16)
   })

@@ -1,3 +1,4 @@
+import { initFamily } from './family'
 import { gsap } from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 
@@ -5,6 +6,12 @@ gsap.registerPlugin(ScrollTrigger)
 export function initMotion(reduce, signal) {
   const gallery = document.querySelector('.events')
   const track = gallery.querySelector('.track')
+  const loaders = new Map()
+  const art = [...gallery.querySelectorAll('.event-art')]
+  const seekPoster = (el) => {
+    const player = loaders.get(el)
+    if (player?.goToAndStop) player.goToAndStop(+el.dataset.frame || 42, true)
+  }
   if (!reduce) {
     let distance = 0
     function measureGallery() {
@@ -38,9 +45,13 @@ export function initMotion(reduce, signal) {
     const compact = () => matchMedia('(max-width: 900px) and (orientation: portrait)').matches
     const drive = { step: 0 }
     let portrait
-    let stops = []
+    let stops = [],
+      centers = [],
+      span = 1
     function waypoints() {
       portrait = compact()
+      centers = cards.map((card) => card.offsetLeft + card.offsetWidth / 2)
+      span = gallery.clientWidth
       stops = [0, ...cards.map(center)]
       stops[cards.length] = distance
     }
@@ -65,6 +76,14 @@ export function initMotion(reduce, signal) {
             ? stops[step] + (stops[step + 1] - stops[step]) * t * t * (3 - 2 * t)
             : (distance * drive.step) / cards.length
           translate(-amount)
+          art.forEach((poster, i) => {
+            const u = (centers[i] - amount) / span
+            const frame = Math.round(gsap.utils.clamp(0, 1, (1.26 - u) / 1.52) * 89) + 1
+            if (+poster.dataset.frame !== frame) {
+              poster.dataset.frame = frame
+              seekPoster(poster)
+            }
+          })
         },
       },
       0,
@@ -124,29 +143,18 @@ export function initMotion(reduce, signal) {
       duration: 0.5,
       scrollTrigger: { trigger: '#preguntas', start: 'top 78%' },
     })
-    gsap.fromTo(
-      '.kids-print',
-      { yPercent: 16, rotation: -18 },
-      {
-        yPercent: -7,
-        rotation: 10,
-        ease: 'none',
-        scrollTrigger: { trigger: '#peques', start: 'top bottom', end: 'bottom top', scrub: 0.32 },
-      },
-    )
-    gsap.from('.family-book h2 em', {
-      y: 28,
-      opacity: 0,
-      ease: 'power2.out',
-      duration: 0.6,
-      scrollTrigger: { trigger: '.family-book', start: 'top 76%' },
-    })
-    gsap.from('.plan-map', {
-      scale: 0.78,
-      rotation: 6,
-      y: 50,
-      scrollTrigger: { trigger: '#espacio', start: 'top 95%', end: 'top 15%', scrub: 0.24 },
-    })
+    initFamily(signal)
+    for (const label of ['.lead em', '#pista h2 em', '#contacto h2 em', '#faq-title']) {
+      gsap.fromTo(
+        label,
+        { '--paint': '0%' },
+        {
+          '--paint': '100%',
+          ease: 'none',
+          scrollTrigger: { trigger: label, start: 'top 94%', end: 'top 54%', scrub: 0.22 },
+        },
+      )
+    }
     gsap.from('.ranch-directory > *', {
       y: 35,
       opacity: 0,
@@ -155,6 +163,12 @@ export function initMotion(reduce, signal) {
       scrollTrigger: { trigger: '.ranch-directory', start: 'top 96%' },
     })
     const pie = document.getElementById('pie')
+    const form = document.querySelector('.form-wrap')
+    const sizeForm = new ResizeObserver(([entry]) =>
+      form.style.setProperty('--form-h', entry.contentRect.height + 'px'),
+    )
+    sizeForm.observe(form)
+    signal.addEventListener('abort', () => sizeForm.disconnect(), { once: true })
     const heights = new WeakMap()
     const resize = new ResizeObserver((entries) => {
       let changed = false
@@ -170,14 +184,14 @@ export function initMotion(reduce, signal) {
     ScrollTrigger.create({
       trigger: pie,
       start: 'top bottom',
-      end: 'bottom bottom',
+      end: 'top top',
       onUpdate: (t) => {
-        pie.style.setProperty('--raise', (1 - t.progress) * 46 + '%')
-        pie.style.setProperty('--drift', (t.progress - 1) * 14 + '%')
+        pie.style.setProperty('--raise', (1 - t.progress) * 42 + '%')
+        pie.style.setProperty('--drift', (t.progress - 1) * 12 + '%')
+        pie.style.setProperty('--sun', (1 - t.progress) * 75 + '%')
       },
     })
   }
-  const loaders = new Map()
   const watch = new IntersectionObserver(
     (entries) =>
       entries.forEach(async (e) => {
@@ -188,28 +202,33 @@ export function initMotion(reduce, signal) {
           return
         }
         if (seen) {
-          if (!reduce) seen.play?.()
+          if (!reduce && !container.classList.contains('event-art')) seen.play?.()
           return
         }
         loaders.set(container, true)
         try {
           const [{ default: lottie }, data] = await Promise.all([
             import('lottie-web/build/player/lottie_light.min.js'),
-            fetch('./lottie/' + container.dataset.name + '.json').then((r) => r.json()),
+            fetch('./lottie/' + container.dataset.name + '.json?v=6').then((r) => r.json()),
           ])
           if (signal.aborted) return
           const animation = lottie.loadAnimation({
             container,
             renderer: 'svg',
+            rendererSettings: { preserveAspectRatio: 'xMidYMid slice' },
             loop: true,
             autoplay: false,
             animationData: data,
           })
           animation.setSubframe(false)
-          animation.addEventListener('DOMLoaded', () =>
-            reduce ? animation.goToAndStop(12, true) : animation.play(),
-          )
           loaders.set(container, animation)
+          animation.addEventListener('DOMLoaded', () => {
+            if (container.classList.contains('event-art')) {
+              seekPoster(container)
+              container.parentElement.classList.add('inked')
+            } else if (reduce) animation.goToAndStop(12, true)
+            else animation.play()
+          })
         } catch {
           container.hidden = true
         }

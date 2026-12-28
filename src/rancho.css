@@ -200,29 +200,17 @@
 }
 .load-status {
   position: absolute;
-  bottom: 11svh;
-  display: flex;
-  width: min(64vw, 310px);
-  align-items: center;
-  gap: 1.1rem;
-  font: 600 1rem var(--mono);
-}
-.load-rail {
-  height: 2px;
-  background: #fff3dc54;
-  flex: 1;
-}
-.load-rail i {
-  display: block;
-  background: currentColor;
-  width: 100%;
-  height: 100%;
-  transform-origin: 0;
-  transform: scaleX(0);
+  inset: 73% 0 auto;
+  text-align: center;
+  font: 400 clamp(29px, 4.7svh, 60px)/1 var(--display);
+  letter-spacing: 0.025em;
+  font-variant-numeric: tabular-nums;
 }
 .load-value {
-  min-width: 4ch;
-  text-align: right;
+  display: inline-block;
+}
+.loading:not(.drawing) :is(.model, .print-entry) {
+  visibility: hidden;
 }
 /* El papel y las letras quedan detrás del mismo lienzo WebGL durante todo el giro. */
 .experience {
@@ -354,25 +342,33 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: min(135.6vw, 111.112svh);
+  width: min(145.835vw, 111.112svh);
   z-index: 1;
   pointer-events: none;
-  transition: opacity 0.2s;
 }
 @media (max-width: 900px) and (orientation: portrait) {
   .hero-print {
-    width: min(170.55vw, 91.22svh);
-    top: calc(44.5% - min(1.535vw, 0.821svh));
+    width: min(180.5vw, 91.22svh);
+    top: calc(44.5% - min(1.625vw, 0.821svh));
   }
 }
-.is-live .hero-print {
+html:not(.loading) .is-live .hero-print {
   opacity: 0;
 }
+.print-entry {
+  opacity: calc(1 - var(--kit, 0));
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage .print-entry {
+    height: 100svh;
+    opacity: 1;
+  }
+}
+
 .model canvas {
   opacity: 0;
-  transition: opacity 0.22s;
 }
-.is-live .model canvas {
+html:not(.loading) .is-live .model canvas {
   opacity: 1;
 }
 .model:not(.flat) .kit-view {
@@ -421,13 +417,13 @@
 .assembly:not(.last) h2 span {
   color: #ffd697;
 }
-.model.flat img {
+.model.flat .kit-view {
   max-height: 72%;
   width: 60%;
   object-fit: contain;
 }
 @media (min-width: 901px), (orientation: landscape) {
-  .assembly .model.flat img {
+  .assembly .model.flat .kit-view {
     right: 3%;
     max-height: 78%;
     top: 15%;
@@ -483,7 +479,7 @@
   .playbill p:before {
     display: none;
   }
-  .model.flat img {
+  .model.flat .kit-view {
     width: 94%;
     right: 3%;
     height: 49%;
@@ -698,9 +694,10 @@ main {
   }
 }
 .print-entry {
+  pointer-events: none;
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 3;
 }
 #cabecera {
   grid-template-columns: auto 1fr;

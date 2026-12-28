@@ -1,9 +1,10 @@
-"""Posa los tres avatares MIT de Rocketbox para el montaje de Bravío.
+"""Posa los siete avatares MIT de Rocketbox para el montaje de Bravío.
 Se ejecuta en Blender 5.1 con --background --factory-startup desde la raíz.
 """
 
 import json
 import struct
+import sys
 from math import atan2, cos, pi, radians, sin
 from pathlib import Path
 
@@ -35,7 +36,7 @@ def update():
 
 
 def get(name):
-    return rig.pose.bones["Bip01 " + name]
+    return rig.pose.bones[prefix + name]
 
 
 def pos(name):
@@ -80,7 +81,9 @@ def arm(side, target, pole, fingers, roll, curl=0):
             right = V((0.968, 0.239, 0))
             target = (right - axis * axis.dot(right)).normalized()
             current = (normal - axis * axis.dot(normal)).normalized()
-            rotate(s + "Hand", Q(axis, atan2(axis.dot(current.cross(target)), current.dot(target))))
+            rotate(
+                s + "Hand", Q(axis, atan2(axis.dot(current.cross(target)), current.dot(target)))
+            )
             normal = -target
         for i in range(1, 5):
             digit = s + "Finger" + str(i)
@@ -98,22 +101,23 @@ def stand():
 # El agarre se resuelve en ambas posturas con el mismo punto de la cuerda.
 def rider(t):
     pelvis = pos("Pelvis")
-    rotate("Spine", rot(16 - 9 * t, 2 + 7 * t, 3 + 4 * t))
-    rotate("Spine1", rot(8 - 8 * t, 1 * t, -4))
+    # El muslo cuelga de Spine en el FBX original. El gesto debe partir de Spine1.
+    rotate("Spine", rot(13, 4, 5))
+    rotate("Spine1", rot(11 - 15 * t, -2 + 8 * t, -5 + 5 * t))
     for s, d in [("L ", 1), ("R ", -1)]:
         aim(s + "Thigh", s + "Calf", (0.306 * d, -0.224, -0.102))
         aim(s + "Calf", s + "Foot", (0.022 * d, 0.157, -0.39))
         # Mantener las botas apuntando hacia el morro y los talones bajos.
         rotate(s + "Foot", rest[s + "Foot"] @ get(s + "Foot").matrix.to_quaternion().inverted())
         rotate(s + "Foot", rot(9, 0, d * 8))
-    rotate("Head", rot(-21 + 9 * t, -7 * t, 17 + 2 * t))
-    rotate("MJaw", rot(3 + 2 * t, 0, 0))
+    rotate("Head", rot(-19 + 8 * t, -6 * t, 12 + 11 * t))
+    rotate("MJaw", rot(4 + 4 * t, 0, 0))
     for side in ["L", "R"]:
         get(side + "MouthCorner").location += (
             rig.matrix_world.to_quaternion() @ get(side + "MouthCorner").matrix.to_quaternion()
-        ).inverted() @ V((0.24 if side == "L" else -0.24, 0.26, 0.48))
+        ).inverted() @ V((0.48 if side == "L" else -0.48, 0.36, 0.62 + 0.21 * t))
     update()
-    leftw = V((-0.164, -0.043, 1.938)) - V(seat)
+    leftw = V((-0.168, -0.039, 1.941)) - V(seat)
     arm(
         "L",
         pelvis + V((-leftw.y, leftw.x, leftw.z)),
@@ -125,9 +129,9 @@ def rider(t):
     rotate("R Clavicle", rot(0, 18 + 7 * t, -5))
     arm(
         "R",
-        pelvis + V((-0.486 + 0.158 * t, 0.397 - 0.286 * t, 0.94 + 0.214 * t)),
+        pelvis + V((-0.645 + 0.188 * t, 0.16 - 0.245 * t, 0.856 + 0.255 * t)),
         (-0.62, 0.75, -0.26),
-        (0.07 * t, 0.094 - 0.17 * t, 0.161),
+        (-0.034 + 0.071 * t, 0.048 - 0.112 * t, 0.151),
         21,
         0.11,
     )
@@ -135,24 +139,152 @@ def rider(t):
 
 def handler(t):
     stand()
-    rotate("Spine", rot(6, -3, 13))
+    rotate("Spine1", rot(6, -3, 13))
     rotate("Spine1", rot(4, 0, 5))
-    rotate("Head", rot(-14 + 5 * t, -2, 18 + 7 * t))
-    arm("R", (-0.175, -0.356, 1.163), (-0.4, 0.8, -1), (-0.01, -0.091, 0.008), -16, 0.89)
-    arm("L", (0.19, -0.4, 1.096), (0.59, 0.9, -1), (-0.016, -0.089, -0.024), 12, 0.11)
+    rotate("Head", rot(-19 + 11 * t, -2, 24 + 9 * t))
+    arm("R", (-0.208, -0.336, 1.160), (-0.4, 0.8, -1), (0.008, -0.093, 0.001), -29, 0.96)
+    rotate("R Finger0", rot(0, -9, 7))
+    arm("L", (0.187, -0.385, 1.085), (0.59, 0.9, -1), (-0.011, -0.089, -0.017), 9, 0.05)
 
 
 def audience(t):
     stand()
-    rotate("Spine", rot(-5, 4 - 7 * t, 4))
+    rotate("Spine1", rot(-5, 4 - 7 * t, 4))
     rotate("Head", rot(-8 + 2 * t, -4, 7))
-    rotate("MJaw", rot(7 + 3 * t, 0, 0))
+    smile(t)
     for s, d in [("L", 1), ("R", -1)]:
         rotate(s + " Clavicle", rot(0, -d * (15 + 11 * t), -5))
         target = pos(s + " UpperArm") + V(
             (d * (0.357 - 0.24 * t), -0.176 + 0.143 * t, 0.29 + 0.226 * t - d * 0.046)
         )
         arm(s, target, (d, 0.44, -0.5), (d * 0.06, -0.035, 0.143), d * -27, 0.13)
+
+
+def supporter(t):
+    stand()
+    rotate("Spine1", rot(-1 - 4 * t, 3 + 6 * t, 3 + 5 * t))
+    rotate("Head", rot(-8 - 3 * t, -4, 1 - 5 * t))
+    rotate("R Clavicle", rot(0, 17 + 7 * t, 0))
+    arm(
+        "R",
+        (-0.33 - 0.08 * t, -0.23 + 0.17 * t, 1.69 + 0.29 * t),
+        (-1, 0.18, -0.4),
+        (0.018, -0.025, 0.091),
+        -7,
+        0.92,
+    )
+    arm(
+        "L",
+        (0.257, -0.241, 1.262 + 0.082 * t),
+        (0.9, 0.94, -0.63),
+        (-0.032, -0.069, 0.036),
+        16,
+        0.67,
+    )
+    smile(t)
+
+
+def dancer(t):
+    stand()
+    rotate("Spine1", rot(3 + 4 * t, -7 + 4 * t, -7))
+    rotate("Head", rot(-13, -6, 4 + 5 * t))
+    rotate("L Clavicle", rot(0, -16, -4))
+    arm(
+        "L",
+        (0.37 + 0.19 * t, -0.186, 1.73 - 0.125 * t),
+        (1, -0.15, -0.62),
+        (0.027, -0.016, 0.082),
+        0,
+        0.12,
+    )
+    arm(
+        "R",
+        (-0.303 - 0.013 * t, -0.274 - 0.026 * t, 1.46 + 0.16 * t),
+        (-1, 0.3, -0.86),
+        (-0.01, -0.049, 0.074),
+        0,
+        0.12,
+    )
+    smile(t)
+
+
+def smile(t):
+    rotate("MJaw", rot(3.5 + 3.5 * t, 0, 0))
+    for side, sign in (("L", 1), ("R", -1)):
+        for end, delta in [
+            ("MouthCorner", V((sign * 0.43, 0.34, 0.43 + 0.24 * t))),
+            ("Cheek", V((sign * 0.11, 0.13, 0.29))),
+        ]:
+            if rig.pose.bones.get(prefix + side + end):
+                bone = get(side + end)
+                bone.location += (
+                    rig.matrix_world.to_quaternion() @ bone.matrix.to_quaternion()
+                ).inverted() @ delta
+    update()
+
+
+def palm(side, destination):
+    s = side + " "
+    axis = (pos(s + "Finger2") - pos(s + "Hand")).normalized()
+    normal = (pos(s + "Finger4") - pos(s + "Finger1")).cross(axis).normalized()
+    if side == "R":
+        normal.negate()
+    target = V(destination)
+    target = (target - axis * target.dot(axis)).normalized()
+    roll = atan2(axis.dot(normal.cross(target)), normal.dot(target))
+    rotate(s + "Hand", Q(axis, roll))
+
+
+# En la toma familiar, ambas muñecas se resuelven en coordenadas de la escena
+# y se orientan las palmas hacia el punto de encuentro entre los dos actores.
+def family(t):
+    boy = name == "Peque"
+    for side, d in [("L ", 1), ("R ", -1)]:
+        aim(side + "Thigh", side + "Calf", (0.05 * d, -0.047, -0.39))
+        aim(side + "Calf", side + "Foot", (0.048 * d, 0.047, -0.39))
+        rotate(
+            side + "Foot",
+            rest[side + "Foot"] @ get(side + "Foot").matrix.to_quaternion().inverted(),
+        )
+        rotate(side + "Foot", rot(0, 0, 7 * d))
+    if boy:
+        rotate("Spine1", rot(-5 + 4 * t, 2 + 5 * t, 6))
+        rotate("Head", rot(-14, -6, 28 + 7 * t))
+        rotate("L Clavicle", rot(0, -12 - 5 * t, -8))
+        rotate("R Clavicle", rot(0, 10 * t, -3))
+        goal = V((-0.162 + 0.145 * t, -0.192, 1.215 + 0.098 * t))
+        arm(
+            "L",
+            turn.inverted() @ (goal - base),
+            (1, -0.08, -0.42),
+            turn.inverted() @ V((0.001 + 0.02 * (1 - t), -0.007, 0.09)),
+            0,
+        )
+        palm("L", turn.inverted() @ V((1, 0, 0)))
+        arm(
+            "R",
+            (-0.32 - 0.102 * t, -0.25 + 0.13 * t, 1.16 + 0.236 * t),
+            (-1, 0.2, -1),
+            (-0.022, -0.033, 0.075),
+            0,
+            0.13,
+        )
+    else:
+        rotate("Spine1", rot(4 + 5 * t, -1 - 3 * t, -6))
+        rotate("Head", rot(13 - 3 * t, 5, -32 + 6 * t))
+        goal = V((0.16 - 0.139 * t, -0.192, 1.345 - 0.048 * t))
+        arm(
+            "R",
+            turn.inverted() @ (goal - base),
+            (-1, 0.35, -1),
+            turn.inverted() @ V((-0.002 - 0.022 * (1 - t), -0.007, 0.1)),
+            0,
+        )
+        palm("R", turn.inverted() @ V((-1, 0, 0)))
+        arm("L", (0.232, -0.071, 1.022), (0.83, 0.95, -0.16), (-0.037, -0.036, -0.068), 0, 0.20)
+    for eye in ("LEye", "REye"):
+        rotate(eye, rot(0, 0, 9 if boy else -11))
+    smile(t)
 
 
 def mat(name, color, rough=0.75, tex=None):
@@ -238,17 +370,30 @@ def coordinates(obj):
 seat = (0.065, 0, 1.823)
 
 
-for name, char, angle, pivot, pose in [
+roster = [
     ("Jinete", "Male_Adult_07", -90, (0, 0, 1.02), rider),
     ("Operador", "Male_Adult_08", 180, (2.973, -1.59, 0), handler),
-    ("Publico", "Female_Adult_17", 103, (-3.03, -0.56, 0), audience),
-]:
+    ("Publico", "Female_Adult_17", 103, (-3.055, -0.63, 0), audience),
+    ("Aficionado", "Male_Adult_06", 71, (-3.13, 0.59, 0), supporter),
+    ("Animadora", "Female_Adult_01", -86, (3.14, -0.26, 0), dancer),
+]
+familia = "--familia" in sys.argv
+if familia:
+    roster = [
+        ("Peque", "Male_Child_01", 28, (-0.375, 0, 0), family),
+        ("Mama", "Female_Adult_02", -35, (0.398, 0.025, 0), family),
+    ]
+for name, char, angle, pivot, pose in roster:
     src = work / char
     previous = set(bpy.context.scene.objects)
     bpy.ops.import_scene.fbx(filepath=str(src / (char + ".fbx")), use_anim=False)
     new = set(bpy.context.scene.objects) - previous
     rig = next(o for o in new if o.type == "ARMATURE")
     model = next(o for o in new if o.type == "MESH")
+    prefix = next(b.name[:6] for b in rig.pose.bones if b.name.endswith(" Pelvis"))
+    next(
+        mod for mod in model.modifiers if mod.type == "ARMATURE"
+    ).use_deform_preserve_volume = True
     rest = {b.name[6:]: b.matrix.to_quaternion() for b in rig.pose.bones}
     print("Actor", name, "Pies", min(v.z for v in coordinates(model)), "Ojos", pos("LEye"))
     base = V(seat) if name == "Jinete" else V(pivot)
@@ -285,7 +430,7 @@ for name, char, angle, pivot, pose in [
                 world(pos("R Calf")) + V(pivot),
             )
         N = len(verts)
-        if name != "Publico":
+        if name in ("Jinete", "Operador", "Peque"):
             headRot = (
                 rig.matrix_world.to_quaternion()
                 @ get("Head").matrix.to_quaternion()
@@ -293,26 +438,33 @@ for name, char, angle, pivot, pose in [
                 @ rig.matrix_world.to_quaternion().inverted()
             )
             hat = (
-                M.Translation(pos("Head") + headRot @ V((0, 0.007, 0.14)))
+                M.Translation(
+                    pos("Head") + headRot @ V((0, 0.007, 0.114 if name == "Peque" else 0.14))
+                )
                 @ (headRot @ rot(-7, 4, 0)).to_matrix().to_4x4()
             )
-            brim, faces, slots = stetson(hat)
+            brim, faces, slots = stetson(hat @ M.Scale(0.91 if name == "Peque" else 1.0, 4))
             verts += [world(v) for v in brim]
         shapes.append(verts)
     geom = bpy.data.meshes.new(name)
     facets = [tuple(p.vertices) for p in model.data.polygons]
     indices = [p.material_index for p in model.data.polygons]
-    if name != "Publico":
+    if name in ("Jinete", "Operador", "Peque"):
         facets.extend(tuple(a + N for a in f) for f in faces)
         indices.extend(k + len(materials) for k in slots)
         materials.extend(
             [
                 mat(
                     "Fieltro" + name,
-                    (0.73, 0.536, 0.289) if name == "Jinete" else (0.046, 0.025, 0.017),
+                    (0.86, 0.16, 0.015)
+                    if name == "Peque"
+                    else (0.73, 0.536, 0.289)
+                    if name == "Jinete"
+                    else (0.046, 0.025, 0.017),
                 ),
                 mat(
-                    "Cinto" + name, (0.117, 0.026, 0.006) if name == "Jinete" else (0.66, 0.04, 0.009)
+                    "Cinto" + name,
+                    (0.117, 0.026, 0.006) if name in ("Jinete", "Peque") else (0.66, 0.04, 0.009),
                 ),
                 mat("Hilo" + name, (0.75, 0.45, 0.16)),
             ]
@@ -338,14 +490,14 @@ for name, char, angle, pivot, pose in [
     for o in new:
         bpy.data.objects.remove(o, do_unlink=True)
 update()
-path = work / "actores.glb"
+path = work / ("familia.glb" if familia else "actores.glb")
 bpy.ops.export_scene.gltf(
     filepath=str(path),
     export_format="GLB",
     export_yup=True,
     export_animations=False,
     export_morph=True,
-    export_morph_normal=False,
+    export_morph_normal=True,
     export_image_format="AUTO",
     export_jpeg_quality=86,
 )
@@ -359,7 +511,7 @@ for m in header["materials"]:
         m.update(alphaMode="MASK", alphaCutoff=0.43, doubleSided=True)
 payload = json.dumps(header, separators=(",", ":")).encode()
 payload += b" " * ((-len(payload)) % 4)
-dest = root / "public/3d/gente.glb"
+dest = root / "public/3d" / ("familia.glb" if familia else "gente.glb")
 dest.write_bytes(
     struct.pack("<4sIII4s", b"glTF", 2, 20 + len(payload) + len(rest), len(payload), b"JSON")
     + payload

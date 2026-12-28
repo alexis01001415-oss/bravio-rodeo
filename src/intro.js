@@ -6,12 +6,10 @@ export function opening(signal) {
   const mark = document.querySelector('.emblem')
   const paths = mark.querySelectorAll('.skull, .wordmark path')
   const value = document.querySelector('.load-value')
-  const rail = document.querySelector('.load-rail i')
   const count = { n: 0 }
   const box = mark.getBoundingClientRect()
   const show = () => {
     value.textContent = Math.round(count.n) + '%'
-    rail.style.transform = 'scaleX(' + count.n / 100 + ')'
   }
   const release = () => {
     root.classList.remove('loading', 'drawing')
@@ -38,6 +36,7 @@ export function opening(signal) {
   const intro = gsap.timeline({
     onComplete: () => {
       window.removeEventListener('keydown', skip)
+      gsap.set('.model,.print-entry', { clearProps: 'transform' })
       release()
       gsap.set(
         [
@@ -47,7 +46,7 @@ export function opening(signal) {
           '.playbill',
           '.prelude',
           '.load-status',
-          '.print-entry',
+
           '.flares',
           '.sparks',
           '.eyes',
@@ -66,40 +65,40 @@ export function opening(signal) {
       { opacity: 1, scaleY: 1, duration: 0.2, ease: 'back.out(2)' },
       0.64,
     )
-    .to('.flares', { scaleY: 0.72, scaleX: 1.12, duration: 0.085, repeat: 4, yoyo: true }, 0.85)
+    .to('.flares', { scaleY: 0.72, scaleX: 1.12, duration: 0.085, repeat: 14, yoyo: true }, 0.85)
     .fromTo('.sparks', { y: 1, opacity: 1 }, { y: 13, opacity: 0, duration: 0.29, repeat: 1 }, 0.72)
-    .to('.flares', { opacity: 0, scaleY: 0.05, duration: 0.21 }, 1.29)
-    .to('.eyes', { opacity: 0, duration: 0.18 }, 1.4)
-    .to(count, { n: 88, duration: 1.02, ease: 'power1.inOut', onUpdate: show }, 0)
-    .to(count, { n: 100, duration: 0.23, onUpdate: show }, 1.04)
-    .to('.load-status', { y: 18, opacity: 0, duration: 0.25 }, 1.35)
-    .to('.prelude', { opacity: 0, duration: 0.74, ease: 'power2.inOut' }, 1.44)
+    .to('.flares', { opacity: 0, scaleY: 0.05, duration: 0.21 }, 2.19)
+    .to('.eyes', { opacity: 0, duration: 0.18 }, 2.27)
+    .to(count, { n: 88, duration: 1.92, ease: 'power1.inOut', onUpdate: show }, 0)
+    .to(count, { n: 100, duration: 0.31, onUpdate: show }, 1.94)
+    .to('.load-status', { y: 18, opacity: 0, duration: 0.25 }, 2.32)
+    .to('.prelude', { opacity: 0, duration: 0.74, ease: 'power2.inOut' }, 2.39)
     .to(
       mark,
       { x: 0, y: 0, scale: 1, color: '#28190f', duration: 0.97, ease: 'power3.inOut' },
-      1.44,
+      2.39,
     )
     .fromTo(
       '.playbill',
       { scale: 0.78, yPercent: 6, opacity: 0 },
       { scale: 1, yPercent: 0, opacity: 1, duration: 0.78, ease: 'power3.out' },
-      1.73,
+      2.57,
     )
     .fromTo(
-      '.print-entry',
-      { scale: 0.8, yPercent: 9, opacity: 0 },
-      { scale: 1, yPercent: 0, opacity: 1, duration: 0.85, ease: 'power3.out' },
-      1.76,
+      '.model,.print-entry',
+      { yPercent: 85 },
+      { yPercent: 0, duration: 1.0, ease: 'power3.out' },
+      2.61,
     )
-    .from('.punchline path', { strokeDashoffset: 1, duration: 0.45, ease: 'power1.out' }, 2.12)
-    .fromTo('.tools', { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.32 }, 2.09)
+    .from('.punchline path', { strokeDashoffset: 1, duration: 0.45, ease: 'power1.out' }, 3.12)
+    .fromTo('.tools', { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.32 }, 3.09)
   const done = Promise.allSettled([
     document.fonts.ready,
-    ...Array.from(document.querySelectorAll('.cover img'), (img) => img.decode()),
+    ...Array.from(document.querySelectorAll('.hero-print,.cover img'), (img) => img.decode()),
   ])
   let timer
   const deadline = new Promise((resolve) => {
-    timer = setTimeout(resolve, 2050)
+    timer = setTimeout(resolve, 2860)
   })
   // El cierre espera al cartel, con salida garantizada incluso si una imagen tarda en llegar.
   const paused = () => {
@@ -107,7 +106,7 @@ export function opening(signal) {
       if (!signal.aborted) intro.resume()
     })
   }
-  intro.addPause(1.04, paused)
+  intro.addPause(1.94, paused)
   signal.addEventListener('abort', () => clearTimeout(timer), { once: true })
   const skip = (e) => {
     if (e.key === 'Escape' || e.key === 'Tab') intro.progress(1)

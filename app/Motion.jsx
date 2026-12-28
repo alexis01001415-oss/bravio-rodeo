@@ -35,7 +35,8 @@ export default function Motion() {
     if (intro) requestAnimationFrame(stage)
     else stage()
     const follow = () => {
-      if (location.hash === '#menores') document.querySelector('#menores').open = true
+      const item = document.getElementById(location.hash.slice(1))
+      if (item?.matches('details')) item.open = true
     }
     window.addEventListener('hashchange', follow, { signal })
     follow()

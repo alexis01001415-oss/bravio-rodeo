@@ -30,6 +30,20 @@ try {
     .resize(960)
     .webp({ quality: 80, alphaQuality: 84, effort: 6 })
     .toFile('public/3d/portada-m.webp')
+  await p.setViewportSize({ width: 1840, height: 1450 })
+  await p.evaluate(() => {
+    const s = document.querySelector('#peques')
+    scrollTo(0, s.getBoundingClientRect().top + scrollY + 0.796 * (s.offsetHeight - innerHeight))
+  })
+  await p.waitForSelector('.high-five[data-mode="3d"] canvas')
+  await p.waitForTimeout(850)
+  const five = await p.evaluate(() =>
+    document.querySelector('.high-five canvas').toDataURL('image/png'),
+  )
+  await sharp(Buffer.from(five.split(',')[1], 'base64'))
+    .resize(980)
+    .webp({ quality: 86, alphaQuality: 91 })
+    .toFile('public/3d/familia.webp')
   await sharp('public/3d/bravio.webp')
     .resize(110)
     .webp({ quality: 72 })

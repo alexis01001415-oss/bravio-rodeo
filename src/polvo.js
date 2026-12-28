@@ -1,6 +1,6 @@
 export function particles(canvas, signal) {
   const parent = canvas.parentElement
-  const night = parent.id === 'pie'
+  const night = parent.classList.contains('sunset')
   const ctx = canvas.getContext('2d')
   let w = 0,
     h = 0,
@@ -8,7 +8,7 @@ export function particles(canvas, signal) {
     id = null,
     last = 0
   const pointer = { x: -1000, y: -1000, dx: 0, dy: 0 }
-  const grains = Array.from({ length: night ? 215 : 72 }, () => ({
+  const grains = Array.from({ length: night ? 130 : 72 }, () => ({
     u: Math.random(),
     v: Math.random(),
     r: Math.pow(Math.random(), 3) * 2 + 0.48,
@@ -67,7 +67,7 @@ export function particles(canvas, signal) {
         0,
         Math.min(
           1,
-          (night ? 0.34 : 0.28) *
+          (night ? 0.56 : 0.28) *
             (0.7 + Math.sin(pt.phase + now * 0.002) * 0.45) *
             Math.sin(pt.v * Math.PI) *
             Math.min(1, night ? 1 : Math.max(0, (pt.v - 0.35) * 5)) +

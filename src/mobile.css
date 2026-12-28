@@ -79,13 +79,11 @@
     left: 54%;
     font-size: 0.75rem;
   }
-  .grid:before {
-    inset: 14% 6% 3%;
-  }
+
   .model {
     inset: 9% 0 32%;
   }
-  .flat img {
+  .flat .kit-view {
     width: 95%;
     right: 2.5%;
     height: 88%;

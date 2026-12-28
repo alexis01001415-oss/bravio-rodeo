@@ -163,7 +163,7 @@ function Navigation({ open, onClose }) {
     >
       <div className="bento">
         <MenuLink href="#toro" className="nav-bull">
-          <img src="./3d/bravio.webp?v=5" loading="lazy" width="1600" height="1152" alt="" />
+          <img src="./3d/bravio.webp?v=6" loading="lazy" width="1600" height="1152" alt="" />
           <span>El toro 3D</span>
         </MenuLink>
         <MenuLink href="#eventos" className="nav-events">

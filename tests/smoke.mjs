@@ -1,3 +1,4 @@
+import sharp from 'sharp'
 // Ejecuta contra la exportación local de Next o pasa la URL de GitHub Pages como argumento.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
@@ -69,6 +70,7 @@ try {
     await page.evaluate(() => document.fonts.ready)
     await state(() => document.documentElement.classList.contains('drawing'))
     await wait(775)
+    assert.equal(await page.locator('.load-rail').count(), 0)
     await capture('entrada')
     await state(() => !document.documentElement.classList.contains('loading'))
     await page.locator('.hero-print').evaluate((e) => e.decode())
@@ -82,6 +84,25 @@ try {
     await page.waitForSelector('.is-live canvas')
     await wait(320)
     await capture('hero')
+    // Comparar lo que se llega a pintar. Medir cajas no detecta capas que tapan la foto.
+    const region = {
+      left: Math.round(width * 0.36),
+      top: Math.round(height * 0.32),
+      width: Math.round(width * 0.28),
+      height: Math.round(height * 0.18),
+    }
+    const crop = (key) =>
+      sharp(dir + '/' + key + '-' + width + '.jpg')
+        .extract(region)
+        .resize(88, 60, { fit: 'fill' })
+        .blur(1.25)
+        .raw()
+        .toBuffer()
+    const [initial, active] = await Promise.all([crop('cartel'), crop('hero')])
+    const difference =
+      initial.reduce((sum, x, i) => sum + Math.abs(x - active[i]), 0) / initial.length
+    console.log(width, 'cambio medio del color al activar el lienzo', difference.toFixed(2))
+    assert(difference < 14, 'El cambio de cartel a 3D altera la silueta del toro')
     assert.equal(
       await page
         .locator(
@@ -106,9 +127,21 @@ try {
     assert(await page.locator('#menu').isHidden())
     await wait(580)
     await capture('familias')
-    const rule = page.locator('.turns button').nth(2)
-    await rule.click()
-    assert.equal(await rule.getAttribute('aria-expanded'), 'true')
+    await state(() => document.querySelector('.high-five')?.dataset.mode === '3d')
+    for (const [progress, index] of [
+      [0.45, 1],
+      [0.82, 2],
+      [0.066, 0],
+      [0.83, 2],
+    ]) {
+      await jump('#peques', progress)
+      await page.waitForFunction(
+        (i) => +getComputedStyle(document.querySelectorAll('.moment')[i]).opacity > 0.98,
+        index,
+      )
+      await wait(210)
+      await capture('familia' + index)
+    }
     await click('.family-book .family-cta')
     await state(() => document.querySelector('#cotizar input[value=Infantil]').checked)
     await menu('.nav-bull')
@@ -156,7 +189,16 @@ try {
         () => document.querySelector('.track').getBoundingClientRect().left < -100,
       ),
     )
+    await state(() => document.querySelectorAll('.event-art svg').length >= 2)
     await capture('galeria')
+    for (const position of [0.17, 0.37, 0.58, 0.8, 0.98]) {
+      await jump('#eventos', position)
+      await wait(410)
+    }
+    await state(() => document.querySelector('.friends .inked'))
+    await jump('#eventos', 0)
+    await state(() => document.querySelector('.family .inked'))
+    await state(() => document.querySelectorAll('.event-art svg').length === 5)
     await menu('.nav-film')
     await state(() => document.querySelector('video').readyState >= 2)
     assert.equal(await page.locator('#accion .cinema.prepared').count(), 1)
@@ -212,14 +254,7 @@ try {
     await capture('lottie')
     await page.locator('.illustrations article:last-child').scrollIntoViewIfNeeded()
     await state(() => document.querySelectorAll('.illustrations .lottie svg').length === 3)
-    await jump('#espacio')
-    await wait(750)
-    await capture('patio')
-    const slider = page.locator('#espacio input').first()
-    await slider.press('Home')
-    assert(await page.locator('.mat.too-big').isVisible())
-    await slider.press('End')
-    assert.equal(await page.locator('.mat.too-big').count(), 0)
+    assert.equal(await page.locator('#espacio, .load-rail, #peques button').count(), 0)
     await click('#cabecera .compact')
     await wait(1200)
     await capture('cotizar')
@@ -280,6 +315,13 @@ try {
     await page.waitForSelector('#menores[open]')
     await wait(750)
     await capture('preguntas')
+    await jump('#cierre', 0.62)
+    await wait(440)
+    await capture('cierre')
+    assert.equal(
+      await page.locator('.form-wrap').evaluate((e) => getComputedStyle(e).position),
+      'sticky',
+    )
     await jump('#pie', 1)
     await wait(520)
     await capture('pie')
@@ -303,8 +345,29 @@ try {
       return kind === 'webgl2' ? null : get.call(this, kind, ...args)
     }
   })
+  await page.goto(url)
+  await page.waitForSelector('.flat .kit-view')
+  assert(
+    await page
+      .locator('.hero-print')
+      .evaluate(
+        (el) =>
+          el.getBoundingClientRect().top < innerHeight / 2 &&
+          el.checkVisibility({ opacityProperty: true }),
+      ),
+  )
+  await page.screenshot({ path: dir + '/cartel-reducido.jpg' })
+  const darkness = await sharp(dir + '/cartel-reducido.jpg')
+    .extract({ left: 85, top: 298, width: 205, height: 121 })
+    .greyscale()
+    .raw()
+    .toBuffer()
+  assert(
+    darkness.some((v) => v < 75),
+    'Falta el toro en movimiento reducido',
+  )
   await page.goto(url + '#toro')
-  await page.waitForSelector('.flat img')
+  await page.waitForSelector('.flat .kit-view')
   assert(await page.locator('.drag-note').isHidden())
   assert.equal(await page.locator('.assembly-notes h3').count(), 7)
   await page.screenshot({ path: dir + '/reducido.jpg' })

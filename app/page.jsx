@@ -1,7 +1,7 @@
 import { MoveHorizontal, ArrowUpRight, ArrowUp } from 'lucide-react'
 import { QuoteProvider, Cotizador } from '../src/cotizador'
 import { Contacto } from '../src/contacto'
-import { Peques, Espacio, Redes } from './Fiesta'
+import { Peques, Redes } from './Fiesta'
 import Header from './Header'
 import Motion from './Motion'
 import Telefono from './Telefono'
@@ -12,7 +12,7 @@ const chapters = [
     1.52,
     'Puro',
     'nervio',
-    'La corona dentada hace girar la base. El eje de acero permite que la montura se incline al mismo tiempo. Ahí empieza el relajo.',
+    'Un motor da la vuelta. El otro inclina la montura sobre su eje. Cuando crees que le agarraste el ritmo, cambia de rumbo.',
   ],
   [
     2.47,
@@ -65,18 +65,6 @@ function Ruedo() {
         <div id="toro"></div>
         <div className="stage">
           <section className="cover" aria-label="Bravío, renta de toro mecánico">
-            <div className="print-entry">
-              <img
-                className="hero-print"
-                fetchPriority="high"
-                src="./3d/portada.webp?v=5"
-                srcSet="./3d/portada-m.webp?v=5 960w, ./3d/portada.webp?v=5 1700w"
-                sizes="(max-width: 680px) 108vw, 105vh"
-                width="1700"
-                height="1530"
-                alt=""
-              />
-            </div>
             <div className="playbill">
               <h1>
                 <span className="opening">
@@ -113,6 +101,18 @@ function Ruedo() {
               </p>
             </div>
           </section>
+          <div className="print-entry">
+            <img
+              className="hero-print"
+              fetchPriority="high"
+              src="./3d/portada.webp?v=6"
+              srcSet="./3d/portada-m.webp?v=6 960w, ./3d/portada.webp?v=6 1700w"
+              sizes="(max-width: 680px) 108vw, 105vh"
+              width="1700"
+              height="1530"
+              alt=""
+            />
+          </div>
           <section className="assembly" aria-label="Cómo se monta el toro">
             <div className="grid"></div>
             <div className="blue-glow"></div>
@@ -125,7 +125,7 @@ function Ruedo() {
             >
               <img
                 className="kit-view"
-                src="./3d/bravio.webp?v=5"
+                src="./3d/bravio.webp?v=6"
                 loading="lazy"
                 width="1600"
                 height="1152"
@@ -177,7 +177,9 @@ function Eventos() {
           </div>
           <article className="scene family">
             <div className="photo">
-              <div aria-hidden="true"></div>
+              <div aria-hidden="true">
+                <div className="lottie event-art" data-name="fiesta-familia"></div>
+              </div>
             </div>
             <h3>En familia</h3>
             <p>
@@ -187,14 +189,18 @@ function Eventos() {
           </article>
           <article className="scene wedding">
             <div className="photo">
-              <div aria-hidden="true"></div>
+              <div aria-hidden="true">
+                <div className="lottie event-art" data-name="fiesta-boda"></div>
+              </div>
             </div>
             <h3>Bodas</h3>
             <p>Que se juren amor eterno. Y que los únicos cuernos de la noche sean los nuestros.</p>
           </article>
           <article className="scene team">
             <div className="photo">
-              <div aria-hidden="true"></div>
+              <div aria-hidden="true">
+                <div className="lottie event-art" data-name="fiesta-equipo"></div>
+              </div>
             </div>
             <h3>Corporativos</h3>
             <p>
@@ -204,12 +210,14 @@ function Eventos() {
           </article>
           <article className="scene kids">
             <div className="photo">
-              <div aria-hidden="true"></div>
+              <div aria-hidden="true">
+                <div className="lottie event-art" data-name="fiesta-peques"></div>
+              </div>
             </div>
             <h3>Infantiles</h3>
             <p>
-              Un turno a la vez, modo suave y un adulto presente. El operador verifica los límites
-              del equipo antes de cada monta.
+              El sombrero les queda grande. Las ganas de subirse, todavía más. Mira cómo va su
+              turno.
             </p>
             <a href="#peques">
               Seguridad para peques <ArrowUpRight aria-hidden="true" />
@@ -217,7 +225,9 @@ function Eventos() {
           </article>
           <article className="scene friends">
             <div className="photo">
-              <div aria-hidden="true"></div>
+              <div aria-hidden="true">
+                <div className="lottie event-art" data-name="fiesta-cumple"></div>
+              </div>
             </div>
             <h3>Cumpleaños</h3>
             <p>
@@ -304,11 +314,11 @@ function Preguntas() {
             manos del operador. Si el menor no cumple los requisitos, quiere bajar o hay alguna
             duda, se suspende el turno. Toda monta conlleva riesgo de caída.{' '}
             <a className="parent-link" href="#peques">
-              Consulta la guía para familias.
+              Conoce el turno de los peques.
             </a>
           </p>
         </details>
-        <details>
+        <details id="lugar">
           <summary>¿Cuánto espacio necesito?</summary>
           <p>
             La cama cuadrada de este modelo mide unos 5.2 metros por lado. Hay que dejar espacio
@@ -331,6 +341,27 @@ function Preguntas() {
           </p>
         </details>
         <details>
+          <summary>¿Tengo que llevar a alguien para manejarlo?</summary>
+          <p>
+            Va un operador con el equipo. Él se ocupa de los mandos, explica cada turno y detiene la
+            monta cuando se lo pidas.
+          </p>
+        </details>
+        <details>
+          <summary>¿Puedo armar un torneo por equipos?</summary>
+          <p>
+            Sí. Elige el animador al cotizar y cuéntanos cuántos equipos vienen. Organizamos las
+            rondas y las porras. Tu jefe también puede perder.
+          </p>
+        </details>
+        <details>
+          <summary>¿Y si mi peque prefiere mirar?</summary>
+          <p>
+            También hay lugar en la porra. Puede elegir el nombre del equipo y animar desde fuera
+            del ruedo, junto a su adulto responsable.
+          </p>
+        </details>
+        <details>
           <summary>¿La cotización aparta mi fecha?</summary>
           <p>
             Bravío es un proyecto ficticio. Puedes calcular tu renta y guardar el PDF. La página no
@@ -344,10 +375,13 @@ function Preguntas() {
 function Footer() {
   return (
     <footer id="pie">
-      <canvas className="dust" aria-hidden="true"></canvas>
-      <a className="final-mark" href="#inicio" aria-label="Volver al inicio">
-        <img src="./art/bravio.svg" width="1170" height="330" alt="Bravío" />
-      </a>
+      <div className="sunset">
+        <canvas className="dust" aria-hidden="true"></canvas>
+        <div className="evening" aria-hidden="true"></div>
+        <a className="final-mark" href="#inicio" aria-label="Volver al inicio">
+          <img src="./art/bravio.svg" width="1170" height="330" alt="Bravío" />
+        </a>
+      </div>
       <div className="ranch-directory">
         <nav aria-label="Mapa del sitio">
           <h3>El ruedo</h3>
@@ -359,7 +393,7 @@ function Footer() {
         <nav aria-label="Planear el evento">
           <h3>Tu fiesta</h3>
           <a href="#pista">Cómo funciona</a>
-          <a href="#espacio">Espacio necesario</a>
+          <a href="#lugar">Espacio necesario</a>
           <a href="#cotizar">Cotizador</a>
           <a href="#preguntas">Preguntas</a>
         </nav>
@@ -400,9 +434,6 @@ export default function Home() {
     <QuoteProvider>
       <div className="prelude" aria-hidden="true">
         <div className="load-status">
-          <span className="load-rail">
-            <i></i>
-          </span>
           <span className="load-value">0%</span>
         </div>
       </div>
@@ -413,12 +444,15 @@ export default function Home() {
         <Peques />
         <Telefono />
         <Montaje />
-        <Espacio />
         <Cotizador />
         <Preguntas />
-        <Contacto />
       </main>
-      <Footer />
+      <div id="cierre">
+        <div className="form-wrap">
+          <Contacto />
+        </div>
+        <Footer />
+      </div>
       <Motion />
     </QuoteProvider>
   )

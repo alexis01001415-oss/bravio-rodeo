@@ -250,7 +250,7 @@ bpy.ops.import_scene.gltf(filepath=str(root / 'public' / '3d' / 'gente.glb'))
 rider=bpy.data.objects['Jinete']
 rider.rotation_mode='XYZ'
 actor_keys=[]
-for actor in (rider,bpy.data.objects['Operador'],bpy.data.objects['Publico']):
+for actor in [rider]+[bpy.data.objects[n] for n in ('Operador','Publico','Aficionado','Animadora')]:
     for part in (actor,*actor.children_recursive):
         if part.type=='MESH' and part.data.shape_keys and part.data.shape_keys.key_blocks.get('Gesto'):
             actor_keys.append((actor.name,part.data.shape_keys.key_blocks['Gesto']))
@@ -289,16 +289,24 @@ for frame in range(1,145):
         obj.keyframe_insert(data_path=key,frame=frame)
     # Oscilación vertical y giro sobre el pivote del motor, con entrada y frenado progresivos.
     w=sin(pi*t)**1.3
-    rocking=w*(10.1*sin(10*pi*t)+2.4*sin(6*pi*t))+.8
-    yaw=48*exp(-((frame-1)/20)**2)+w*(49*sin(4*pi*t)-11*sin(6*pi*t))
-    roll=w*(5.8*sin(7*pi*t))
+    rocking=w*(13.6*sin(12*pi*t)+3.3*sin(24*pi*t))+.8
+    yaw=48*exp(-((frame-1)/20)**2)+w*(56*sin(5*pi*t)-10*sin(10*pi*t))
+    roll=w*(6.9*sin(9*pi*t))
     for name,key in actor_keys:
-        cycle = {'Jinete':t*5.5+.15, 'Publico':t*8.1, 'Operador':t*3.25}[name]
+        cycle = {'Jinete':t*12-.22,'Publico':t*11.2,'Operador':t*4.55,'Aficionado':t*8+.55,'Animadora':t*14.5+.8}[name]
         key.value = .5+.46*sin(cycle*pi)
         key.keyframe_insert(data_path='value',frame=frame)
-    for name in ['Toro','Montura','Jinete']:
+    base=bpy.data.objects['Rotor']
+    base.rotation_mode='XYZ'
+    base.rotation_euler.z=radians(yaw)
+    base.keyframe_insert(data_path='rotation_euler',frame=frame)
+    for name in ['Toro','Montura','Jinete','Cabezal']:
         ob=bpy.data.objects[name]
+        ob.rotation_mode='XYZ'
         ob.rotation_euler=tuple(map(radians,[roll,rocking,yaw]))
+        if name!='Cabezal':
+            ob.location=Vector((0,0,.82))+ob.rotation_euler.to_matrix()@Vector((0,0,.2))
+            ob.keyframe_insert(data_path='location',frame=frame)
         ob.keyframe_insert(data_path='rotation_euler',frame=frame)
 
 scene.render.filepath=str(out/'rodeo-')

@@ -15,27 +15,18 @@
   position: absolute;
   inset: 0;
   opacity: var(--blue);
-  background: radial-gradient(ellipse at 63% 48%, #164b74, #0b304f 45%, #011627);
+  background: radial-gradient(ellipse at 63% 48%, #09243c, #051422 48%, #01060c);
 }
 .grid {
   opacity: var(--grid);
+  mask-image: radial-gradient(ellipse at 62% 47%, black 12%, #0009 64%, transparent 98%);
   background:
-    linear-gradient(#9bdfff14 1px, transparent 1px) center/38px 38px,
-    linear-gradient(90deg, #9bdfff14 1px, transparent 1px) center/38px 38px,
-    linear-gradient(#9bdfff16 1px, transparent 1px) center/190px 190px,
-    linear-gradient(90deg, #9bdfff16 1px, transparent 1px) center/190px 190px;
+    linear-gradient(#81d2ff27 1px, transparent 1px) center/38px 38px,
+    linear-gradient(90deg, #81d2ff27 1px, transparent 1px) center/38px 38px,
+    linear-gradient(#9ad2ff29 1px, transparent 1px) center/190px 190px,
+    linear-gradient(90deg, #9ad2ff29 1px, transparent 1px) center/190px 190px;
 }
-.grid:before {
-  content: '';
-  position: absolute;
-  inset: 16% 5.8% 9%;
-  background:
-    linear-gradient(#abdbff4d, #abdbff4d) top/100% 1px,
-    linear-gradient(#abdbff4d, #abdbff4d) bottom/100% 1px,
-    repeating-linear-gradient(90deg, #abdbffb0 0px 1px, transparent 1px 19px) top/100% 6px,
-    repeating-linear-gradient(90deg, #abdbffb0 0px 1px, transparent 1px 19px) bottom/100% 6px;
-  background-repeat: no-repeat;
-}
+
 .model {
   touch-action: pan-y;
   display: grid;
@@ -54,7 +45,7 @@
   cursor: grabbing;
 }
 
-.flat img {
+.flat .kit-view {
   position: absolute;
   right: 2%;
   width: 65%;
@@ -167,7 +158,7 @@
   margin: 0 0 2.5rem;
   transition: transform 0.45s;
 }
-.photo div {
+.photo > div {
   width: 100%;
   height: 100%;
   background: var(--print) center/cover;

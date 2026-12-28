@@ -55,14 +55,19 @@ def render(pos,focus,lens,path):
     scene.camera.data.lens=lens
     scene.render.filepath=str(path)
     bpy.ops.render.render(write_still=True)
-for name in ('Toro','Montura'):
-    bpy.data.objects[name].rotation_euler=(radians(-3),radians(5),radians(27))
+def rock(x,y,z):
+    bpy.data.objects['Rotor'].rotation_euler.z=radians(z)
+    for name in ('Toro','Montura','Cabezal'):
+        ob=bpy.data.objects[name]
+        ob.rotation_euler=tuple(map(radians,[x,y,z]))
+        if name!='Cabezal':
+            ob.location=Vector((0,0,.82))+ob.rotation_euler.to_matrix()@Vector((0,0,.2))
+rock(-3,5,27)
 render((-2.28,-10.35,4.81),(0,0,.84),50,root/'public'/'3d'/'bravio.png')
 if '--solo' in sys.argv:
     (root/'tmp'/'modelo').mkdir(exist_ok=True,parents=True)
     for ob in ['Inflable','BocinaL','BocinaR','Control']:
         bpy.data.objects[ob].hide_render=True
-    for name in ('Toro','Montura'):
-        bpy.data.objects[name].rotation_euler=(radians(-5),radians(-8),radians(1))
+    rock(-5,-8,1)
     scene.render.resolution_y=1310
     render((-4.38,-4.71,2.52),(-.11,0,.964),85,root/'tmp'/'modelo'/'solo.png')

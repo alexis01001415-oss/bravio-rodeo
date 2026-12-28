@@ -6,14 +6,14 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 const ease = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b)
 // Valores de desplazamiento, azimut, inclinación, ancho y alto del plano, centro Y y centro X.
 const keys = [
-  [0, -0.73, 0.174, 2.86, 3.49, 0.9, -0.17],
+  [0, -0.73, 0.174, 3.04, 3.99, 1.11, -0.17],
   [0.27, -1.46, 0.08, 2.46, 2.5, 1.18, -0.32],
   [0.5, -3.12, 0.19, 3.75, 2.8, 1.22, -0.1],
   [0.74, -4.97, 0.64, 6.02, 4.4, 1.05, 0],
   [1, -0.395, 0.41, 8.36, 5.95, 1.13, 0],
   [1.28, -0.33, 0.46, 8.2, 5.9, 1.13, 0],
-  [1.96, -0.775, 0.32, 2.28, 1.77, 0.48, 0],
-  [2.2, -0.89, 0.29, 2.28, 1.77, 0.48, 0],
+  [1.96, -0.775, 0.32, 2.48, 1.87, 0.48, 0],
+  [2.2, -0.89, 0.29, 2.48, 1.87, 0.48, 0],
   [2.89, -0.04, 1.04, 7.8, 6.6, 0.58, 0],
   [3.16, 0.04, 0.95, 7.8, 6.66, 0.74, 0],
   [3.97, -1.11, 0.22, 3.65, 2.52, 1.34, -0.25],
@@ -24,10 +24,10 @@ const keys = [
   [5.67, -0.29, 0.67, 1.46, 1.22, 1.06, 2.973],
   [6.13, 0.27, 0.21, 1.49, 2.4, 1.13, 2.969],
   [6.39, 0.45, 0.15, 1.46, 2.37, 1.15, 2.969],
-  [7.05, -0.82, 0.195, 3.82, 4.03, 1.66, 0],
-  [7.7, -1.19, 0.14, 3.65, 3.78, 1.67, -0.08],
-  [8.23, -0.25, 0.48, 8.75, 6.15, 1.17, 0],
-  [8.45, -0.39, 0.405, 8.88, 6.1, 1.2, 0],
+  [7.05, -0.82, 0.195, 4.02, 4.39, 1.65, 0],
+  [7.7, -1.19, 0.14, 3.85, 4.25, 1.66, -0.08],
+  [8.23, -0.25, 0.48, 9.27, 6.52, 1.17, 0],
+  [8.45, -0.39, 0.405, 9.38, 6.6, 1.2, 0],
 ]
 function pose(progress) {
   const i = Math.max(
@@ -82,13 +82,32 @@ function blue(material, level) {
         vec3 pitch=vDraft*vec3(6.,10.,6.);
         vec3 hatch=abs(fract(pitch-.5)-.5)/max(vec3(.0001),fwidth(pitch));
         float draft=1.-min(1.,min(hatch.x,min(hatch.y,hatch.z)));
-        float brightness=.09+.82*fresnel+min(.66,edge*1.8)+.19*draft + .14*max(0.,dot(n,vec3(.5,.65,.21)));
-        vec3 blueprint=mix(vec3(.024,.115,.212),vec3(.71,.9,1.),clamp(brightness,0.,1.));
+        float brightness=.028+.86*fresnel+min(.58,edge*1.55)+.13*draft + .12*max(0.,dot(n,vec3(.5,.65,.21)));
+        vec3 blueprint=mix(vec3(.009,.045,.096),vec3(.62,.87,1.),clamp(brightness,0.,1.));
         gl_FragColor.rgb=mix(gl_FragColor.rgb,blueprint,smoothstep(-.02,.018,margin)) + (1.-smoothstep(.01,.028,abs(margin)))*vec3(.45,.83,.99);
       }`,
       )
   }
   return mat
+}
+
+// El GLB tiene varias primitivas por persona. La misma influencia debe llegar a
+// todas las superficies de un actor antes de renderizar una sola imagen.
+export function bindActor(root, shadows = false) {
+  const targets = []
+  root.traverse((o) => {
+    if (!o.isMesh) return
+    o.castShadow = o.receiveShadow = shadows
+    if (o.morphTargetInfluences)
+      targets.push([o.morphTargetInfluences, o.morphTargetDictionary?.Gesto ?? 0])
+  })
+  return {
+    root,
+    home: root.position.clone(),
+    pose(v) {
+      for (const [weights, index] of targets) weights[index] = v
+    },
+  }
 }
 
 export async function createModel(holder, signal, firstFrame) {
@@ -101,7 +120,7 @@ export async function createModel(holder, signal, firstFrame) {
   if (!context) throw new Error('WebGL 2 no disponible')
   const { scene: kit } = await new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync('./3d/bravio.glb?v=5')
+    .loadAsync('./3d/bravio.glb?v=6')
   if (signal.aborted) return
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -167,6 +186,12 @@ export async function createModel(holder, signal, firstFrame) {
       return { part, level, start: part.position.clone() }
     },
   )
+  const rotor = kit.getObjectByName('Rotor')
+  const head = kit.getObjectByName('Cabezal')
+  const pivot = new THREE.Vector3(0, 0.82, 0)
+  const deck = new THREE.Vector3()
+  const joint = new THREE.Quaternion()
+  const angles = new THREE.Euler(0, 0, 0, 'YZX')
   // Oclusión bajo la placa y penumbra difusa bajo el cuerpo, ambas en el suelo.
   const ink = document.createElement('canvas')
   ink.width = 512
@@ -187,7 +212,11 @@ export async function createModel(holder, signal, firstFrame) {
   for (const radius of [22, 7, 2]) {
     ctx.filter = 'blur(' + radius + 'px)'
     ctx.fillStyle = '#1c0c047a'
-    ctx.fillRect(-0.556, -0.49, 1.112, 0.98)
+    for (const x of [-0.414, 0.414])
+      for (const z of [-0.414, 0.414]) {
+        ctx.fillRect(x - 0.093, z - 0.093, 0.186, 0.186)
+      }
+    if (radius >= 7) ctx.fillRect(-0.36, -0.36, 0.72, 0.72)
   }
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(4, 3),
@@ -215,17 +244,9 @@ export async function createModel(holder, signal, firstFrame) {
     if (peopleRequested) return
     peopleRequested = true
     try {
-      const { scene: people } = await new GLTFLoader().loadAsync('./3d/gente.glb?v=5')
+      const { scene: people } = await new GLTFLoader().loadAsync('./3d/gente.glb?v=6')
       if (signal.aborted) return
-      const rider = people.getObjectByName('Jinete')
-      const fan = people.getObjectByName('Publico')
-      const crowd = []
-      people.traverse((o) => {
-        if (!o.isMesh) return
-        o.castShadow = o.receiveShadow = true
-        if (o.morphTargetInfluences) crowd.push(o)
-      })
-      cast = { people, rider, fan, crowd }
+      cast = { people, actors: people.children.map((actor) => bindActor(actor, true)) }
       scene.add(people)
       shadowStep = -1
       holder.dataset.people = 'ready'
@@ -299,7 +320,19 @@ export async function createModel(holder, signal, firstFrame) {
       seat = ease(p, 4.08, 4.54)
     const external = ease(p, 4.76, 5.25)
     const unfold = ease(p, 0.535, 0.955)
-    const extension = 0.61 + 0.39 * ease(p, 0.075, 0.46)
+    // Dos movimientos con un pivote común. El asiento no se comprime al aterrizar.
+    const ride = ease(p, 6.58, 6.99) * (1 - 0.71 * ease(p, 7.97, 8.45))
+    const phase = (p - 6.62) * Math.PI
+    const swing = phase * 3.14 - 0.59 * Math.sin(phase * 2.2)
+    const yawRide = ride * (0.94 * Math.sin(swing) - 0.17 * Math.sin(phase * 5.1) - 0.22)
+    const tilt =
+      ride * (0.24 * Math.sin(phase * 4.86 + 0.44) + 0.063 * Math.sin(phase * 9.72)) - show * 0.085
+    const roll = show * 0.038 + ride * 0.109 * Math.sin(phase * 3.2 + 0.72)
+    angles.set(roll, yawRide, tilt, 'YZX')
+    joint.setFromEuler(angles)
+    if (rotor) rotor.rotation.y = yawRide
+    if (head) head.quaternion.copy(joint)
+    deck.set(0, 0.2, 0).applyQuaternion(joint).add(pivot)
     shadow.material.opacity = 1 - ease(p, 0.26, 0.62)
     shadow.visible = shadow.material.opacity > 0
     parts.forEach(({ part, level, start }, i) => {
@@ -308,20 +341,14 @@ export async function createModel(holder, signal, firstFrame) {
       let t = [1, bed, body, seat, external, external, external][i]
       part.visible = strip < 0.997 || t > 0.002
       // El despiece deja a la vista el motor, el montaje invierte ese movimiento.
-      if (i === 0) {
-        part.scale.y = extension
-      } else if (i === 1) {
+      if (i === 1) {
         part.visible = part.visible && unfold > 0.001
         part.scale.y = Math.max(0.001, unfold * (1 - strip * (1 - t)))
         part.position.y = -0.32 * strip * (1 - t) - (1 - unfold) * 0.48
       } else if (i === 2 || i === 3) {
+        part.position.copy(deck)
         part.position.y += strip * (1 - t) * (i === 3 ? 2.35 : 1.72)
-        part.position.y -= start.y * (1 - extension)
-        const ride = ease(p, 6.48, 6.92)
-        const phase = (p - 6.49) * Math.PI
-        part.rotation.z = ride * 0.125 * Math.sin(phase * 4) - show * 0.085
-        part.rotation.x = show * 0.038 + ride * 0.077 * Math.sin(phase * 3)
-        part.rotation.y = ride * (0.57 * Math.sin(phase * 2.7) - 0.22)
+        part.quaternion.copy(joint)
       } else if (i > 3) {
         part.visible = part.visible && unfold > 0.001
         part.position.x += (i === 5 ? -1 : 1) * (strip * (1 - t) + 1 - unfold) * 3.5
@@ -335,15 +362,34 @@ export async function createModel(holder, signal, firstFrame) {
     })
     if (p > 3.7 && !peopleRequested) loadPeople()
     if (cast) {
-      const { people, rider, fan, crowd } = cast
-      // La consola sale de cuadro antes de descubrir al operador.
-      people.visible = p > 6.2
+      const { people, actors } = cast
+      people.visible = p > 6.42
       if (people.visible) {
-        rider.rotation.copy(parts[2].part.rotation)
-        fan.position.y = 0.095 * Math.max(0, Math.sin((p - 6.4) * 14)) ** 2
-        crowd.forEach((person, i) => {
-          person.morphTargetInfluences[0] = 0.5 + 0.48 * Math.sin((p - 6.4) * (9 + 2 * i) + i)
-        })
+        const t = Math.max(0, p - 6.28)
+        for (const actor of actors) {
+          const { root, home } = actor
+          root.visible = p > (root.name === 'Animadora' || root.name === 'Operador' ? 6.76 : 6.42)
+          root.position.copy(home)
+          if (root.name === 'Jinete') {
+            root.position.copy(deck)
+            root.quaternion.copy(joint)
+            actor.pose(0.49 + 0.465 * Math.sin(phase * 4.86 - 0.38))
+          } else if (root.name === 'Operador') {
+            actor.pose(0.48 + 0.48 * Math.sin(t * 6.7))
+          } else {
+            const beat =
+              root.name === 'Publico'
+                ? t * 12.4
+                : root.name === 'Aficionado'
+                  ? t * 7.7 + 2
+                  : t * 10.8 - 1
+            actor.pose(0.5 - 0.48 * Math.cos(beat))
+            const impulse = (beat / (Math.PI * 2) + 3) % 1
+            const jump = Math.max(0, 1 - ((impulse - 0.48) / 0.245) ** 2)
+            root.position.y +=
+              jump * (root.name === 'Publico' ? 0.12 : root.name === 'Animadora' ? 0.078 : 0)
+          }
+        }
       }
     }
     // La sombra solo debe recalcularse cuando cambie la geometría.
