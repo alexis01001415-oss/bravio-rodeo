@@ -1,0 +1,12 @@
+node_modules/
+dist/
+tmp/
+*.blend1
+*.blend2
+*.log
+*.tmp
+.DS_Store
+.vscode/
+.env*
+__pycache__/
+*.aep registros/
