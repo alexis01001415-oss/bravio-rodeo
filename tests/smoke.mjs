@@ -329,6 +329,20 @@ try {
     await state(() => document.querySelector('dialog.feed video')?.readyState >= 2)
     await page.keyboard.press('Escape')
     await page.waitForSelector('dialog.feed', { state: 'hidden' })
+    await click('#pie a[href="#lugar"]')
+    await page.waitForSelector('#lugar[open]')
+    await wait(750)
+    assert(
+      await page.evaluate(() => {
+        const title = document.querySelector('#lugar summary').getBoundingClientRect()
+        return (
+          title.top > document.querySelector('#cabecera').getBoundingClientRect().bottom &&
+          title.bottom < innerHeight
+        )
+      }),
+      'La cabecera tapa la pregunta sobre el espacio',
+    )
+    await jump('#pie', 1)
     await click('.final-mark')
     await state(() => scrollY < 3)
     await page.close()

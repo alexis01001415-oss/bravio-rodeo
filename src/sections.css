@@ -465,8 +465,9 @@ details p {
   font-size: clamp(1rem, 1.16vw, 1.3rem);
   max-width: 60ch;
 }
-#menores {
-  scroll-margin-top: 22svh;
+#menores,
+#lugar {
+  scroll-margin-top: max(22svh, calc(var(--header) + 58px));
 }
 #contacto {
   background: linear-gradient(#131d20, #030c12);
