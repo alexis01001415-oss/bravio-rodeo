@@ -1,0 +1,32 @@
+# Bravío · Qué estudiar en las nueve referencias
+
+## Oryzo, de Lusion
+
+Abre [Oryzo](https://oryzo.ai/) y baja lentamente. Fíjate en el borde de corcho. El posavasos conserva el centro mientras desaparece el escritorio, la marca se reduce y la cámara se acerca. Al inclinarse la pieza, se distingue su espesor. El texto aparece a ambos lados y deja libre la silueta. Prueba el mismo tramo hacia atrás para apreciar la continuidad.
+
+### Qué explican sus autores
+
+1. **Dirección.** La broma consiste en dedicarle a un posavasos el rigor de un lanzamiento tecnológico. Lusion estudió cómo Apple presenta un producto y trabajó especialmente la continuidad de los encuadres. [Concepto y dirección creativa](https://blog.lusion.co/oryzo-bts-part-1-7-concept-and-creative-direction)
+2. **Escena y materiales.** Lusion construyó escenas en Houdini y renderizó con Redshift. En el escritorio combinó geometría con texturas y *Gaussian splatting*, una reconstrucción por puntos que reservó para la utilería y los reflejos. Para capturar esas vistas le funcionó mejor distribuir cámaras alrededor del objeto que repetir el trayecto del scroll. El corcho de los acercamientos también se apoya en fotogrametría de corteza real. [Producción 3D y movimiento](https://blog.lusion.co/oryzo-bts-part-2-7-3d-design-and-motion-graphics)
+3. **Interfaz.** Una familia tipográfica domina la página y cuatro colores sostienen la composición. El equipo usó Figma para la interfaz, Rive para prototipos y animaciones interactivas, y Procreate para dibujos a mano. [Diseño e ilustraciones](https://blog.lusion.co/oryzo-bts-part-3-7-website-ux-ui-and-illustrations)
+
+El [índice del estudio](https://blog.lusion.co/) mostraba esas tres entregas al revisarlo. Las cuatro sobre técnicas WebGL figuraban pendientes. [Lusion](https://lusion.co/projects/oryzo_ai/) confirma el trabajo en WebGL. [Awwwards](https://www.awwwards.com/sites/oryzo-ai) identifica además Three.js y GSAP y reúne clips de la [transición entre 3D y 2D](https://www.awwwards.com/inspiration/3d-2d-3d-transition-oryzo-ai), la [galería](https://www.awwwards.com/inspiration/gallery-transition-oryzo-ai) y las [partículas del pie](https://www.awwwards.com/inspiration/footer-interactive-particles-oryzo-ai).
+
+## Ocho comparaciones para el rodeo
+
+Las dos primeras columnas describen lo observado en Chrome. La última propone ejercicios de diseño para Bravío.
+
+| Referencia | Detalle que conviene mirar | Prueba para Bravío |
+| --- | --- | --- |
+| [Death by Scroll](https://deathbyscroll.com/) | El símbolo de la cabecera reaparece en la escena. | Repite el arco de los cuernos como motivo gráfico. |
+| [Rückerl Paletten](https://xn--rpal-0ra.de/en) | La tarima pasa de vista cenital a despiece en perspectiva. | Conserva el eje del motor mientras se separan las capas. |
+| [Avata 2, página conceptual](https://dji-avata-2.openship.mdxcorp.net/) | Un acercamiento a la lente aísla su función. | Acerca la cámara a la biela cuando expliques el balanceo. |
+| [8am Showcase](https://showcase.8am.com/) | La foto central gana luz y las vecinas se atenúan. | Destaca una fiesta por vez durante el recorrido horizontal. |
+| [Jammie](https://jammie.ai/) | La cabecera compacta permanece visible al cambiar la perspectiva. | Mantén la cotización al alcance y despliega los demás enlaces bajo demanda. |
+| [Rove](https://www.rovebeyond.com/) | Una palabra de otro color remata el titular sobre la ilustración. | Reserva el acento para el remate del doble sentido. |
+| [Verdiqt](https://verdiqt.app/en) | El dispositivo tiene bisel, volumen y una pantalla propia. | Alinea los reflejos del teléfono con su giro antes de llenar el encuadre. |
+| [Nesil Noble](https://nesilnoble.com/) | El personaje saluda y el fondo cambia de color al avanzar. | Deja que las ilustraciones entren con gestos breves y espaciados. |
+
+## Prueba de continuidad
+
+Usa [ScrollTrigger](https://gsap.com/docs/v3/Plugins/ScrollTrigger/) para medir el avance y [currentTime](https://developer.mozilla.org/en-US/docs/Web/API/HTMLMediaElement/currentTime) para ubicar el video. Detente cuando el teléfono llegue a horizontal y vuelve un poco hacia arriba. El mismo fotograma debe conservar su posición al cruzar el borde del dispositivo en ambos sentidos. Repite en vertical y comprueba que las astas sigan dentro del encuadre.

@@ -1,11 +1,11 @@
-/* Bravío. Mezcla de cámara, partículas de polvo y reflejos animados.
+﻿/* Bravío. Mezcla de cámara, partículas de polvo y reflejos animados.
    Ejecutar desde una sesión vacía, con pase.mp4 junto a este archivo. */
 (function () {
     if (!app.project) app.newProject();
     if (app.project.numItems > 0 || app.project.file) throw Error("Abre un proyecto vacío antes de ejecutar el script.");
     var base = typeof here !== "undefined" ? here : File($.fileName).parent.fsName;
     var src = app.project.importFile(new ImportOptions(File(base + "/pase.mp4")));
-    var comp = app.project.items.addComp("RODEO", 1600, 900, 1, 6, 24);
+    var comp = app.project.items.addComp("RODEO", 1920, 1080, 1, 6, 24);
     var camera = comp.layers.add(src);
     camera.name = "Cámara orbital";
     function key(prop, frame, value) { prop.setValueAtTime(frame/24, value); }
@@ -15,8 +15,8 @@
         for (var i=1; i<=prop.numKeys; i++) prop.setTemporalEaseAtKey(i,es,es);
     }
     var zoom=camera.transform.scale;
-    key(zoom,0,[119,119]); key(zoom,26,[100,100]); key(zoom,63,[105,105]);
-    key(zoom,86,[100,100]); key(zoom,117,[106,106]); key(zoom,143,[100,100]); ease(zoom,3);
+    key(zoom,0,[103,103]); key(zoom,31,[105,105]); key(zoom,62,[102,102]);
+    key(zoom,86,[100,100]); key(zoom,119,[107,107]); key(zoom,143,[102,102]); ease(zoom,3);
     var dustSeed=226;
     function rand(){ dustSeed = (dustSeed*16807)%2147483647; return dustSeed/2147483647; }
     function shape(layer, x,y,rad,opacity, color){
@@ -33,13 +33,13 @@
         layer.name=["Arena lejana", "Polvo dorado", "Destellos cercanos"][j];
         layer.blendingMode=BlendingMode.ADD;
         for(var i=0;i<[125,47,18][j];i++){
-            var x=(rand()-.5)*1900, y=(rand()-.5)*1200;
+            var x=(rand()-.5)*2240, y=(rand()-.5)*1330;
             var rad=(1+rand()*2)*[.92,1.3,2.8][j];
             shape(layer,x,y,rad,(25+55*rand())*[.7,.85,.6][j],[1,.61,.29]);
         }
         var pos=layer.transform.position, op=layer.transform.opacity;
-        key(pos,0,[800,490]); key(pos,86,[800-j*65,450-20*j]); key(pos,143,[880+65*j,400-32*j]);
-        key(op,0,55); key(op,37,86); key(op,84,30); key(op,130,76); key(op,143,47);
+        key(pos,0,[960,580]); key(pos,86,[960-j*64,540-20*j]); key(pos,143,[1010+65*j,480-32*j]);
+        key(op,0,42); key(op,37,57); key(op,84,20); key(op,130,56); key(op,143,44);
         ease(pos,1); ease(op,1);
         var blur=layer.property("ADBE Effect Parade").addProperty("ADBE Gaussian Blur 2");
         blur.property(1).setValue([.65,1.75,5.2][j]);
@@ -49,15 +49,19 @@
         var ring=comp.layers.addShape();
         ring.name="Onda " + (j+1);
         var group=ring.property("ADBE Root Vectors Group").addProperty("ADBE Vector Group").property("ADBE Vectors Group");
-        group.addProperty("ADBE Vector Shape - Ellipse").property("ADBE Vector Ellipse Size").setValue([690,690]);
+        var rect=group.addProperty("ADBE Vector Shape - Rect");
+        rect.property("ADBE Vector Rect Size").setValue([800,800]);
+        rect.property("ADBE Vector Rect Roundness").setValue(73);
         var line=group.addProperty("ADBE Vector Graphic - Stroke");
         line.property("ADBE Vector Stroke Color").setValue([1,.81,.52]);
-        line.property("ADBE Vector Stroke Width").setValue(j?1.6:2.7);
-        var start=77+j*3, sc=ring.transform.scale;
-        key(sc,start,[104,104]); key(sc,start+15,[149,149]);
-        key(ring.transform.opacity,start,0); key(ring.transform.opacity,start+4,66); key(ring.transform.opacity,start+15,0);
+        line.property("ADBE Vector Stroke Width").setValue(j?1.6:2.2);
+        var start=80+j*4, sc=ring.transform.scale;
+        key(sc,start,[107,107]); key(sc,start+17,[143,143]);
+        key(ring.transform.rotation,80,13); key(ring.transform.rotation,101,-8);
+        ease(sc,3);
+        key(ring.transform.opacity,start,0); key(ring.transform.opacity,start+4,36); key(ring.transform.opacity,start+17,0);
     }
-    var points=[0,26,61,86,121];
+    var points=[0,31,62,89,119];
     for(i=0;i<points.length;i++){
         comp.markerProperty.setValueAtTime(points[i]/24,new MarkerValue(["Mirada", "Montura", "Ascenso", "Colchón", "Regreso"][i]));
     }

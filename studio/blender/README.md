@@ -1,40 +1,49 @@
 # Bravío en Blender
 
-Abre `bravio.blend` en Blender 5.1. El archivo incluye las siete piezas, ocho materiales y una textura de normales empaquetada. El color de cada vértice está en `COLOR_0`. Usa la vista previa de materiales para verlo.
+Abre `bravio.blend` en Blender 5.1 y activa la vista previa de materiales. El archivo contiene siete piezas, once materiales y cinco texturas empaquetadas. El atributo de color por vértice `COLOR_0` también almacena el oscurecimiento de las zonas de contacto.
 
-La [mecánica de GS Engineering](https://www.rodeosales.co.uk/pages/gs-engineering) y la [arena circular con pupitre de U-Rides](https://rodeobull.en.made-in-china.com/product/joMJXANgAect/China-Rodeo-Bull-Amusement-Royal-Mechanical-Bull-Rodeo-From-Party-Fun.html) sirvieron de referencias visuales. Toda la geometría y el grano de la superficie se generan localmente. Las dimensiones son una elección artística de este proyecto ficticio.
+El toro pinto, la cama cuadrada con canales longitudinales y el pórtico trasero se diseñaron tomando como referencia el video facilitado para esta prueba. El clip no se distribuye. La [maquinaria de GS Engineering](https://www.rodeosales.co.uk/pages/gs-engineering) y el [pupitre de U-Rides](https://rodeobull.en.made-in-china.com/product/joMJXANgAect/China-Rodeo-Bull-Amusement-Royal-Mechanical-Bull-Rodeo-From-Party-Fun.html) también sirvieron de referencias visuales. Las dimensiones y el funcionamiento son ilustrativos.
 
-## Cómo funciona el montaje
+## El modelo por partes
 
 En Blender, el eje vertical es Z. En Three.js es Y. La cabeza apunta hacia −X en ambos casos. Una unidad equivale a un metro.
 
 | Nodo GLB | Contenido | Pivote en Three.js |
 | --- | --- | --- |
-| Motor | Placas, tornillos, fuelles y mangueras | (0, 0, 0) |
-| Inflable | Cama de 5 m de diámetro con gajos radiales, estrellas y acceso | (0, 0, 0) |
-| Toro | Cuerpo acolchado, cara, astas, argolla y paliacate | (0, 1.02, 0) |
-| Montura | Cuero, cinchas, estribos y lazo | (0, 1.02, 0) |
-| Control | Pupitre, palanca, monitor y botones | (0, 0, 0) |
-| BocinaL y BocinaR | Dos altavoces sobre pedestal | (0, 0, 0) |
+| Motor | Accionamiento de doble eje, bielas, fuelles, cableado y herrajes | (0, 0, 0) |
+| Inflable | Cama cuadrada de unos 5,2 m de lado, valla de dos travesaños y pórtico trasero | (0, 0, 0) |
+| Toro | Acolchado con manchas negras, hocico de goma, astas y cola | (0, 1.02, 0) |
+| Montura | Asiento de cuero con costuras, remaches y agarradera trenzada | (0, 1.02, 0) |
+| Control | Pupitre, palanca, pantalla, controles y paro de emergencia | (0, 0, 0) |
+| BocinaL y BocinaR | Altavoces sobre pedestal | (0, 0, 0) |
 
-Para simular la monta, aplica la misma rotación a `Toro` y `Montura`. Para ver el detalle de la cara en Three.js, sitúa la cámara en `(-4, 2.35, 2.75)` y usa `lookAt(-0.17, 1.42, 0)`.
+Para simular la monta, aplica la misma rotación a `Toro` y `Montura`. Para ver el detalle de la cara en Three.js, sitúa una cámara de perspectiva en `(-2.33, 1.667, 0.71)` y usa `lookAt(-0.89, 1.382, 0)`.
+
+## Cambiar el acabado
+
+- `coat()` dibuja las manchas de los flancos y el lucero de la frente con ruido de varias escalas. Modifica la lista `spots` para cambiar su posición y tamaño.
+- `maps()` calcula los mapas de normales del cuero, el pelo corto y el vinilo de la cama.
+- `profile` y `skull` describen secciones transversales interpoladas con curvas de Catmull-Rom.
+- `channel()`, `weld()`, `post()` y `rail()` definen la forma de los tubos inflados, los ribetes plateados, los postes y los travesaños.
+- `occlusion()` estima la oclusión ambiental con 18 rayos por vértice. El radio de búsqueda es de 23 cm.
 
 ## Regenerar el modelo
 
-Si editaste a mano el modelo, guarda primero una copia. El generador vuelve a escribir el archivo de Blender y el GLB. Desde la raíz del repositorio, con Blender 5.1 en el PATH, ejecuta
+Si editaste el modelo a mano, guarda primero una copia. El generador vuelve a escribir el archivo de Blender y el GLB. Desde la raíz del repositorio, con Blender 5.1 en el PATH, ejecuta
 
 ```sh
 blender --background --factory-startup --python studio/blender/bravio.py
 ```
 
-El archivo `public/3d/bravio.glb` es glTF 2.0 y se carga con GLTFLoader sin decodificadores adicionales. La exportación original tiene 120 856 triángulos, 62 521 vértices y 25 primitivas. Las tangentes se calculan durante la visualización para reducir la descarga.
+El archivo `public/3d/bravio.glb` usa glTF 2.0 y carga con GLTFLoader sin decodificadores adicionales. La exportación tiene 150 196 triángulos, 78 982 vértices y 29 primitivas. Las texturas se comprimen para la web en JPEG con calidad 92. Para reducir el peso de la descarga, las tangentes se calculan durante la visualización.
 
 ## Render de respaldo
 
-Este comando usa Cycles para crear `public/3d/bravio.png` a 1500 × 1080 píxeles con transparencia y sombras. Convierte ese PNG a WebP para actualizar la imagen en la página.
+Con las dependencias del sitio instaladas, ejecuta los dos comandos siguientes. El primero genera `public/3d/bravio.png` a 1600 × 1152 píxeles con transparencia y sombras. El segundo crea `public/3d/bravio.webp`, el archivo que utiliza el sitio. Puedes conservar el PNG fuera de `public` después de la conversión.
 
 ```sh
 blender --background studio/blender/bravio.blend --python studio/blender/render.py
+node studio/blender/webp.mjs
 ```
 
-Añade `-- --solo` al final para obtener otra toma del toro con su base en `tmp/modelo/solo.png`.
+Añade `-- --solo` al comando de Blender para obtener también una toma del toro sobre su base en `tmp/modelo/solo.png`.

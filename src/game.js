@@ -13,13 +13,15 @@ function reset() {
   status.textContent = '¿Listo para la monta?'
   start.textContent = 'Iniciar reto'
 }
-document.querySelector('.challenge').addEventListener('click', () => {
-  reset()
-  dialog.showModal()
-  start.focus({ preventScroll: true })
-  if (!reduce)
-    animate(dialog, { scale: [0.82, 1], rotate: [-5, 0], duration: 520, ease: 'outBack' })
-})
+document.querySelectorAll('.challenge').forEach((button) =>
+  button.addEventListener('click', () => {
+    reset()
+    dialog.showModal()
+    start.focus({ preventScroll: true })
+    if (!reduce)
+      animate(dialog, { scale: [0.82, 1], rotate: [-5, 0], duration: 520, ease: 'outBack' })
+  }),
+)
 dialog.querySelector('.game-close').addEventListener('click', () => dialog.close())
 dialog.addEventListener('close', reset)
 dialog.addEventListener('click', (e) => {

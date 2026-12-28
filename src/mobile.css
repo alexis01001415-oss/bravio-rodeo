@@ -1,533 +1,553 @@
-@media (min-width: 1800px) {
-  .hero-copy h1 {
-    font-size: clamp(140px, 15svh, 190px);
-  }
-}
-@media (min-width: 901px) and (max-height: 800px), (min-width: 901px) and (min-aspect-ratio: 5/3) {
-  .scroll-cue {
-    bottom: 2.65%;
-  }
-  .hero-eyebrow {
-    margin-bottom: 24px;
-  }
-  .poster-wrap {
-    padding-bottom: 2.4vw;
-  }
-  .hero-copy p {
-    margin-top: 14px;
-    margin-bottom: 23px;
-  }
-}
 @media (max-width: 1100px) {
-  #cabecera nav {
-    gap: 2.2vw;
-    font-size: 0.88rem;
+  #consulta {
+    gap: 24px;
   }
-  .actions .ticket {
-    padding-inline: 1.05em;
-    gap: 0.55em;
+  #consulta .ticket,
+  #consulta p {
+    grid-column: 1/-1;
   }
-  .header-tools {
-    gap: 1.35vw;
+  .scene {
+    width: min(39vw, 47svh);
   }
-  .hero-eyebrow {
-    font-size: 0.8rem;
+  .scene p {
+    font-size: 1rem;
   }
-  .watch {
-    gap: 0.6em;
-  }
-  .watch span {
-    width: 2.5em;
-    height: 2.5em;
-  }
-  .model {
-    width: 55vw;
-  }
-  .assembly-copy {
-    width: 35vw;
-  }
-  .assembly-nav {
-    gap: 10px;
-  }
-  .steps button {
-    padding-inline: 4px;
-  }
-  .assembly h2 {
-    font-size: 6.95vw;
-  }
-  .annotation p {
-    min-height: 7.4em;
+  .bento .nav-how .lottie {
+    right: 5%;
+    height: 80%;
   }
 }
-@media (max-width: 900px) {
-  :root {
-    --gutter: 4.8vw;
-  }
-  .menu-toggle {
-    display: block;
-    padding: 4px;
-  }
-  .menu-toggle svg {
-    width: 28px;
-    height: 28px;
-  }
-  .menu-toggle svg + svg,
-  .menu-open .menu-toggle svg:first-child {
-    display: none;
-  }
-  .menu-open .menu-toggle svg + svg {
-    display: block;
-  }
-  #cabecera nav {
-    display: none;
-    position: absolute;
-    inset: 100% 0 auto;
-    background: var(--ink);
-    color: var(--paper);
-    padding: 2rem;
-    align-items: flex-start;
-    text-transform: uppercase;
-    font: 400 clamp(2rem, 8vw, 4rem) var(--display);
-    box-shadow: 0 20px 36px #201c1838;
-  }
-  .menu-open #cabecera nav {
-    display: flex;
-    flex-direction: column;
-  }
-  .header-tools {
-    gap: 2.2vw;
-  }
-  .hero-copy .actions {
-    gap: 15px;
-  }
-  .actions .ticket,
-  .watch {
-    font-size: 0.9rem;
-  }
-  .hero-eyebrow {
-    font-size: 0.75rem;
-  }
-  .scroll-cue {
-    bottom: 6.5%;
-  }
-  .challenge {
-    bottom: 11%;
-  }
-  .kicker {
-    font-size: 0.75rem;
-  }
-  .annotation h3 {
-    font-size: 1.5rem;
-  }
-  .annotation p {
-    min-height: 9em;
-  }
-  .assembly-nav > button {
-    width: 38px;
-    height: 38px;
-  }
-  .steps {
-    gap: 0;
-  }
-  .steps button {
-    padding: 15px 4px;
-  }
-  .steps button:before {
-    width: 7px;
-  }
-  .snapshot {
-    padding: 6px;
-  }
-  .snapshot span {
-    width: 48px;
-    height: 48px;
-    font-size: 1.5rem;
-  }
-  .footer-links nav {
-    gap: 1.2rem;
-  }
-}
-@media (max-width: 740px) {
-  :root {
-    --nav-h: 72px;
-    --gutter: 5.5vw;
-  }
-  .wordmark {
-    gap: 4px;
-  }
-  .wordmark img {
-    width: 40px;
-  }
-  .wordmark span {
-    font-size: 23px;
-  }
-  .music {
-    width: 35px;
-    height: 35px;
-  }
-  .wave {
-    gap: 1px;
-  }
-  .compact {
-    min-height: 36px;
-    padding: 0 0.95em;
-    gap: 6px;
-    font-size: 0.84rem;
-  }
-  .compact svg {
-    width: 16px;
-  }
-  .header-tools {
-    gap: 10px;
-  }
-  .menu-toggle {
-    margin-right: -5px;
-  }
-  .menu-toggle svg {
-    width: 23px;
-    height: 23px;
-  }
-  .poster-wrap {
-    height: auto;
-    min-height: 0;
-    flex-direction: column;
-    align-items: center;
-    padding: clamp(32px, 5.5svh, 52px) 0 12px;
-  }
-  .hero-copy {
-    text-align: center;
-    display: contents;
-  }
-  .hero-eyebrow {
-    order: 0;
-    justify-content: center;
-    font-size: clamp(0.68rem, 2.6vw, 0.92rem);
-    margin-bottom: 16px;
-  }
-  .hero-copy h1 {
-    order: 1;
-    transform-origin: center;
-    transform: rotate(-2deg);
-    font-size: clamp(60px, min(19.65vw, 10.2svh), 115px);
-    padding: 0.08em 0.06em;
-    margin: 0;
-    line-height: 0.99;
-  }
-  .hero-art {
-    order: 2;
-    position: relative;
-    top: auto;
-    right: auto;
-    width: min(97%, 53svh, 565px);
-    transform: none;
-    margin: 2px 0 4px 3%;
-  }
-  .hero-copy p {
-    order: 3;
-    margin: 0 0 15px;
-    font-size: clamp(16px, 4.1vw, 23px);
-  }
-  .hero-copy .actions {
-    order: 4;
-    gap: 5.4vw;
-    margin-bottom: 12px;
-  }
-  .hero-copy .ticket {
-    min-height: 49px;
-    gap: 9px;
-    padding: 0 1.15rem;
-  }
-  .hero-copy .ticket svg {
-    width: 19px;
-  }
-  .watch {
-    font-size: 0.88rem;
-  }
-  .watch span {
-    width: 34px;
-    height: 34px;
-  }
-  .challenge {
-    width: clamp(78px, 21vw, 119px);
-    bottom: 148px;
-    right: max(4vw, (100vw - 480px)/2);
-  }
-  .scroll-cue {
-    display: none;
-  }
-  .ticker {
-    height: 67px;
-  }
-  .ticker > div {
-    font-size: 1.22rem;
-  }
-  .ticker b {
-    margin-inline: 20px;
-  }
-  .assembly {
-    min-height: 640px;
-    display: grid;
-    grid-template-rows: 1fr;
-    grid-template-columns: 100%;
-    align-items: stretch;
-    gap: 0;
-    padding: 0 var(--gutter);
-  }
-  .assembly-copy {
-    display: contents;
-  }
-  .assembly-copy > .kicker,
-  .skip {
-    position: absolute;
-    top: 3.8%;
-    left: var(--gutter);
-    font-size: 0.67rem;
-  }
-  .skip {
-    right: var(--gutter);
-    left: auto;
-    font-size: 0.65rem;
-  }
-  .assembly h2 {
-    position: absolute;
-    top: 8%;
-    font-size: clamp(2.3rem, 9.65vw, 4.2rem);
-    margin: 0;
-    left: var(--gutter);
-    z-index: 1;
-    pointer-events: none;
-  }
-  .assembly h2 br {
-    display: none;
-  }
-  .assembly h2 br:after {
-    content: ' ';
-  }
-  .assembly h2 span:before {
-    content: ' ';
-  }
-  .model {
-    position: absolute;
-    inset: 15% 0 36%;
-    width: 100%;
-    height: auto;
-  }
-  .model-tools {
-    font-size: 0.58rem;
-    gap: 8px;
-  }
-  .model-tools span {
-    gap: 6px;
-    margin-right: 4px;
-  }
-  .model-tools button {
-    width: 32px;
-    height: 32px;
-  }
-  .model-tools span svg {
-    width: 20px;
-  }
-  .annotation,
-  .assembly-nav {
-    position: absolute;
-    left: var(--gutter);
-    right: var(--gutter);
-  }
-  .annotation {
-    top: 67%;
-  }
-  .annotation h3 {
-    font-size: clamp(1.65rem, 6.5vw, 2.3rem);
-    margin: 0.3em 0;
-  }
-  .annotation p {
-    min-height: 0;
-    max-width: 57ch;
-    font-size: clamp(0.9rem, 2svh, 1.1rem);
-    line-height: 1.35;
-  }
-  .assembly-nav {
-    bottom: 4%;
-    margin: 0;
-    justify-content: space-between;
-  }
-  .steps {
-    gap: 3px;
-  }
-  .steps button {
-    padding: 14px 8px;
-  }
-  .events,
-  #pista {
-    padding-block: 65px;
-  }
-  .events {
-    overflow: clip;
-  }
-  .events h2,
-  #pista h2 {
-    font-size: 11.95vw;
-  }
-  .events .kicker,
-  #pista .kicker {
-    margin-bottom: 1rem;
-    font-size: 0.67rem;
-  }
-  .event-list,
-  .illustrations {
-    grid-template-columns: 1fr;
-    max-width: 455px;
-    gap: 3.5rem;
-    margin-top: 3.1rem;
-  }
-  .event-list article,
-  .illustrations article {
-    margin: auto;
-  }
-  .snapshot {
-    margin: 0 4px 2rem;
-    padding: 9px;
-  }
-  .snapshot div {
-    aspect-ratio: 1.22;
-  }
-  .event-list article:nth-child(1) .snapshot div {
-    background-position: left 5%;
-  }
-  .event-list article:nth-child(3) .snapshot div {
-    background-position: right 7%;
-  }
-  .illustrations {
-    gap: 2.5rem;
-    margin-block: 2rem;
-    max-width: 350px;
-  }
-  .illustrations .lottie {
-    width: 57%;
-  }
-  .movie-clip video {
-    object-fit: contain;
-    transform: scale(var(--movie-scale, 1.52));
-    background: #0b0907;
-  }
-  .movie-nav,
-  .movie-nav .kicker {
-    font-size: 0.65rem;
-  }
-  .cinema {
-    height: 100svh;
-    top: 0;
-    min-height: 410px;
-  }
-  .movie-clip {
-    background: #0b0907;
-  }
-  .movie-nav {
-    top: 9%;
-  }
-  .player {
-    bottom: 9%;
-  }
-  #accion {
-    background: #0b0907;
+@media (max-width: 900px) and (orientation: portrait) {
+  .cover h1 {
+    width: 88vw;
+    height: 25vw;
+    top: 14svh;
+  }
+  .film-still {
+    width: 151svh;
+    height: 85svh;
+    top: 16svh;
+    left: calc(50% - 75.5svh);
+    mask-image: linear-gradient(transparent, #000 12%);
+  }
+  .promise {
+    bottom: 6.5svh;
+  }
+  .scene {
+    width: min(55vw, 46svh);
   }
   .cinema h2 {
-    font-size: 15vw;
+    white-space: normal;
+    top: 50%;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    height: 81svh;
+    font-size: 13vw;
+  }
+  .phone {
+    --fw: min(26svh, 59vw);
+    top: 50%;
+  }
+  #contacto,
+  #preguntas {
+    grid-template-columns: 100%;
+    gap: 3.8rem;
+  }
+  #consulta .ticket,
+  #consulta p {
+    grid-column: auto;
+  }
+  #preguntas > div:first-child {
+    position: relative;
+    top: auto;
+  }
+  #preguntas h2 {
+    font-size: 14vw;
+  }
+  #contacto h2 {
+    font-size: 13vw;
+  }
+}
+@media (max-width: 800px) {
+  .annotation {
+    inset: auto 7vw 6.5svh;
+    width: auto;
+    max-width: none;
     text-align: center;
   }
-  .player {
-    gap: 14px;
+  .annotation h2 {
+    font-size: min(10vw, 6.55svh);
+    line-height: 1;
   }
-  .play-hint {
+  .annotation br {
+    display: none;
+  }
+  .annotation p {
+    font-size: clamp(0.94rem, 2svh, 1.3rem);
+    max-width: 44ch;
+    margin: 0.85em auto 0;
+  }
+  .drag-note {
+    top: 20%;
+    left: 54%;
+    font-size: 0.75rem;
+  }
+  .grid:before {
+    inset: 14% 6% 3%;
+  }
+  .model {
+    inset: 9% 0 32%;
+  }
+  .flat img {
+    width: 95%;
+    right: 2.5%;
+    height: 88%;
+  }
+  .model-status {
+    background-position: center;
+    background-size: 95% auto;
+  }
+  .illustrations {
+    grid-template-columns: 1fr;
+    gap: 48px;
+    margin-top: 48px;
+  }
+  .illustrations .lottie {
+    width: 60%;
+    max-width: 235px;
+  }
+  .illustrations article:not(:first-child):before {
     display: none;
   }
   #pie {
-    padding-block: 49px 20px;
+    min-height: 68svh;
   }
-  .footer-heading p {
-    font-size: 12vw;
+  .final-mark {
+    width: 100%;
   }
-  .back-top {
-    width: 14vw;
+  .ender > * {
+    font-size: 1rem;
   }
-  .footer-links {
-    align-items: flex-start;
+  .credits {
+    font-size: 0.65rem;
+    gap: 18px;
   }
-  .footer-links nav {
-    flex-direction: column;
-    gap: 12px;
-    align-items: flex-start;
+  .bento {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1.3fr 1fr 1fr 1fr;
+    grid-template-areas: 'bull bull' 'events film' 'how game' 'faq talk';
   }
-  .colophon {
-    font-size: 0.56rem;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-  .faq-main {
-    display: block;
-    padding: 22px 0 64px;
-  }
-  .faq-main img {
+  .nav-price {
     display: none;
   }
-  .faq-main h1 {
-    font-size: 18vw;
+  .bento .nav-how .lottie {
+    right: 22%;
+    height: 61%;
   }
-  .answers details {
-    padding: 1.15rem 0;
+  .bento > * > svg {
+    width: 18px;
+    right: 10px;
+    top: 9px;
   }
-  #juego {
+  .bento > * > span:last-of-type {
+    font-size: clamp(1.25rem, 5vw, 2rem);
+  }
+  #menu {
+    padding: 1vw 4vw 5vw;
+  }
+}
+@media (max-width: 680px) {
+  :root {
+    --header: 76px;
+  }
+  #cabecera,
+  #cabecera.scrolled {
+    padding-inline: 4.5vw;
+    height: var(--header);
+  }
+  .menu-toggle {
+    font-size: 0.94rem;
+    gap: 8px;
+  }
+  .burger,
+  .music {
+    width: 38px;
+  }
+  .tools {
+    gap: 9px;
+  }
+  .compact {
+    font-size: 0.84rem;
+    min-height: 37px;
+    padding: 0 0.95em;
+    gap: 0.38em;
+  }
+  .emblem {
+    width: 47px;
+  }
+  .wave {
+    gap: 1.2px;
+    transform: scale(0.85);
+  }
+  .bento {
+    gap: 8px;
+    min-height: 480px;
+  }
+  .bento > * {
+    padding: 14px;
+  }
+  .cover h1 {
+    top: 14.5svh;
+    height: min(34vw, 20svh);
+    width: 91vw;
+  }
+  .film-still {
+    width: 132svh;
+    left: calc(50% - 66svh);
+    height: 74.3svh;
+    top: 19svh;
+    mask-image: linear-gradient(transparent, #000 11% 77%, transparent 99.9%);
+  }
+  .cover {
+    background: linear-gradient(#133237, #2d4c52 25%, #2f4548 42%, #17100c 82%, #090704);
+  }
+  .promise {
+    bottom: 7svh;
+    padding-inline: 4vw;
+  }
+  .promise p {
+    font-size: clamp(1.5rem, 7vw, 2.2rem);
+    max-width: 19ch;
+    margin: 0.45em auto 0;
+    text-wrap: balance;
+  }
+  .promise .kicker {
+    font-size: 0.64rem;
+    letter-spacing: 0.1em;
+    gap: 0.65em;
+  }
+  .track {
+    gap: 11vw;
+    padding-left: 8vw;
+    padding-right: 12vw;
+  }
+  .lead h2 {
+    font-size: min(14vw, 10svh);
+  }
+  .lead .kicker {
+    font-size: 0.67rem;
+  }
+  .scene {
+    width: min(72vw, 46svh);
+  }
+  .photo {
+    margin-bottom: 1.75rem;
+    border-width: 5px;
+  }
+  .scene p {
+    font-size: clamp(0.92rem, 1.96svh, 1.1rem);
+  }
+  #pista h2 {
+    font-size: 12.6vw;
+  }
+  .kicker {
+    font-size: 0.69rem;
+    letter-spacing: 0.11em;
+  }
+  #pista .kicker {
+    margin-bottom: 1rem;
+  }
+  #contacto,
+  #preguntas {
+    padding-block: 85px;
+    gap: 2.4rem;
+  }
+  #consulta {
+    grid-template-columns: 1fr;
+  }
+  #consulta .ticket {
+    width: 100%;
+  }
+  #consulta p,
+  #contacto .plan {
+    font-size: 0.92rem;
+  }
+  #preguntas h2 {
+    font-size: 15.2vw;
+  }
+  #contacto h2 {
+    font-size: 16vw;
+  }
+  .ender > * {
+    font-size: 0.85rem;
+  }
+  .ender svg {
+    width: 1.15rem;
+  }
+  .credits {
+    font-size: 0.58rem;
+  }
+  #juego,
+  #borrador {
     padding-inline: 20px;
   }
 }
-@media (max-width: 375px) {
-  .wordmark span {
-    font-size: 20px;
+@media (max-width: 405px) {
+  .menu-toggle span:last-child {
+    display: none;
   }
-  .wordmark img {
-    width: 32px;
-  }
-  .header-tools {
+  .tools {
     gap: 6px;
   }
   .compact {
-    font-size: 0.77rem;
+    min-height: 36px;
+    padding: 0 0.85rem;
   }
-  .hero-copy .actions {
-    gap: 13px;
+  .compact svg {
+    display: none;
   }
-  .hero-copy .ticket {
-    font-size: 0.82rem;
-    padding: 0 0.95em;
+  .music {
+    width: 35px;
   }
-  .watch {
-    font-size: 0.8rem;
-    gap: 5px;
-  }
-  .hero-eyebrow {
-    letter-spacing: 0.1em;
-  }
-  .steps button {
-    padding-inline: 6px;
-  }
-  .assembly-nav {
-    bottom: 2.5%;
+  .bento .nav-how .lottie {
+    right: 27%;
   }
 }
-@media (max-height: 620px) and (min-width: 741px) {
-  .assembly h2 {
-    font-size: 8.3svh;
-    margin-bottom: 1.4rem;
+@media (max-height: 620px) {
+  :root {
+    --header: 56px;
+  }
+  #cabecera.scrolled {
+    height: 56px;
+  }
+  .emblem {
+    width: 38px;
+  }
+  .burger,
+  .music {
+    width: 33px;
+  }
+  .compact {
+    min-height: 34px;
+    font-size: 0.84rem;
   }
   .annotation p {
-    min-height: 6em;
+    font-size: 0.85rem;
   }
-  .assembly-nav {
-    margin-top: 20px;
+  .annotation {
+    bottom: 5svh;
+  }
+  .track {
+    padding-top: 45px;
+  }
+  .scene {
+    width: min(42vw, 65svh);
+  }
+  .scene .photo {
+    aspect-ratio: 1.5;
+    margin: 0 0 16px;
+  }
+  .scene p,
+  .kids a {
+    font-size: 0.8rem;
+  }
+  .scene h3 {
+    font-size: 1.7rem;
+  }
+  .wedding .photo div,
+  .friends .photo div {
+    background-size: 200% auto;
+  }
+  .lead h2 {
+    font-size: min(9vw, 15svh);
+  }
+  .scene:nth-of-type(even) {
+    margin-top: 0;
   }
 }
-@media (max-height: 640px) and (max-width: 740px) {
+@media (orientation: landscape) and (max-height: 560px) {
+  .annotation {
+    inset: 33% auto auto var(--gutter);
+    text-align: left;
+    width: 30%;
+  }
+  .annotation h2 {
+    font-size: 5.2vw;
+  }
+  .annotation br {
+    display: block;
+  }
+  .annotation p {
+    margin-left: 0;
+  }
+  .model {
+    inset: 10% 0 0;
+  }
+  .cover h1 {
+    width: min(77vw, 134svh);
+    height: 36svh;
+    top: 11svh;
+  }
+  .film-still {
+    width: 100%;
+    height: 100%;
+    inset: 0;
+    mask-image: none;
+  }
+  .promise {
+    bottom: 4svh;
+  }
+  .promise p {
+    font-size: 5svh;
+    max-width: none;
+  }
+  .promise .kicker {
+    font-size: 2.1svh;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    transition-duration: 0.001ms !important;
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+  }
+  .experience,
+  .stage,
+  .gallery,
+  .events,
+  #accion {
+    height: auto;
+  }
+  .stage,
+  .gallery {
+    position: relative;
+  }
+  .cover,
   .assembly {
-    top: calc(100svh - 640px);
+    position: relative;
+    height: 100svh;
+  }
+  .assembly {
+    --blue: 0;
+    --grid: 0.2;
+  }
+  .gallery {
+    overflow: hidden;
+  }
+  .track {
+    position: static;
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+    padding: 100px var(--gutter);
+    gap: 56px;
+  }
+  .scene {
+    width: 100%;
+  }
+  .lead h2 {
+    font-size: clamp(3rem, 6.3vw, 6rem);
+  }
+  .cinema {
+    height: 70svh;
+  }
+  .cinema h2,
+  .island,
+  .finder,
+  .recording {
+    display: none;
+  }
+  .phone {
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    top: 50%;
+    border-radius: 0;
+  }
+  .screen {
+    border-radius: 0;
+  }
+  .sensor video {
+    object-fit: contain;
+  }
+}
+
+@media (min-width: 801px), (orientation: landscape) and (max-height: 560px) {
+  .model:after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: linear-gradient(90deg, #0b0a0af2, #100d0dc9 23%, #110f0f00 46%);
+    opacity: var(--shade, 0);
+  }
+}
+@media (min-width: 901px), (orientation: landscape) {
+  .cinema h2 {
+    font-size: min(9.6vw, 16svh);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: clamp(225px, 31svh, 410px);
+  }
+  .cinema h2 span {
+    transform: scaleX(0.94);
+    transform-origin: right;
+  }
+}
+@media (max-width: 800px) and (orientation: portrait) {
+  .model canvas {
+    mask-image: linear-gradient(transparent, #000 7% 84%, transparent);
+  }
+  .annotation {
+    bottom: 9svh;
+    display: grid;
+    align-content: center;
+    min-height: 18svh;
+  }
+}
+@media (max-width: 680px) and (orientation: portrait) {
+  .film-still {
+    width: min(123svh, 245vw);
+    left: calc(50% - min(58svh, 115vw));
+    height: min(69.2svh, 137.9vw);
+    top: calc(56svh - min(34.6svh, 68.95vw));
+  }
+  .promise {
+    bottom: 6.2svh;
+  }
+  .cinema h2 {
+    top: 52svh;
+    height: 73svh;
+  }
+  .drag-note {
+    top: 18svh;
+  }
+  .annotation {
+    bottom: 6svh;
+    min-height: 23svh;
+  }
+}
+@media (max-width: 800px) and (max-height: 650px) and (orientation: portrait) {
+  .annotation h2 {
+    font-size: 8.7vw;
+  }
+  .annotation p {
+    font-size: 0.82rem;
+    line-height: 1.3;
+  }
+  .drag-note {
+    top: 17svh;
+  }
+}
+@media (max-width: 800px) and (orientation: landscape) {
+  .cinema h2 {
+    font-size: 9vw;
+    gap: 31svh;
   }
 }

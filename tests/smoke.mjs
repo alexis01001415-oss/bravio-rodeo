@@ -1,4 +1,4 @@
-// Prueba la vista previa de Vite o pasa la URL de GitHub Pages como argumento.
+// Ejecuta contra vite preview o pasa la URL de GitHub Pages como argumento.
 import { chromium } from 'playwright'
 import assert from 'node:assert/strict'
 import { mkdir, readFile } from 'node:fs/promises'
@@ -10,119 +10,223 @@ const browser = await chromium.launch({
   args: ['--enable-unsafe-swiftshader'],
 })
 const errors = []
+function monitor(page) {
+  page.setDefaultTimeout(20000)
+  page.on('pageerror', (err) => {
+    console.error(err.message)
+    errors.push(err.message)
+  })
+  page.on('console', (msg) => {
+    if (msg.type() === 'error') {
+      console.error(msg.text().slice(0, 200))
+      errors.push(msg.text())
+    }
+  })
+  page.on('response', (r) => {
+    if (r.status() >= 400) {
+      console.error(r.status(), r.url())
+      errors.push(r.url())
+    }
+  })
+}
 try {
   for (const [width, height] of [
     [1440, 900],
     [390, 844],
   ]) {
     const page = await browser.newPage({ viewport: { width, height }, acceptDownloads: true })
-    const capture = async (name) =>
-      page.screenshot({ path: dir + '/' + name + '-' + width + '.jpg', quality: 88 })
-    const click = (selector) => page.locator(selector).click({ timeout: 12000 })
-    const state = (fn) => page.waitForFunction(fn, undefined, { timeout: 14000 })
-    page.on('pageerror', (err) => {
-      console.error(err.message)
-      errors.push(err.message)
-    })
-    page.on('response', (r) => {
-      if (r.status() >= 400) {
-        console.error(r.status(), r.url())
-        errors.push(r.url())
-      }
-    })
+    monitor(page)
+    const wait = (ms) => page.waitForTimeout(ms)
+    const capture = async (name) => {
+      assert(
+        await page.evaluate(() => document.documentElement.scrollWidth === innerWidth),
+        'Desbordamiento en ' + name,
+      )
+      await page.screenshot({ path: dir + '/' + name + '-' + width + '.jpg', quality: 87 })
+    }
+    const click = (selector) => page.locator(selector).click()
+    const state = (fn) => page.waitForFunction(fn)
+    const menu = async (link) => {
+      await click('.menu-toggle')
+      await click('#menu ' + link)
+    }
+    const jump = async (id, fraction = 0) => {
+      await page.evaluate(
+        ([id, p]) => {
+          const el = document.querySelector(id)
+          scrollTo(
+            0,
+            Math.round(
+              el.getBoundingClientRect().top + scrollY + (el.offsetHeight - innerHeight) * p,
+            ),
+          )
+        },
+        [id, fraction],
+      )
+    }
     await page.goto(url, { waitUntil: 'domcontentloaded' })
-    await page.waitForSelector('.challenge')
-    await page.waitForTimeout(1450)
+    await page.waitForSelector('.bq-options', { state: 'attached' })
+    await page.evaluate(() => document.fonts.ready)
+    await wait(1300)
     await capture('hero')
-    assert(await page.evaluate(() => document.documentElement.scrollWidth === innerWidth))
+    assert.equal(
+      await page
+        .locator(
+          '.cover button,.cover a,.assembly button,#accion button,video[controls],.motion-toggle',
+        )
+        .count(),
+      0,
+    )
     await click('.music')
     await state(() => document.querySelector('.music').getAttribute('aria-pressed') === 'true')
     await click('.music')
-    await click('.challenge')
+    await click('.menu-toggle')
+    await state(() => document.querySelectorAll('#menu .lottie svg').length === 2)
+    await wait(750)
+    await capture('menu')
+    await click('#menu .challenge')
+    assert(await page.locator('#menu').isHidden())
     await click('.game-start')
-    await page.waitForTimeout(560)
+    await wait(550)
     await click('.game-start')
-    assert((await page.locator('.counter').textContent()) !== '0.00')
-    await capture('reto')
-    await click('.game-close')
-    if (width < 740) await click('.menu-toggle')
-    await click('#menu a[href="#toro"]')
+    assert.notEqual(await page.locator('.counter').textContent(), '0.00')
+    await click('#juego .game-close')
+    await menu('.nav-bull')
     await page.waitForSelector('.model canvas')
-    await page.waitForTimeout(900)
+    await wait(950)
     await capture('plano')
-    await click('.steps button:nth-child(5)')
-    await state(() => document.querySelector('.step-meta').textContent.startsWith('05'))
-    await page.waitForTimeout(1400)
-    await capture('montura')
-    await click('.model-tools button:nth-of-type(2)')
-    await page.locator('.model').press('ArrowRight')
-    await click('.model-tools button:first-of-type')
-    await click('.assembly-nav>button:last-child')
-    await state(() => document.querySelector('.step-meta').textContent.startsWith('06'))
-    await page.waitForTimeout(1300)
-    await capture('3d')
-    await page.evaluate(() => scrollTo(0, 0))
-    await click('.watch')
-    await state(() => {
-      const v = document.querySelector('video')
-      return !v.paused && v.currentTime > 0.25
-    })
-    await click('.play-video')
-    await page.waitForTimeout(200)
-    await capture('video')
-    for (const n of [0.6, 0.28]) {
-      await page.evaluate((p) => {
-        const el = document.querySelector('#accion')
-        scrollTo(0, el.offsetTop + (el.offsetHeight - innerHeight) * p)
-      }, n)
+    console.log(width, 'menú, juego, audio y plano')
+    for (const [i, text, name] of [
+      [2, 'nervio', 'motor'],
+      [3, 'parte del plan', 'cama'],
+      [4, 'con estilo', 'toro'],
+      [4.7, 'con ganas', 'montura'],
+      [5.6, 'el ritmo', 'armado'],
+    ]) {
+      await jump('.experience', i / 5.65)
       await page.waitForFunction(
-        (p) => {
-          const v = document.querySelector('video')
-          return v.paused && !v.seeking && Math.abs(v.currentTime / v.duration - p) < 0.03
-        },
-        n,
-        { timeout: 12000 },
+        (t) => document.querySelector('.annotation h2').textContent.includes(t),
+        text,
       )
-      await capture('scroll' + n)
+      await wait(850)
+      await capture(name)
     }
-    await click('.movie-nav a')
-    await state(() => document.querySelectorAll('.lottie svg').length === 3)
-    await page.waitForTimeout(750)
+    const canvas = page.locator('.model canvas')
+    const before = await canvas.screenshot()
+    const x = width * 0.63,
+      y = height * 0.42
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x - 101, y, { steps: 6 })
+    await page.mouse.up()
+    await wait(750)
+    assert(!before.equals(await canvas.screenshot()), 'El arrastre debe girar el toro')
+    await page.locator('.model').press('ArrowRight')
+    await jump('#eventos', 0.53)
+    await wait(440)
+    assert(
+      await page.evaluate(
+        () => document.querySelector('.track').getBoundingClientRect().left < -100,
+      ),
+    )
+    await capture('galeria')
+    await menu('.nav-film')
+    await state(() => document.querySelector('video').readyState >= 2)
+    assert.equal(await page.locator('video').evaluate((v) => v.videoWidth), 1920)
+    for (const n of [0, 0.14, 0.24, 0.36, 0.6, 0.7, 0.96, 0.42]) {
+      await jump('#accion', n)
+      await wait(240)
+      await page.waitForFunction((p) => {
+        const v = document.querySelector('video')
+        return (
+          v.paused &&
+          !v.seeking &&
+          Math.abs(v.currentTime / v.duration - Math.max(0, (p - 0.235) / 0.745)) < 0.025
+        )
+      }, n)
+      if (n === 0.24)
+        assert(await page.locator('.recording').evaluate((el) => +el.style.opacity > 0.9))
+      await capture('video' + n)
+    }
+    console.log(width, 'montaje, giro, galería y vídeo en ambos sentidos')
+    await jump('#pista', 0.48)
+    await wait(1050)
     await capture('lottie')
-    await click('.motion-toggle')
-    assert.equal(await page.locator('.motion-toggle').getAttribute('aria-pressed'), 'true')
-    await click('.motion-toggle')
-    await click('[name=evento][value=Infantil]')
-    await click('[name=horas][value="5"]')
-    await click('[name=luces]')
-    await click('[name=concurso]')
-    assert.match(await page.locator('.bq-total output').textContent(), /8,000/)
+    await page.locator('.illustrations article:last-child').scrollIntoViewIfNeeded()
+    await state(() => document.querySelectorAll('.illustrations .lottie svg').length === 3)
+    await click('#cabecera .compact')
+    await wait(1200)
+    await capture('cotizar')
+    for (const selector of [
+      '[name=evento][value=Infantil]',
+      '[name=horas][value="5"]',
+      '[name=luces]',
+      '[name=concurso]',
+    ])
+      await click(selector)
+    assert.match(await page.locator('#cotizar output').textContent(), /8,000/)
     await click('.bq-view')
     await page.waitForSelector('[data-download][href]')
     const pending = page.waitForEvent('download')
     await click('[data-download]')
     const pdf = await pending
-    await pdf.saveAs(dir + '/' + width + '.pdf')
-    assert.equal((await readFile(dir + '/' + width + '.pdf')).subarray(0, 4).toString(), '%PDF')
+    const file = dir + '/' + width + '.pdf'
+    await pdf.saveAs(file)
+    assert.equal((await readFile(file)).subarray(0, 4).toString(), '%PDF')
     await click('.bq-bar button')
-    await click('.events .inline-link')
-    await page.waitForSelector('#menores[open]')
-    await click('.answers .ticket')
-    await page.waitForSelector('#cotizar form')
-    await page.waitForTimeout(500)
-    await capture('cotizar')
-    assert(
-      await page.evaluate(
-        () => Math.abs(document.querySelector('#cotizar').getBoundingClientRect().top) < 5,
-      ),
+    await click('.bq-contact')
+    await wait(480)
+    assert.match(await page.locator('.plan').textContent(), /8,000/)
+    await capture('contacto')
+    for (const [name, text] of Object.entries({
+      nombre: 'Prueba',
+      correo: 'prueba@example.com',
+      fecha: '2099-08-28',
+      zona: 'Coyoacán',
+      mensaje: 'Evento de día',
+    }))
+      await page.fill('#consulta [name=' + name + ']', text)
+    await click('#consulta button')
+    const draft = await page.locator('#borrador textarea').inputValue()
+    for (const term of [
+      'Prueba',
+      'Coyoacán',
+      '8,000',
+      'infantil',
+      '5 horas',
+      'luces de pista',
+      'animador para concurso',
+      'Evento de día',
+    ])
+      assert(draft.includes(term), term)
+    assert.equal(
+      new URL(await page.locator('#borrador .mail').getAttribute('href')).searchParams.get('body'),
+      draft,
     )
+    await click('#borrador .game-close')
+    await menu('.nav-faq')
+    await wait(900)
+    await click('.answers details:first-child summary')
+    await page.waitForSelector('.answers details:first-child[open]')
+    await jump('#eventos', 0.88)
+    await wait(350)
+    await page.locator('.kids a').evaluate((el) => el.click())
+    await page.waitForSelector('#menores[open]')
+    await wait(750)
+    await capture('preguntas')
+    await jump('#pie', 1)
+    await wait(520)
+    await capture('pie')
+    await click('.final-mark')
+    await state(() => scrollY < 3)
     await page.close()
-    console.log('OK', width)
+    console.log(width, 'Lottie, PDF, contacto, preguntas y pie')
   }
   const page = await browser.newPage({
     reducedMotion: 'reduce',
     viewport: { width: 375, height: 812 },
   })
+  monitor(page)
   await page.addInitScript(() => {
     const get = HTMLCanvasElement.prototype.getContext
     HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
@@ -130,11 +234,14 @@ try {
     }
   })
   await page.goto(url + '#toro')
-  await page.waitForSelector('.no-webgl img')
-  await page.locator('.steps button:last-child').click()
-  assert.match(await page.locator('.step-meta').textContent(), /^06/)
+  await page.waitForSelector('.flat img')
+  assert(await page.locator('.drag-note').isHidden())
+  assert.equal(await page.locator('.assembly-notes h3').count(), 4)
   await page.screenshot({ path: dir + '/reducido.jpg' })
-  console.log('OK movimiento reducido y sin WebGL')
+  await page.goto(new URL('preguntas.html#menores', url).href)
+  await page.waitForSelector('#menores[open]')
+  assert(new URL(page.url()).pathname.endsWith('/'))
+  console.log('OK movimiento reducido, sin WebGL y enlace antiguo')
   assert.deepEqual(errors, [])
 } finally {
   await browser.close()

@@ -10,3 +10,4 @@ tmp/
 .env*
 __pycache__/
 *.aep registros/
+Referecnias/

@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 100">
+<defs>
+<path id="boleto" d="M-54-26H54V-10A10 10 0 0 0 54 10V26H-54V10A10 10 0 0 0-54-10Z"/>
+<path id="estrella" d="M-12-16L-7-5L6-4L-4 4L-1 16L-12 9L-23 16L-20 4L-30-4L-17-5Z"/>
+</defs>
+<g stroke="#241b17" stroke-width="4" stroke-linejoin="round">
+<use href="#boleto" transform="translate(76 47) rotate(15)" fill="#e6ac52"/>
+<g transform="translate(83 52) rotate(-15)">
+<use href="#boleto" y="4" fill="#241b17"/>
+<use href="#boleto" fill="#ff5733"/>
+<use href="#estrella" fill="#fff1d9" stroke-width="3"/>
+<path d="M21-24V24" stroke-dasharray="5 4" stroke-width="3"/>
+<path d="M31-14V14M37-14V14" stroke-width="3.5"/>
+</g>
+<path d="M10 12L17 20M5 31L12 32M146 82L152 88" fill="none" stroke-linecap="round" stroke-width="3"/>
+</g></svg>

@@ -1,9 +1,10 @@
 /* Las reglas quedan dentro de la sección para compartir tipografía con el resto de la página. */
 #cotizar {
-  --bq-paper: var(--paper, #f5ebd4);
-  --bq-ink: var(--ink, #201c18);
-  --bq-red: var(--red, #dc3825);
+  --bq-paper: var(--paper, #fff1d9);
+  --bq-ink: var(--ink, #141514);
+  --bq-red: var(--red, #f64724);
   --bq-rule: color-mix(in srgb, var(--bq-paper) 36%, transparent);
+  --bq-ease: cubic-bezier(0.2, 0.75, 0.2, 1);
   color: var(--bq-paper);
   background: var(--bq-ink);
   position: relative;
@@ -83,12 +84,14 @@
 .bq-choices input {
   position: absolute;
   inset: 0;
+  z-index: 1;
   margin: 0;
   width: 100%;
   height: 100%;
   opacity: 0;
 }
 .bq-choices span {
+  --bq-fill: var(--bq-red);
   display: grid;
   place-content: center;
   min-height: 3rem;
@@ -97,17 +100,46 @@
   border: 1px solid var(--bq-rule);
   border-radius: 3px;
   transition:
-    color 0.2s,
-    border-color 0.2s,
-    background 0.2s;
+    color 0.22s,
+    border-color 0.22s,
+    background 0.22s,
+    box-shadow 0.22s;
 }
-.bq-choices label:hover span {
-  border-color: currentColor;
+.bq-choices span,
+.bq-view,
+.bq-bar [data-download] {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.bq-choices span::before,
+.bq-view::before,
+.bq-bar [data-download]::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: -36% -10%;
+  background: var(--bq-fill, var(--bq-ink));
+  border-radius: 55% 45% 0 0;
+  transform: translateY(108%) rotate(-7deg);
+  transition: transform 0.42s var(--bq-ease);
+}
+.bq-choices input:not(:checked):is(:hover, :focus-visible) + span::before,
+.bq-view:is(:hover, :focus-visible)::before,
+.bq-bar [data-download]:is(:hover, :focus-visible)::before {
+  transform: translateY(-8%) rotate(0deg);
+}
+.bq-choices input:not(:checked):is(:hover, :focus-visible) + span {
+  color: var(--bq-ink);
+  border-color: var(--bq-red);
 }
 .bq-choices input:checked + span {
   background: var(--bq-paper);
   color: var(--bq-ink);
   border-color: var(--bq-paper);
+  box-shadow:
+    0 2px 0 #bdaa8b,
+    1px 5px 8px #0006;
 }
 .bq-choices input:focus-visible + span {
   outline: 3px solid var(--bq-paper);
@@ -142,20 +174,27 @@
   border-radius: 3px;
   border: 1.5px solid var(--bq-rule);
   color: var(--bq-paper);
+  transition:
+    border-color 0.2s,
+    box-shadow 0.28s var(--bq-ease);
 }
 .bq-extra:hover input {
-  border-color: currentColor;
+  border-color: var(--bq-red);
+  box-shadow: inset 0 -5px 0 var(--bq-red);
 }
 .bq-extra input:checked {
   background: var(--bq-red);
   border-color: var(--bq-red);
+  box-shadow:
+    1px 2px 0 #84220f,
+    1px 4px 6px #0006;
 }
 .bq-extra input:checked::after {
   content: '';
   width: 11px;
   height: 6px;
   transform: translateY(-2px) rotate(-45deg);
-  border: solid #fff;
+  border: solid var(--bq-ink);
   border-width: 0 0 2px 2px;
 }
 .bq-extra span:last-child {
@@ -172,19 +211,145 @@
   position: absolute;
   inset: -50%;
   z-index: -1;
-  background: repeating-conic-gradient(from 4deg, #e4ad6422 0 3deg, transparent 3deg 7.5deg);
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side, #f6803630, transparent 90%),
+    repeating-conic-gradient(from 4deg, #e4ad6422 0 3deg, transparent 3deg 7.5deg);
   mask-image: radial-gradient(closest-side, #000 49%, transparent);
 }
 .bq-ticket {
   --inset: clamp(1.5rem, 3.4vw, 3rem);
+  --tilt: 2.2deg;
+  --hole: transparent 0.98rem, #000 1.04rem;
+  --teeth: transparent 4px, #000 4.6px;
   position: relative;
-  transform: rotate(2.2deg);
-  padding: 2.5rem var(--inset) 2.2rem;
+  transform: rotate(var(--tilt));
+  perspective: 1550px;
+  perspective-origin: 50% 15%;
   color: var(--bq-ink);
-  background: var(--bq-paper);
+  filter: drop-shadow(1px 2px 0 #bda582) drop-shadow(3px 6px 3px #0009)
+    drop-shadow(15px 24px 18px #000b);
+}
+.bq-panel {
+  position: relative;
+  padding-inline: var(--inset);
+  background: linear-gradient(102deg, #fff2, transparent 58%, #99540e0d), var(--bq-paper);
+}
+.bq-head {
+  padding-top: 2.5rem;
+  mask: radial-gradient(circle at top, var(--teeth)) 0 0 / 13px 100% repeat-x;
+}
+.bq-hinge,
+.bq-stub {
+  transform-origin: 50% 0;
+  margin-top: -1px;
+}
+.bq-hinge {
+  transform-style: preserve-3d;
+}
+.bq-body {
+  padding-top: 1.4rem;
   mask:
-    radial-gradient(circle at top, transparent 4px, #000 4.6px) 0 0 / 13px 52% repeat-x,
-    radial-gradient(circle at bottom, transparent 4px, #000 4.6px) 0 100% / 13px 52% repeat-x;
+    radial-gradient(circle at bottom left, var(--hole)) left / 51% 100% no-repeat,
+    radial-gradient(circle at bottom right, var(--hole)) right / 51% 100% no-repeat;
+}
+.bq-stub {
+  padding-block: 1.25rem 1.85rem;
+  backface-visibility: hidden;
+  mask:
+    radial-gradient(circle at top left, var(--hole)) top left / 51% 52% no-repeat,
+    radial-gradient(circle at top right, var(--hole)) top right / 51% 52% no-repeat,
+    radial-gradient(circle at bottom, var(--teeth)) bottom / 13px 52% repeat-x;
+}
+/* Luz en cada cara del papel. La segunda bisagra gira respecto de la primera. */
+.bq-body::after,
+.bq-stub::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#6a370d20, transparent 9%, transparent 88%, #83471212);
+}
+.bq-stub::after {
+  background: linear-gradient(#fff9, transparent 6%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .bq-unfold {
+    animation: bq-land 1s var(--bq-ease);
+  }
+  .bq-unfold .bq-hinge {
+    animation: bq-open 0.86s both;
+  }
+  .bq-unfold .bq-stub {
+    pointer-events: none;
+    animation: bq-open-stub 0.86s 0.095s both;
+  }
+  .bq-unfold .bq-body::before,
+  .bq-unfold .bq-stub::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(#1c0b0199, #46200555);
+    animation: bq-shade 0.68s both;
+  }
+  .bq-unfold .bq-stub::before {
+    background: linear-gradient(#632e0999, #44210944);
+    animation-delay: 0.16s;
+  }
+  .bq-unfold.bq-folded,
+  .bq-folded :is(.bq-hinge, .bq-stub),
+  .bq-folded .bq-panel::before {
+    animation-play-state: paused;
+  }
+}
+@keyframes bq-land {
+  from {
+    transform: translateY(-8%) rotate(-3deg) scale(0.85);
+  }
+  70% {
+    transform: translateY(0.3rem) rotate(calc(var(--tilt) + 0.65deg));
+  }
+  to {
+    transform: rotate(var(--tilt));
+  }
+}
+@keyframes bq-open {
+  from {
+    transform: rotateX(80deg);
+  }
+  65% {
+    transform: rotateX(-5deg);
+  }
+  85% {
+    transform: rotateX(1deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes bq-open-stub {
+  from {
+    transform: rotateX(-166deg);
+  }
+  66% {
+    transform: rotateX(8deg);
+  }
+  84% {
+    transform: rotateX(-2deg);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes bq-shade {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
 }
 .bq-top,
 .bq-total,
@@ -212,7 +377,7 @@
   color: var(--bq-red);
 }
 #cotizar .bq-event {
-  margin: 1.4rem 0 0.9rem;
+  margin: 0 0 0.9rem;
   font-weight: 800;
   font-size: 1.3rem;
   letter-spacing: -0.025em;
@@ -245,28 +410,11 @@
   font-weight: 500;
 }
 .bq-tear {
-  position: relative;
-  border-bottom: 2px dashed #201c1888;
+  border-bottom: 3px dashed #201c1888;
   margin-inline: -1rem;
 }
-.bq-tear::before,
-.bq-tear::after {
-  content: '';
-  position: absolute;
-  top: -0.95rem;
-  height: 2rem;
-  width: 2rem;
-  border-radius: 50%;
-  background: var(--bq-ink);
-}
-.bq-tear::before {
-  left: calc(0px - var(--inset));
-}
-.bq-tear::after {
-  right: calc(0px - var(--inset));
-}
 .bq-total {
-  margin: 1.25rem 0;
+  margin: 0 0 1.25rem;
   gap: 0.5rem;
 }
 .bq-total output {
@@ -277,26 +425,64 @@
   font: 700 0.95rem var(--mono);
 }
 #cotizar .bq-view {
-  background: var(--bq-red);
-  color: white;
   width: 100%;
   padding: 1rem 1.4rem;
-  border-radius: 3px;
   border: none;
-  font: 700 1.05rem/1.35 var(--body);
-  transition: background 0.2s;
+  font: 800 1.05rem/1.35 var(--body);
 }
-#cotizar .bq-view:is(:hover, :focus-visible) {
-  background: var(--bq-ink);
+#cotizar .bq-view,
+#cotizar .bq-bar [data-download] {
+  background: var(--bq-red);
+  color: var(--bq-ink);
+  border-radius: 3px;
+  box-shadow:
+    0 3px 0 #a02b13,
+    1px 5px 7px #67301a33;
+  transition:
+    color 0.2s,
+    box-shadow 0.3s,
+    transform 0.3s;
+}
+#cotizar .bq-view:is(:hover, :focus-visible),
+#cotizar .bq-bar [data-download]:is(:hover, :focus-visible) {
+  color: var(--bq-paper);
   outline-color: var(--bq-ink);
+  transform: translateY(-2px);
+  box-shadow:
+    0 4px 0 var(--bq-red),
+    2px 8px 12px #67301a40;
+}
+#cotizar .bq-view:active,
+#cotizar .bq-bar [data-download]:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 1px #67301a44;
 }
 .bq-view svg,
 .bq-bar svg {
   width: 1.35rem;
   height: 1.35rem;
 }
+.bq-contact {
+  display: flex;
+  align-items: center;
+  gap: 0.38rem;
+  width: fit-content;
+  margin: 0.4rem auto 0;
+  min-height: 44px;
+  font: 700 0.91rem/1.3 var(--body);
+  color: var(--bq-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.bq-view svg,
+.bq-contact span {
+  transition: transform 0.35s var(--bq-ease);
+}
+.bq-view:is(:hover, :focus-visible) svg,
+.bq-contact:is(:hover, :focus-visible) span {
+  transform: translate(3px, -3px);
+}
 #cotizar .bq-terms {
-  margin-top: 0.85rem;
   font-size: 0.79rem;
   line-height: 1.45;
   text-align: center;
@@ -357,9 +543,6 @@ html:has(.bq-modal[open]) {
 .bq-bar [data-download] {
   padding: 0.8rem 1.1rem;
   text-decoration: none;
-  color: white;
-  background: var(--bq-red);
-  border-radius: 3px;
 }
 #cotizar .bq-status:not(:empty) {
   margin: auto;
@@ -386,7 +569,7 @@ html:has(.bq-modal[open]) {
   }
   .bq-ticket {
     --inset: 1.5rem;
-    transform: rotate(1.4deg);
+    --tilt: 1.4deg;
   }
   .bq-choices span,
   .bq-extra {
@@ -413,7 +596,9 @@ html:has(.bq-modal[open]) {
   }
   .bq-ticket {
     --inset: clamp(1.25rem, 6vw, 2.25rem);
-    padding-block: 2rem;
+  }
+  .bq-head {
+    padding-top: 2rem;
   }
   .bq-total output {
     font-size: clamp(2rem, 10vw, 3.75rem);
@@ -434,6 +619,18 @@ html:has(.bq-modal[open]) {
   }
   .bq-bar a {
     font-size: 0.86rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #cotizar *,
+  #cotizar *::before {
+    transition: none;
+  }
+  #cotizar .bq-view,
+  #cotizar .bq-bar [data-download],
+  #cotizar .bq-contact span,
+  #cotizar .bq-view svg {
+    transform: none !important;
   }
 }
 @media (max-width: 500px) {

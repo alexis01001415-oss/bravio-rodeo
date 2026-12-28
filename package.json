@@ -1,6 +1,6 @@
 {
   "name": "bravio-rodeo",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,9 +10,9 @@
     "test": "node tests/smoke.mjs"
   },
   "dependencies": {
-    "@fontsource/alfa-slab-one": "^6.0.1",
     "@fontsource/anton": "^6.0.1",
     "@fontsource/dm-sans": "^6.0.1",
+    "@fontsource/fraunces": "^6.0.2",
     "@fontsource/ibm-plex-mono": "^6.0.1",
     "animejs": "^5.1.0",
     "gsap": "^3.15.1",

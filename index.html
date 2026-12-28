@@ -3,134 +3,177 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#faedd4">
-  <meta name="description" content="Renta de toro mecánico en CDMX para fiestas familiares, infantiles y eventos corporativos. Descubre el montaje en 3D y arma tu cotización en PDF.">
+  <meta name="theme-color" content="#122827">
+  <meta name="description" content="Bravío lleva el toro mecánico a tu fiesta en CDMX. Descubre el montaje en 3D, conoce el equipo y cotiza tu evento en pesos mexicanos.">
   <title>Bravío — Renta de toro mecánico en CDMX</title>
-  <link rel="icon" href="./art/mark.svg" type="image/svg+xml">
-  <link rel="preload" as="image" href="./art/bravio.webp">
-  <link rel="stylesheet" href="./src/style.css"><link rel="stylesheet" href="./src/sections.css"><link rel="stylesheet" href="./src/mobile.css">
+  <link rel="icon" href="./art/mark.svg?v=2" type="image/svg+xml">
+  <link rel="preload" as="image" href="./art/jinete.webp">
+  <link rel="stylesheet" href="./src/style.css">
+  <link rel="stylesheet" href="./src/sections.css">
+  <link rel="stylesheet" href="./src/mobile.css">
   <script type="module" src="./src/main.js"></script>
 </head>
 <body id="inicio">
-  <header id="cabecera"></header>
+  <header id="cabecera">
+    <button class="menu-toggle" aria-label="Menú" aria-expanded="false" aria-controls="menu"><span class="burger"></span><span>Menú</span></button>
+    <a class="emblem" href="#inicio" aria-label="Bravío, volver al inicio"><img src="./art/mark.svg?v=2" width="70" height="45" alt=""></a>
+    <div class="tools">
+      <button class="music" aria-pressed="false" aria-label="Activar sonido" title="Activar sonido">
+        <span class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      </button>
+      <a class="ticket compact" href="#cotizar"><span>Cotizar</span><i data-lucide="arrow-up-right"></i></a>
+    </div>
+    <nav id="menu" hidden aria-label="Explorar Bravío">
+      <div class="bento">
+        <a href="#toro" class="nav-bull"><img src="./3d/bravio.webp?v=2" loading="lazy" alt=""><span>El toro 3D</span></a>
+        <a href="#eventos" class="nav-events"><span>Eventos</span></a>
+        <a href="#accion" class="nav-film"><span>En acción</span></a>
+        <a href="#pista" class="nav-how"><span class="lottie" aria-hidden="true" data-name="sombrero"></span><span>Cómo funciona</span></a>
+        <a href="#cotizar" class="nav-price"><span>Cotizar</span></a>
+        <a href="#preguntas" class="nav-faq"><span>Preguntas</span></a>
+        <button class="challenge" aria-label="Jugar al reto de los ocho segundos"><span class="lottie" aria-hidden="true" data-name="herradura"></span><span>Reto de 8 s</span></button>
+        <a href="#contacto" class="nav-talk"><span>Contacto</span></a>
+      </div>
+    </nav>
+  </header>
   <main>
-    <section class="poster" aria-labelledby="reto">
-      <div class="poster-wrap">
-        <div class="hero-art">
-          <img width="1402" height="1122" fetchpriority="high" src="./art/bravio.webp" alt="Toro mecánico Bravío de pelo negro, con paliacate rojo y montura de cuero frente al sol del desierto">
-        </div>
-        <div class="hero-copy">
-          <div class="kicker hero-eyebrow"><span aria-hidden="true">★</span> Renta de toro mecánico <span aria-hidden="true">★</span></div>
-          <h1 id="reto" class="inked"><span>¿Cuánto</span> <span>aguantas?</span></h1>
-          <p>Llevamos el rodeo a tu fiesta.<br>Tú pones a los valientes.</p>
-          <div class="actions">
-            <a href="#cotizar" class="ticket primary">Cotiza tu evento <i data-lucide="arrow-up-right"></i></a>
-            <a href="#accion" class="watch"><span><i data-lucide="play"></i></span> Ver en acción</a>
-          </div>
-        </div>
-        <button class="challenge" type="button" aria-label="Jugar al reto de los 8 segundos">
-          <svg viewBox="0 0 150 150" aria-hidden="true">
-            <defs>
-              <path id="top-arc" d="M21 75a54 54 0 0 1 108 0"/>
-              <path id="low-arc" d="M10 75a65 65 0 0 0 130 0"/>
-            </defs>
-            <circle r="74" cx="75" cy="75" fill="currentColor"/>
-            <g stroke="var(--paper)" stroke-width="1.4" fill="none"><circle r="69" cx="75" cy="75"/><circle r="49" cx="75" cy="75"/></g>
-            <g fill="var(--paper)">
-              <text><textPath href="#top-arc" startOffset="50%">RETO BRAVÍO</textPath></text>
-              <text><textPath href="#low-arc" startOffset="50%">JUGAR AHORA</textPath></text>
-              <text x="16" y="80">★</text><text x="134" y="80">★</text>
-              <text class="timer-logo" x="75" y="91">8</text><text class="timer-sub" x="76" y="110">SEGUNDOS</text>
-            </g>
+    <div class="experience">
+      <div id="toro"></div>
+      <div class="stage">
+        <section class="cover" aria-label="Bravío, renta de toro mecánico">
+          <svg aria-hidden="true" class="matte" width="0" height="0">
+            <defs><clipPath id="jinete" clipPathUnits="objectBoundingBox">
+              <path transform="scale(0.0005980861244019139,0.0010626992561105207)" d="M475 941L385 620L682 552L764 514L727 472L717 463L714 429L719 424L730 387L736 369L743 346L748 338L780 315L779 309L767 304L759 284L749 282L745 273L726 281Q694 307 697 274Q696 246 733 235L731 217Q735 208 761 200Q802 181 810 205Q859 201 874 231Q879 248 847 259L844 272Q856 268 874 274L893 268L904 260L937 254Q945 245 961 250L996 231L1002 222L1020 211L1025 214L1061 199L1108 169L1124 149L1136 135L1155 126L1158 129L1153 135L1167 132L1169 136L1156 144L1169 144L1170 149L1146 155L1139 161L1164 161L1163 166L1137 170L1119 189L1108 192Q1066 238 1043 250L1046 261L1028 270L1022 268L966 311L954 324L957 353L954 371L960 398Q1021 421 1017 448Q1003 472 947 445L964 477L962 525L1186 571L1173 941Z"/>
+            </clipPath></defs>
           </svg>
-        </button>
-        <a href="#toro" class="scroll-cue"><span><i data-lucide="arrow-down"></i></span> Explora el toro en 3D</a>
+          <div class="landscape">
+            <div class="film-still"><img fetchpriority="high" src="./art/jinete.webp" width="1672" height="941" alt="Un jinete a lomos del toro mecánico frente a sus amigos al atardecer"></div>
+            <h1><img src="./art/bravio.svg" alt="Bravío" width="1170" height="330"></h1>
+            <div class="film-still foreground" aria-hidden="true"><img fetchpriority="high" src="./art/jinete.webp" width="1672" height="941" alt=""></div>
+          </div>
+          <canvas class="dust" aria-hidden="true"></canvas>
+          <div class="promise">
+            <div class="kicker">Renta de toro mecánico <b>✦</b> CDMX</div>
+            <p>Los únicos cuernos que <em>sí</em> vas a pedir.</p>
+          </div>
+        </section>
+        <section class="assembly" aria-label="Cómo se monta el toro">
+          <div class="grid"></div>
+          <div class="model" tabindex="0" role="group" aria-label="Toro mecánico en 3D. Arrastra o usa las flechas del teclado para girarlo.">
+            <div class="model-status"></div>
+          </div>
+          <div class="annotation">
+            <h2>La bestia <br>por dentro.</h2>
+            <p>Del primer tornillo al último giro.</p>
+          </div>
+          <div class="drag-note"><i data-lucide="move-horizontal"></i> Arrastra para girar</div>
+        </section>
       </div>
-    </section>
-    <div class="ticker" aria-label="Montaje incluido, operador en vivo, inflable de protección y sonido incluido"><div aria-hidden="true"></div></div>
-    <section id="toro" aria-labelledby="toro-name">
-      <div class="assembly">
-        <div class="blue-plans"></div>
-        <div class="assembly-copy">
-          <div class="kicker"><span class="star">★</span> El toro por dentro</div>
-          <h2 class="inked" id="toro-name">Así se arma<br><span>la bestia.</span></h2>
-          <div class="annotation" aria-live="polite">
-            <div class="step-meta"></div>
-            <h3></h3><p></p>
+    </div>
+    <section id="eventos" class="events" aria-labelledby="fiestas-title">
+      <div class="gallery">
+        <div class="track">
+          <div class="lead">
+            <div class="kicker">Eventos en CDMX</div>
+            <h2 id="fiestas-title">A ver quién<br><em>se raja.</em></h2>
           </div>
-          <div class="assembly-nav">
-            <button type="button" aria-label="Paso anterior"><i data-lucide="arrow-left"></i></button>
-            <div class="steps"></div>
-            <button type="button" aria-label="Paso siguiente"><i data-lucide="arrow-right"></i></button>
-          </div>
+          <article class="scene family">
+            <div class="photo"><div role="img" aria-label="Jinete saludando a la familia con su sombrero"></div></div>
+            <h3>En familia</h3>
+            <p>Tu tío lleva años diciendo que en sus tiempos montaba toros. Llegó la hora de pedirle pruebas.</p>
+          </article>
+          <article class="scene wedding">
+            <div class="photo"><div role="img" aria-label="Novia montando el toro en una hacienda"></div></div>
+            <h3>Bodas</h3><p>Que se juren amor eterno. Y que los únicos cuernos de la noche sean los nuestros.</p>
+          </article>
+          <article class="scene team">
+            <div class="photo"><div role="img" aria-label="Amigos de la oficina animando al equipo"></div></div>
+            <h3>Corporativos</h3><p>Hoy sí puedes gritar «¡que caiga el jefe!». Armamos rondas por equipos para tu posada o fiesta de oficina.</p>
+          </article>
+          <article class="scene kids">
+            <div class="photo"><div role="img" aria-label="La operadora acompaña a un niño en la montura"></div></div>
+            <h3>Infantiles</h3><p>Un turno a la vez, modo suave y un adulto presente. El operador verifica los límites del equipo antes de cada monta.</p>
+            <a href="#menores">Seguridad para peques <i data-lucide="arrow-up-right"></i></a>
+          </article>
+          <article class="scene friends">
+            <div class="photo"><div role="img" aria-label="Grupo de amigos entre risas en una fiesta de noche"></div></div>
+            <h3>Cumpleaños</h3><p>Ya soplaste las velas. Ahora agárrate fuerte y deja que tus amigos graben la evidencia.</p>
+          </article>
         </div>
-        <div class="model" tabindex="0" role="group" aria-label="Modelo 3D. Arrastra o usa las flechas izquierda y derecha para girar.">
-          <div class="model-status">Preparando modelo…</div>
-          <div class="model-tools">
-            <span><i data-lucide="rotate-3d"></i> Arrastra para girar</span>
-            <button aria-label="Restaurar vista" title="Restaurar vista"><i data-lucide="rotate-ccw"></i></button>
-            <button aria-label="Acercar" title="Acercar"><i data-lucide="zoom-in"></i></button>
-            <button aria-label="Alejar" title="Alejar"><i data-lucide="zoom-out"></i></button>
-          </div>
-        </div>
-        <a href="#eventos" class="skip">Saltar al evento <i data-lucide="arrow-down"></i></a>
       </div>
     </section>
-    <section id="eventos" class="events">
-      <div class="kicker"><span class="star">★</span> Un toro, mil historias <span class="star">★</span></div>
-      <h2 class="inked">¿Quién se <em>sube?</em></h2>
-      <div class="event-list">
-        <article><div class="snapshot"><div role="img" aria-label="Jinete saludando con su sombrero en una fiesta familiar"></div><span>01</span></div>
-          <h3>Familiares</h3>
-          <p>En tu cumple, boda o reunión, que se midan las generaciones. Armamos las rondas y tú decides quién se lleva el título de la familia.</p>
-        </article>
-        <article><div class="snapshot"><div role="img" aria-label="Compañeros de trabajo echando porras bajo las luces de la fiesta"></div><span>02</span></div>
-          <h3>Corporativos</h3>
-          <p>Cambia la junta por una justa. En la posada o el encuentro de equipo, todos le echan porras hasta al jefe.</p>
-        </article>
-        <article><div class="snapshot"><div role="img" aria-label="Pequeño jinete con sombrero acompañado por la operadora"></div><span>03</span></div>
-          <h3>Infantiles</h3>
-          <p>Para tranquilidad de mamá y papá, el operador verifica los límites del equipo y usa el modo suave, con cama inflable y un adulto responsable presente.</p>
-          <a class="inline-link" href="./preguntas.html#menores">Seguridad para peques <i data-lucide="arrow-up-right"></i></a>
-        </article>
-      </div>
-    </section>
-    <section id="accion" aria-labelledby="movie-heading">
+    <section id="accion" aria-label="Bravío en acción">
       <div class="cinema">
-        <div class="movie-clip"><video muted playsinline preload="none" aria-label="Recorrido de cámara alrededor del toro y la cama inflable"></video></div>
-        <div class="movie-nav">
-          <span class="kicker"><span class="rec"></span> Bravío en acción</span>
-          <a href="#pista">Saltar video <i data-lucide="arrow-down"></i></a>
-        </div>
-        <h2 id="movie-heading" class="inked">Agárrate <em>fuerte.</em></h2>
-        <div class="player">
-          <button title="Reproducir" aria-label="Reproducir video" class="play-video"><i data-lucide="play"></i></button>
-          <input aria-label="Posición del video" type="range" min="0" max="1000" value="0">
-          <span>00%</span>
-          <span class="play-hint">Desliza para avanzar</span>
+        <h2><span>Que quede</span> <em>grabado.</em></h2>
+        <div class="phone">
+          <div class="screen">
+            <div class="sensor"><video muted playsinline preload="none" aria-label="El toro en acción y la cama inflable desde arriba"></video></div>
+            <div class="finder" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+            <div class="recording"><b></b><time>00:00</time></div>
+            <div class="island"></div>
+          </div>
         </div>
       </div>
     </section>
     <section id="pista">
-      <div><div class="kicker">★ De la llegada al último giro ★</div>
-        <h2 class="inked">Tú pon la <em>fecha.</em></h2>
-      </div>
+      <div class="kicker">De la llegada al último giro</div>
+      <h2>Tú pon la <em>fecha.</em></h2>
       <div class="illustrations">
-        <article><div class="lottie" data-name="sombrero" aria-hidden="true"></div><h3>01. Llegamos</h3><p>Revisamos el espacio contigo, instalamos el inflable y probamos el equipo antes de que llegue la banda.</p></article>
-        <article><div class="lottie" data-name="bota" aria-hidden="true"></div><h3>02. ¡A montar!</h3><p>El operador guía cada turno, del primer balanceo al duelo de campeones. Las bocinas ponen el ambiente.</p></article>
-        <article><div class="lottie" data-name="herradura" aria-hidden="true"></div><h3>03. Recogemos</h3><p>Al terminar el último turno, desmontamos y nos llevamos todo. Te quedan las risas y, con suerte, el récord.</p></article>
+        <article><div class="lottie" data-name="sombrero" aria-hidden="true"></div><h3>Llegamos</h3><p>Revisamos el espacio, montamos el ruedo y probamos el equipo antes de que llegue la banda.</p></article>
+        <article><div class="lottie" data-name="bota" aria-hidden="true"></div><h3>¡A montar!</h3><p>El operador lleva el ritmo y las bocinas ponen el ambiente. ¿Tu primera vez? Empezamos suave.</p></article>
+        <article><div class="lottie" data-name="herradura" aria-hidden="true"></div><h3>Recogemos</h3><p>Nos llevamos el equipo y te dejamos las anécdotas. Lo que acabe en el chat de la familia ya es cosa tuya.</p></article>
       </div>
-      <button class="motion-toggle" type="button" aria-pressed="false"><i data-lucide="pause"></i><span>Pausar animaciones</span></button>
     </section>
-    <section id="cotizar"></section>
+    <section id="cotizar" aria-label="Cotizador de renta"></section>
+    <section id="preguntas" aria-labelledby="faq-title">
+      <div><div class="kicker">Preguntas frecuentes</div><h2 id="faq-title">Sin rodeos<span>.</span></h2></div>
+      <div class="answers">
+        <details><summary>¿Qué incluye la renta?</summary><p>Traslado en CDMX, montaje, toro mecánico, cama inflable, operador, consola de control, bocinas y retiro. Las horas contratadas son de juego. El montaje y el retiro van por nuestra cuenta.</p></details>
+        <details><summary>¿Cuánto cuesta y por cuánto tiempo?</summary><p>Dos horas cuestan $3,900 MXN. Puedes sumar hasta cuatro horas por $900 MXN cada una. Las luces cuestan $600 MXN y el animador para concurso, $800 MXN por evento.</p></details>
+        <details id="menores"><summary>¿Pueden subir niñas y niños?</summary><p>Depende del equipo y de cada participante. El operador verifica los requisitos de edad, estatura y peso del fabricante y pide la presencia y autorización de un adulto responsable.</p><p>Se monta de uno en uno, con movimientos suaves, cama inflable y control de parada en manos del operador. Si el menor no cumple los requisitos, quiere bajar o hay alguna duda, se suspende el turno. Toda monta conlleva riesgo de caída.</p></details>
+        <details><summary>¿Cuánto espacio necesito?</summary><p>La cama cuadrada de este modelo mide unos 5.2 metros por lado. Hay que dejar espacio adicional para la consola, las bocinas, el acceso y el perímetro libre. También se revisan el terreno, la altura y la conexión eléctrica.</p></details>
+        <details><summary>¿Y si llueve?</summary><p>El operador detiene la actividad cuando las condiciones dejan de ser adecuadas. Podemos revisar un lugar cubierto con altura suficiente o buscar otra fecha.</p></details>
+        <details><summary>¿Puedo pedir que le bajen?</summary><p>Claro. El operador ajusta el giro y el balanceo a cada persona. Si quieres parar, díselo. Aquí se vale echarse para atrás.</p></details>
+        <details><summary>¿La cotización aparta mi fecha?</summary><p>Bravío es un proyecto ficticio. Puedes calcular tu renta y guardar el PDF. La página no realiza cobros ni confirma reservas.</p></details>
+      </div>
+    </section>
+    <section id="contacto">
+      <div><div class="kicker">Contacto</div><h2>¿Dónde es<br>la <em>fiesta?</em></h2><p class="plan"></p></div>
+      <form id="consulta">
+        <label>Tu nombre<input required autocomplete="name" maxlength="80" name="nombre" placeholder="Como te dicen tus amigos"></label>
+        <label>Correo<input required type="email" name="correo" maxlength="160" autocomplete="email" placeholder="tu@correo.mx"></label>
+        <label>Fecha de la fiesta<input required type="date" name="fecha"></label>
+        <label>Alcaldía o colonia<input required name="zona" maxlength="90" placeholder="Ej. Coyoacán"></label>
+        <label>¿Qué tienes en mente?<textarea name="mensaje" maxlength="650" rows="2" placeholder="Cuéntanos un poco del evento"></textarea></label>
+        <button class="ticket"><span>Preparar mensaje</span><i data-lucide="arrow-up-right"></i></button>
+        <p>Demo sin envíos. Puedes copiar el mensaje o abrirlo en tu correo.</p>
+      </form>
+    </section>
   </main>
-  <footer id="pie"></footer>
+  <footer id="pie">
+    <canvas class="dust" aria-hidden="true"></canvas>
+    <a class="final-mark" href="#inicio" aria-label="Volver al inicio"><img src="./art/bravio.svg" width="1170" height="330" alt="Bravío"></a>
+    <div class="ender">
+      <button class="challenge">¿Aguantas 8 segundos? <i data-lucide="timer"></i></button>
+      <a href="#inicio">Volver arriba <i data-lucide="arrow-up"></i></a>
+    </div>
+    <div class="credits"><span>Bravío · CDMX · Proyecto ficticio</span><a href="https://github.com/alexis01001415-oss/bravio-rodeo" target="_blank" rel="noopener">Código y fuentes ↗</a></div>
+  </footer>
   <dialog id="juego" aria-labelledby="challenge-title">
     <button type="button" aria-label="Cerrar reto" class="game-close"><i data-lucide="x"></i></button>
-    <div class="kicker">★ Reto Bravío ★</div>
-    <h2 id="challenge-title" class="inked">Clava los <em>8 s.</em></h2>
-    <p>Inicia el reloj y páralo justo a los 8 segundos. Después del segundo 3, cuenta de memoria.</p>
+    <div class="kicker">Reto Bravío</div>
+    <h2 id="challenge-title">Clava los <em>8 s.</em></h2>
+    <p>Arranca el reloj y páralo a los 8 segundos. Después del segundo 3, cuenta de memoria.</p>
     <output class="counter">0.00</output><div class="result" aria-live="polite">¿Listo para la monta?</div>
-    <button class="ticket primary game-start">Iniciar reto</button>
+    <button class="ticket game-start"><span>Iniciar reto</span></button>
   </dialog>
-</body></html>
+  <dialog id="borrador" aria-labelledby="msg-title">
+    <button type="button" class="game-close" aria-label="Cerrar mensaje"><i data-lucide="x"></i></button>
+    <h2 id="msg-title">Tu mensaje</h2>
+    <textarea rows="8" aria-label="Mensaje editable"></textarea>
+    <button class="ticket copy"><span>Copiar mensaje</span><i data-lucide="copy"></i></button>
+    <a class="mail">Abrir en mi correo ↗</a>
+    <p role="status">Añade el destinatario en tu app de correo. Esta demo no guarda tus datos.</p>
+  </dialog>
+</body>
+</html>

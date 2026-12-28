@@ -33,6 +33,40 @@ function calculate(form) {
   return { event, hours, items, total, code }
 }
 
+export function getQuote() {
+  const form = document.querySelector('#cotizar .bq-options')
+  return form ? calculate(form) : null
+}
+
+// El alto de la impresión nunca cambia. Los dos pliegues se abren una sola vez.
+function unfoldOnEntry(ticket) {
+  if (!('IntersectionObserver' in window) || matchMedia('(prefers-reduced-motion: reduce)').matches)
+    return
+  const threshold = Math.min(0.28, window.innerHeight / 1200)
+  const finish = () => {
+    observer.disconnect()
+    ticket.classList.remove('bq-unfold', 'bq-folded')
+    ticket.removeEventListener('focusin', finish)
+  }
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return
+      if (entry.boundingClientRect.top < 0 || document.body.classList.contains('paused'))
+        return finish()
+      if (entry.intersectionRatio < threshold) return
+      observer.disconnect()
+      ticket.classList.remove('bq-folded')
+      const reveal = ticket.getAnimations?.().find((a) => a.animationName === 'bq-land')
+      if (reveal) reveal.finished.then(finish, finish)
+      else finish()
+    },
+    { threshold },
+  )
+  ticket.classList.add('bq-unfold', 'bq-folded')
+  ticket.addEventListener('focusin', finish)
+  observer.observe(ticket.parentElement)
+}
+
 function choices(name, options, selected, suffix = '') {
   return options
     .map(
@@ -60,12 +94,12 @@ export function initCotizador() {
           </div>
         </fieldset>
         <fieldset>
-          <legend>¿Cuánto va a durar?</legend>
+          <legend>¿Cuántas horas de ruedo?</legend>
           <div class="bq-choices">${choices('horas', [2, 3, 4, 5, 6], includedHours, ' h')}</div>
           <p class="bq-rate">Desde ${money(base)} por ${includedHours} h · ${money(hourly)} por hora extra</p>
         </fieldset>
         <fieldset>
-          <legend>Dale un extra</legend>
+          <legend>¿Le ponemos más ambiente?</legend>
           ${extras
             .map(
               ({ id, title, price }) => `
@@ -80,23 +114,32 @@ export function initCotizador() {
       </form>
       <div class="bq-print">
         <article class="bq-ticket" aria-label="Desglose de la cotización">
-          <div class="bq-top">
-            <strong>${star} BRAVÍO</strong>
-            <span>CDMX<br><span data-code></span></span>
+          <div class="bq-panel bq-head">
+            <div class="bq-top">
+              <strong>${star} BRAVÍO</strong>
+              <span>CDMX<br><span data-code></span></span>
+            </div>
           </div>
-          <p class="bq-event"></p>
-          <div class="bq-items"></div>
-          <p class="bq-included">Incluye toro, inflable, operador, bocinas, traslado en CDMX, montaje y retiro.</p>
-          <div class="bq-tear"></div>
-          <div class="bq-total">
-            <span>Total<br>estimado</span>
-            <output aria-live="polite"></output>
+          <div class="bq-hinge">
+            <div class="bq-panel bq-body">
+              <p class="bq-event"></p>
+              <div class="bq-items"></div>
+              <p class="bq-included">Incluye toro, inflable, operador, bocinas, traslado en CDMX, montaje y retiro.</p>
+              <div class="bq-tear"></div>
+            </div>
+            <div class="bq-panel bq-stub">
+              <div class="bq-total">
+                <span>Total<br>estimado</span>
+                <output aria-live="polite"></output>
+              </div>
+              <button type="button" class="bq-view">
+                <span>Ver cotización en PDF</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 20 20 4M5 4h15v15"/></svg>
+              </button>
+              <a class="bq-contact" href="#contacto">Consultar mi fecha <span aria-hidden="true">↗</span></a>
+              <p class="bq-terms">Precios de ejemplo. No se aparta ninguna fecha.</p>
+            </div>
           </div>
-          <button type="button" class="bq-view">
-            <span>Ver cotización en PDF</span>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M4 20 20 4M5 4h15v15"/></svg>
-          </button>
-          <p class="bq-terms">Precios de ejemplo. No se aparta ninguna fecha.</p>
         </article>
       </div>
     </div>
@@ -139,6 +182,7 @@ export function initCotizador() {
     if (
       previous &&
       previous !== output.textContent &&
+      !document.body.classList.contains('paused') &&
       !matchMedia('(prefers-reduced-motion: reduce)').matches
     ) {
       output.animate?.(
@@ -152,6 +196,7 @@ export function initCotizador() {
   }
   form.addEventListener('change', render)
   render()
+  unfoldOnEntry(find('.bq-ticket'))
 
   // Carga la biblioteca únicamente al solicitar una cotización.
   find('.bq-view').addEventListener('click', async () => {

@@ -1,108 +1,130 @@
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { gsap } from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { reduce } from './shared.js'
 gsap.registerPlugin(ScrollTrigger)
 
-const steps = [
+const chapters = [
+  [0, 'La bestia <br>por dentro.', 'Del primer tornillo al último giro.'],
   [
-    'Plano general',
-    reduce
-      ? 'Gira el modelo y usa las flechas para ver cómo se arma pieza por pieza.'
-      : 'Gira el modelo y descubre el equipo que llega a tu evento. Baja para verlo armarse pieza por pieza.',
+    1.52,
+    'Puro <br>nervio.',
+    'Un eje de acero, dos movimientos. El motor combina giros y balanceos para que no le agarres el modo.',
   ],
   [
-    'Base y motor',
-    'La base de acero sostiene el mecanismo de giro y balanceo. El operador combina ambos movimientos para cambiar el reto.',
+    2.47,
+    'Caer es <br>parte del plan.',
+    'Los canales de aire y el borde elevado de la lona de PVC ayudan a amortiguar la caída. Tu orgullo va por su cuenta.',
   ],
   [
-    'Cama inflable',
-    'Un ruedo de lona de PVC con borde elevado rodea la base. El piso de aire amortigua la caída al terminar el turno.',
+    3.55,
+    'Cuernos <br>con estilo.',
+    'Bajo la cubierta de pelo bicolor, un cuerpo acolchado se inclina sobre el eje. Aquí la única piel que se eriza es la tuya.',
   ],
   [
-    'Cuerpo del toro',
-    'Del hocico al paliacate, Bravío viste la pista de rodeo. El cuerpo acolchado se inclina y gira sobre el eje central.',
+    4.29,
+    'Agárrate <br>con ganas.',
+    'Montura baja de cuero, costuras reforzadas y agarre de cuerda. El operador te enseña dónde sujetarte antes de arrancar.',
   ],
   [
-    'La montura',
-    'El cuero texturizado, los herrajes y el agarre de cuerda le dan el toque vaquero. El operador te muestra cómo sujetarte.',
-  ],
-  [
-    'Control y sonido',
-    'La consola permite ajustar la intensidad y parar el toro. Dos bocinas se encargan de que las porras se oigan en toda la fiesta.',
+    4.97,
+    'Tú marcas <br>el ritmo.',
+    'La consola permite ajustar el giro y parar la monta. Dos bocinas para que se oigan las porras. Y los gritos.',
   ],
 ]
-const last = steps.length - 1
-const section = document.getElementById('toro')
-const holder = section.querySelector('.model')
-const notes = section.querySelector('.annotation')
-const dots = section.querySelector('.steps')
-const [prev, next] = section.querySelectorAll('.assembly-nav>button')
-let current = -1,
-  progress = 0,
+const sequence = document.querySelector('.experience')
+const stage = document.querySelector('.stage')
+const cover = document.querySelector('.cover')
+const assembly = document.querySelector('.assembly')
+const holder = document.querySelector('.model')
+const notes = document.querySelector('.annotation')
+const hint = document.querySelector('.drag-note')
+const landscape = cover.querySelector('.landscape')
+const text = cover.querySelector('h1')
+const promise = cover.querySelector('.promise')
+let current = 0,
+  p = 0,
   render
-steps.forEach(([label], index) => {
-  const btn = document.createElement('button')
-  btn.type = 'button'
-  btn.setAttribute('aria-label', 'Ver ' + label.toLowerCase())
-  btn.addEventListener('click', () => go(index))
-  dots.append(btn)
-})
-function go(index) {
-  const n = Math.max(0, Math.min(index, last))
-  const height = section.offsetHeight - section.firstElementChild.offsetHeight
-  if (reduce) update(n)
-  else window.scrollTo({ top: section.offsetTop + (n * height) / last, behavior: 'smooth' })
-}
-prev.onclick = () => go(current - 1)
-next.onclick = () => go(current + 1)
-function update(p) {
-  progress = p
-  const n = Math.round(p)
-  if (n !== current) {
-    current = n
-    notes.querySelector('h3').textContent = steps[n][0]
-    notes.querySelector('p').textContent = steps[n][1]
-    notes.querySelector('.step-meta').textContent = '0' + (n + 1) + ' / 0' + steps.length
-    Array.from(dots.children).forEach((b, i) => b.setAttribute('aria-current', String(i === n)))
-    prev.disabled = n === 0
-    next.disabled = n === last
+const mix = (a, b, t) => Math.min(1, Math.max(0, (t - a) / (b - a)))
+
+function update(value) {
+  p = value
+  if (reduce) {
+    p = 5.65
+    current = chapters.length - 1
+  } else {
+    const intro = mix(0, 0.99, p)
+    landscape.style.transform = 'scale(' + (1 + 0.32 * intro) + ')'
+    text.style.transform = 'translate(-50%,' + -intro * 72 + '%)'
+    promise.style.opacity = 1 - mix(0, 0.35, p)
+    cover.style.opacity = 1 - mix(0.15, 0.88, p)
+    cover.style.visibility = p > 0.91 ? 'hidden' : 'visible'
+    assembly.style.pointerEvents = p > 0.72 ? 'auto' : 'none'
+    holder.tabIndex = p > 0.72 && !holder.classList.contains('flat') ? 0 : -1
+    assembly.style.setProperty('--shade', mix(3.03, 3.48, p) * (1 - mix(4.92, 5.29, p)))
+    assembly.style.setProperty('--blue', 1 - mix(1.35, 2.4, p))
+    assembly.style.setProperty('--grid', 1 - 0.86 * mix(1.3, 2.7, p))
+    hint.style.opacity = mix(0.9, 1.06, p) * (1 - mix(1.29, 1.55, p)) + mix(5.24, 5.53, p)
+    notes.style.opacity = mix(0.71, 1, p)
   }
-  if (render) render(p)
+  const n = chapters.findLastIndex(([pos]) => p >= pos)
+  if (n !== current || reduce) {
+    current = n
+    notes.querySelector('h2').innerHTML = chapters[n][1]
+    notes.querySelector('p').textContent = chapters[n][2]
+    if (!reduce)
+      gsap.fromTo(
+        notes.children,
+        { opacity: 0, y: 14 },
+        { opacity: 1, y: 0, stagger: 0.065, duration: 0.37, ease: 'power2.out', overwrite: true },
+      )
+  }
+  render?.(p)
 }
-update(0)
-if (!reduce)
+if (reduce) {
+  const list = document.createElement('div')
+  list.className = 'assembly-notes'
+  list.innerHTML = chapters
+    .slice(1, -1)
+    .map(
+      ([, name, body]) =>
+        '<div><h3>' + name.replace(' <br>', ' ') + '</h3><p>' + body + '</p></div>',
+    )
+    .join('')
+  sequence.after(list)
+  update(5.65)
+} else {
+  update(0)
   ScrollTrigger.create({
-    trigger: section,
+    trigger: sequence,
     start: 'top top',
-    end: () => '+=' + (section.offsetHeight - section.firstElementChild.offsetHeight),
-    onUpdate: (t) => update(t.progress * last),
-    onRefresh: (t) => update(t.progress * last),
+    end: 'bottom bottom',
+    onRefresh: (t) => update(5.65 * t.progress),
+    onUpdate: (t) => update(5.65 * t.progress),
   })
+}
 function fallback() {
-  steps[0][1] =
-    'Explora las piezas del equipo con las flechas o desplázate para conocer el montaje.'
-  if (current === 0) notes.querySelector('p').textContent = steps[0][1]
-  holder.classList.add('no-webgl')
+  holder.classList.add('flat')
+  hint.hidden = true
   holder.innerHTML =
-    '<img src="./3d/bravio.webp" alt="Vista del toro mecánico con el inflable, la consola y dos bocinas"><span class="model-status">Vista estática · 3D requiere WebGL 2</span>'
-  holder.removeAttribute('tabindex')
+    '<img src="./3d/bravio.webp?v=2" alt="Vista del toro mecánico con cama de aire, consola y bocinas">'
   holder.removeAttribute('aria-label')
+  holder.removeAttribute('tabindex')
 }
 const lazy = new IntersectionObserver(
-  (entries) => {
-    if (!entries[0].isIntersecting) return
+  ([entry]) => {
+    if (!entry.isIntersecting) return
     lazy.disconnect()
     if (!document.createElement('canvas').getContext('webgl2')) return fallback()
     import('./model.js')
       .then(async ({ createModel }) => {
         render = await createModel(holder, reduce)
-        render(progress)
+        render(p)
       })
       .catch((e) => {
         console.warn('Vista de respaldo', e)
         fallback()
       })
   },
-  { rootMargin: '650px' },
+  { rootMargin: '450px' },
 )
-lazy.observe(section)
+lazy.observe(document.querySelector('#toro'))

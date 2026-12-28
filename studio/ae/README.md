@@ -4,7 +4,7 @@ Los proyectos se crearon en Adobe After Effects 27.0.1 para Windows. La web ya i
 
 ## Qué abrir
 
-- **Bravio-rodeo.aep** contiene la composición `RODEO` de 6 segundos a 24 fps. La cámara recorre el modelo de Blender, asciende hasta la vista cenital del inflable y regresa al hocico. After Effects añade el segundo movimiento de zoom, tres planos de partículas y dos ondas sincronizadas con el cenit. Los marcadores de la composición identifican los cambios de plano. Conserva **pase.mp4** junto al proyecto para que Adobe pueda localizar el material original.
+- **Bravio-rodeo.aep** contiene la composición `RODEO` de 6 segundos a 24 fps y 1920 × 1080. La cámara recorre la arena nocturna de Blender, asciende hasta la vista cenital del inflable cuadrado y regresa al hocico. El toro y la montura comparten el pivote del motor para el movimiento de cabeceo, balanceo y giro. After Effects añade el segundo movimiento de zoom, tres planos de partículas y dos ondas cuadradas con esquinas redondeadas sincronizadas con el cenit. Los marcadores de la composición identifican los cambios de plano. Conserva **pase.mp4** junto al proyecto para que Adobe pueda localizar el material original.
 - **Bravio-lottie.aep** contiene las composiciones `bota`, `sombrero` y `herradura`, con trazados editables y curvas de posición, rotación y escala. Cada una mide 320 × 320 y dura tres segundos a 30 fps. El fondo de composición sirve de referencia. El resultado para web es transparente.
 
 ## Volver a producir los archivos
@@ -19,14 +19,14 @@ $py = "tmp/ae/.venv/Scripts/python.exe"
 
 `bridge.py` abre un servidor MCP local por entrada y salida estándar. Sus dos herramientas se limitan a crear los proyectos de esta carpeta o renderizar `RODEO`. Si recibe un trabajo por argumento, su cliente MCP arranca el servidor, solicita el trabajo y cierra la sesión. After Effects se ejecuta en un proceso independiente sin interfaz. El puente no registra servicios persistentes.
 
-Para renderizar el AEP existente y comprimir los 144 fotogramas, ejecuta estos dos comandos. La compresión web usa H.264, coloca los metadatos al principio del MP4 e inserta un fotograma clave cada cuatro cuadros para que el desplazamiento de la página responda en ambas direcciones.
+Para renderizar el AEP existente y comprimir los 144 fotogramas, ejecuta estos dos comandos. La compresión web usa H.264, coloca los metadatos al principio del MP4 e inserta un fotograma clave cada cinco cuadros para que el desplazamiento de la página responda en ambas direcciones.
 
 ```powershell
 & $py studio/ae/bridge.py render
 & $py studio/ae/encode.py web
 ```
 
-Si quieres cambiar la trayectoria de la cámara, edita `camera.py`. Este proceso usa la escena 3D en memoria y reemplaza los archivos generados. Conserva una copia de cualquier edición manual antes de reconstruir los proyectos.
+Si quieres cambiar la trayectoria de la cámara, edita la tabla `marks` de `camera.py`. Sus columnas corresponden al fotograma, radio de la órbita, azimut, altura, punto de interés, distancia focal, inclinación y apertura. El script usa Cycles con 21 muestras de forma predeterminada. El teléfono, su visor y el reencuadre para pantallas verticales se controlan en [motion.js](../../src/motion.js). Este proceso usa la escena 3D en memoria y reemplaza los archivos generados. Conserva una copia de cualquier edición manual antes de reconstruir los proyectos.
 
 ```powershell
 & "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe" -b --factory-startup studio/blender/bravio.blend -P studio/ae/camera.py
