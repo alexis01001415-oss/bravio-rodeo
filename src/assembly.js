@@ -1,4 +1,5 @@
 import { gsap } from 'gsap'
+import { progressAt, albumPosition } from './camera-rail.mjs'
 
 export function initAssembly(reduce, controller) {
   const { signal } = controller
@@ -28,11 +29,13 @@ export function initAssembly(reduce, controller) {
   }
   // Una sola progresión coordina la cámara, la luz y la tinta. No avanza mientras se detiene el scroll.
   const playhead = { position: 0 }
+  const album = { exit: 0 }
+  const draw = () => render?.(albumPosition(p, album.exit))
   const sync = () => {
     const pos = playhead.position
-    p = pos <= 2 ? pos * 0.5 : pos - 1
-    assembly.classList.toggle('last', p > 8.07)
-    if (render) render(p)
+    p = progressAt(pos)
+    assembly.classList.toggle('last', p > 8.0)
+    if (render) draw()
     else if (p > 0.001 || loading) {
       boot()
       if (p > 0.15 || holder.classList.contains('flat'))
@@ -52,7 +55,7 @@ export function initAssembly(reduce, controller) {
         holder.tabIndex = 0
         hint.hidden = false
       })
-      render?.(p)
+      draw()
     } catch (error) {
       if (!signal.aborted) {
         console.warn('Vista de respaldo', error)
@@ -67,34 +70,48 @@ export function initAssembly(reduce, controller) {
       trigger: sequence,
       start: 'top top',
       end: 'bottom bottom',
-      scrub: 0.22,
+      scrub: 0.32,
     },
   })
   film
     .to(playhead, { position: 9.45, duration: 9.45, ease: 'none', onUpdate: sync }, 0)
-    .to('.opening', { yPercent: -130, autoAlpha: 0, duration: 0.32 }, 0.025)
-    .to('.horn-type', { scale: 1.27, yPercent: -33, autoAlpha: 0, duration: 0.62 }, 0.02)
-    .to('.punchline', { yPercent: 86, autoAlpha: 0, duration: 0.35 }, 0.015)
-    .to('.playbill p', { yPercent: 28, autoAlpha: 0, duration: 0.26 }, 0)
-    .to('.cover', { autoAlpha: 0, duration: 0.38 }, 0.42)
-    .to('.arena-paper', { opacity: 0, duration: 0.91 }, 0.12)
-    .to('.blue-glow', { opacity: 0.94, duration: 0.73 }, 0.06)
-    .to('.blue-glow', { opacity: 0, duration: 1.1 }, 0.79)
-    .fromTo('.grid', { opacity: 0, scale: 1.48 }, { opacity: 1, scale: 1, duration: 1.36 }, 0.56)
-    .to('.grid', { opacity: 0.11, duration: 1.43 }, 2.31)
-    .to(assembly, { '--blue': 0, duration: 1.2 }, 2.31)
-    .to('.model', { '--shade': 1, duration: 0.47 }, 4.01)
-    .to('.model', { '--shade': 0, duration: 0.25 }, 8.93)
-    .to('.arena-paper', { opacity: 1, duration: 0.54 }, 8.82)
+    .to('#cabecera', { '--veil': 1, duration: 0.3 }, 0.32)
+    .to('#cabecera', { '--veil': 0, duration: 0.32 }, 8.7)
+    .to('.opening', { yPercent: -105, autoAlpha: 0, duration: 0.275 }, 0.018)
+    .to('.horn-type', { scale: 1.22, yPercent: -29, autoAlpha: 0, duration: 0.49 }, 0.026)
+    .to('.punchline', { yPercent: 65, autoAlpha: 0, duration: 0.29 }, 0.014)
+    .to('.playbill p', { yPercent: 26, autoAlpha: 0, duration: 0.26 }, 0)
+    .to('.cover', { autoAlpha: 0, duration: 0.27 }, 0.4)
+    .to('.arena-paper', { opacity: 0, duration: 0.592 }, 0.115)
+    .fromTo(assembly, { '--blue': 0 }, { '--blue': 1, duration: 0.82 }, 0.644)
+    .to('.blue-glow', { opacity: 0.91, duration: 0.48 }, 0.54)
+    .to('.blue-glow', { opacity: 0, duration: 0.8 }, 1.035)
+    .fromTo('.grid', { opacity: 0, scale: 1.33 }, { opacity: 0.64, scale: 1, duration: 1.25 }, 0.69)
+    .to('.grid', { opacity: 0, duration: 1.43 }, 2.31)
+    .to(assembly, { '--blue': 0, duration: 1.43 }, 2.42)
+    .to(holder, { '--fade-grid': 1, duration: 0.44 }, 0.945)
+    .to(holder, { '--fade-grid': 0, duration: 0.35 }, 4.06)
+    .to(holder, { '--shade': 1, duration: 0.485 }, 4.018)
+    .to(holder, { '--other-side': 1, duration: 0.46 }, 5.805)
+    .to(holder, { '--other-side': 0, duration: 0.33 }, 7.35)
+    .to(holder, { '--shade': 0, duration: 0.325 }, 8.78)
+    .to('.arena-paper', { opacity: 1, duration: 0.51 }, 8.745)
+    .to('.album-mount', { opacity: 1, scale: 1, rotate: -3.7, duration: 0.34 }, 9.075)
     .to(hint, { autoAlpha: 1, duration: 0.24 }, 1.82)
     .to(hint, { autoAlpha: 0, duration: 0.22 }, 2.26)
     .to(hint, { autoAlpha: 1, duration: 0.2 }, 9.21)
     .fromTo('.drag-note svg', { x: -5 }, { x: 4, duration: 0.14, repeat: 3, yoyo: true }, 1.92)
   notes.forEach((note, i) => {
-    const at = i ? time(+note.dataset.at) : 1.56
+    const at = i ? time(+note.dataset.at) : 1.69
     const next = notes[i + 1]
     film
-      .fromTo(note, { y: 30, autoAlpha: 0 }, { autoAlpha: 1, y: 0, duration: 0.18 }, at)
+      .fromTo(note, { y: 22, autoAlpha: 0 }, { autoAlpha: 1, y: 0, duration: 0.197 }, at)
+      .fromTo(
+        note.querySelector('h2'),
+        { clipPath: 'inset(0 0 100% 0)' },
+        { clipPath: 'inset(-5% -4% -5% -4%)', duration: 0.212, ease: 'power2.out' },
+        at,
+      )
       .fromTo(
         note.querySelector('h2 span'),
         { '--paint': '0%' },
@@ -102,8 +119,29 @@ export function initAssembly(reduce, controller) {
         at + 0.025,
       )
       .from(note.querySelector('p'), { y: 12, opacity: 0, duration: 0.15 }, at + 0.05)
-    if (next) film.to(note, { autoAlpha: 0, y: -20, duration: 0.15 }, time(+next.dataset.at) - 0.16)
+    if (next) film.to(note, { autoAlpha: 0, y: -17, duration: 0.15 }, time(+next.dataset.at) - 0.16)
   })
+  // El ruedo se convierte en la primera foto del álbum. El fondo ya es el
+  // papel de eventos y el lente sigue orbitando hasta que sale el encuadre.
+  const handoff = gsap.timeline({
+    defaults: { ease: 'sine.inOut' },
+    scrollTrigger: {
+      trigger: sequence,
+      start: 'bottom bottom',
+      end: 'bottom top',
+      scrub: 0.24,
+    },
+  })
+  handoff
+    .to(album, { exit: 1, duration: 1, onUpdate: draw }, 0)
+    .fromTo(
+      '.album-mount',
+      { rotation: -3.7 },
+      { rotation: -5.5, duration: 0.62, immediateRender: false },
+      0,
+    )
+    .fromTo('.events .track', { '--lift': 1 }, { '--lift': 0, duration: 1, ease: 'power1.in' }, 0)
+    .fromTo(hint, { opacity: 1 }, { opacity: 0, duration: 0.18, immediateRender: false }, 0)
   // El cartel se entrega con el HTML. WebGL solo se inicia al comenzar la visita interactiva.
   for (const event of ['pointermove', 'pointerdown', 'wheel', 'touchstart', 'keydown']) {
     window.addEventListener(event, boot, { passive: true, once: true, signal })

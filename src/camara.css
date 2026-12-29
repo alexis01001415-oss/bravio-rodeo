@@ -1,0 +1,153 @@
+/* El plano en perspectiva usa la misma cámara del toro. La malla plana
+   queda disponible para los dispositivos sin WebGL. */
+.stage.is-live .grid {
+  display: none;
+}
+.assembly {
+  background: radial-gradient(
+    ellipse at 60% 54%,
+    #754126 0%,
+    #3b2117 27%,
+    #1c1210 59%,
+    #0d0a09 94%
+  );
+}
+.assembly:before {
+  background: radial-gradient(ellipse at 64% 48%, #0e2b41, #04121f 52%, #02060a);
+}
+.stage.is-live .model {
+  --other-side: 0;
+}
+.album-mount {
+  position: absolute;
+  inset: 8% 0 0 31%;
+  margin: auto;
+  width: min(56vw, 98svh);
+  height: min(77svh, 54vw);
+  opacity: 0;
+  transform: rotate(2deg) scale(1.15);
+  background: radial-gradient(ellipse at 47% 53%, #fff5d8, #e6c491);
+  border: clamp(6px, 0.8vw, 14px) solid #fffbec;
+  border-bottom-width: min(2.7vw, 4.2svh);
+  box-shadow:
+    0 1px 3px #49200b40,
+    2px 7px 9px -4px #461c092e,
+    5px 19px 28px -13px #55220569;
+  pointer-events: none;
+}
+.album-mount:after {
+  position: absolute;
+  content: '';
+  inset: 0;
+  background: url(../public/art/grano.svg);
+  opacity: 0.22;
+}
+@media (min-width: 901px), (orientation: landscape) {
+  .is-live .model:before,
+  .is-live .model:after {
+    display: block;
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    content: '';
+    opacity: calc(var(--shade, 0) * (1 - var(--other-side, 0)));
+    background: linear-gradient(90deg, #100b0af9 0%, #130c0bea 24%, #140e0c00 48%);
+  }
+  .is-live .model:after {
+    opacity: calc(var(--shade, 0) * var(--other-side, 0));
+    transform: scaleX(-1);
+  }
+  .is-live .annotation[data-layout='right'] {
+    left: auto;
+    right: var(--gutter);
+    text-align: right;
+  }
+  .is-live .annotation[data-layout='right'] p {
+    margin-left: auto;
+  }
+}
+@media (min-width: 901px) and (min-aspect-ratio: 154/100) {
+  .is-live .annotation[data-layout='spread'] {
+    top: 49%;
+    width: auto;
+    max-width: none;
+    right: var(--gutter);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    translate: 0 -40%;
+  }
+  .is-live .annotation[data-layout='spread'] h2 {
+    width: 23vw;
+    font-size: min(5.05vw, 9svh, 110px);
+  }
+  .is-live .annotation[data-layout='spread'] p {
+    width: 18vw;
+    margin: 0;
+  }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  .is-live .model canvas {
+    mask-image: linear-gradient(black 0 59%, rgb(0 0 0 / calc(1 - var(--fade-grid, 0))) 81%);
+  }
+  .album-mount {
+    inset: 0 0 17.2%;
+    width: 93vw;
+    height: min(44svh, 84vw);
+  }
+  .assembly {
+    background: radial-gradient(ellipse at 52% 37%, #744124, #211310 50%, #0e0b09);
+  }
+  .assembly:before {
+    background: radial-gradient(ellipse at 50% 39%, #12324e, #061829 49%, #01070d);
+  }
+}
+
+/* La cabecera se funde con el escenario cuando las letras ya tienen
+   contraste sobre un fondo oscuro. Al volver al papel recupera su tinta. */
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.menu-open) #cabecera.scrolled:before {
+    opacity: calc(1 - var(--veil, 0));
+  }
+  body:not(.menu-open) #cabecera.scrolled:after {
+    content: '';
+    position: absolute;
+    inset: 0 0 -50%;
+    background: linear-gradient(#0e0a0999, transparent);
+    pointer-events: none;
+    z-index: -1;
+    opacity: var(--veil, 0);
+  }
+  .events .gallery {
+    overflow-clip-margin: 26svh;
+  }
+  .events .track {
+    translate: 0 calc(-11svh * var(--lift, 0));
+  }
+  @media (max-width: 900px) and (orientation: portrait) {
+    .events .track {
+      translate: 0 calc(-25svh * var(--lift, 0));
+    }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #pista .lottie {
+    transition: none;
+  }
+  #pista .lottie > svg {
+    transition:
+      scale 0.34s,
+      rotate 0.34s;
+  }
+  #pista article:hover .lottie > svg {
+    scale: 1.1;
+    rotate: -5deg;
+  }
+  #pie .final-mark {
+    --mark-scale: 1;
+    scale: var(--mark-scale);
+    transform-origin: 50% 85%;
+  }
+}

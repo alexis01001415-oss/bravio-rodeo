@@ -51,7 +51,6 @@ export async function createFamily(holder, signal) {
   function render() {
     frame = 0
     if (!visible || signal.aborted) return
-    const t = progress
     const phase =
       0.11 +
       0.24 * smooth(0.02, 0.27) -
@@ -59,15 +58,23 @@ export async function createFamily(holder, signal) {
       0.84 * smooth(0.53, 0.788) -
       0.14 * smooth(0.89, 0.99)
     actors.forEach((a) => a.pose(phase))
-    const yaw = -0.46 + 0.77 * smooth(0, 0.53) - 0.31 * smooth(0.54, 0.8)
-    const distance =
-      3.98 - 0.24 * smooth(0.08, 0.43) + 0.34 * smooth(0.5, 0.8) - 0.17 * smooth(0.8, 1)
+    // Nos agachamos a la altura del niño y cambiamos de lado antes de las
+    // palmas. La lente usa el círculo impreso como borde del primer plano.
+    const close = smooth(0.17, 0.43) - smooth(0.5, 0.71)
+    const iris = smooth(0.1, 0.21) - smooth(0.68, 0.76)
+    const impact = smooth(0.69, 0.785) - smooth(0.785, 0.88)
+    const yaw =
+      -0.46 + 0.95 * smooth(0, 0.465) - 0.49 * smooth(0.475, 0.785) - 0.21 * smooth(0.8, 1)
+    const distance = 4.02 - 0.88 * close + 0.17 * impact
+    const focus = 0.86 + 0.44 * close
     camera.position.set(
       Math.sin(yaw) * distance,
-      1.28 - 0.32 * smooth(0.08, 0.5) + 0.2 * smooth(0.5, 0.8),
+      1.28 - 0.31 * smooth(0.045, 0.39) + 0.24 * smooth(0.51, 0.805),
       Math.cos(yaw) * distance,
     )
-    camera.lookAt(-0.06 + 0.06 * smooth(0.15, 0.6), 0.86, 0)
+    camera.lookAt(-0.06 + 0.06 * smooth(0.1, 0.45) - 0.018 * close, focus, 0)
+    holder.style.setProperty('--iris', (142 - 52 * iris).toFixed(2) + '%')
+    rim.intensity = 3.7 + 1.55 * impact
     renderer.render(scene, camera)
     holder.dataset.mode = '3d'
   }

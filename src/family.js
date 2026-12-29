@@ -1,11 +1,75 @@
 import { gsap } from 'gsap'
 
+// El centro de la última estampa es el punto de fuga del nuevo escenario.
+// Conservamos los dos encuadres quietos durante el cambio, sin fijar el scroll.
+function openPoster(section, stage) {
+  const gallery = document.querySelector('.gallery')
+  const track = gallery.querySelector('.track')
+  const card = track.querySelector('.friends')
+  const photo = card.querySelector('.photo')
+  const pair = stage.querySelector('.duet')
+  let x, y, radius
+  function measure() {
+    const w = gallery.clientWidth
+    const h = gallery.clientHeight
+    x = card.offsetLeft + card.offsetWidth / 2 - Math.max(0, track.offsetWidth - w)
+    y = track.offsetTop + card.offsetTop + photo.offsetTop + photo.offsetHeight / 2
+    radius = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 4
+  }
+  measure()
+  const cut = gsap.timeline({
+    defaults: { ease: 'none' },
+    scrollTrigger: {
+      trigger: section,
+      start: () => 'top ' + gallery.clientHeight + 'px',
+      end: 'top top',
+      scrub: true,
+      invalidateOnRefresh: true,
+      onRefreshInit: measure,
+    },
+  })
+  cut
+    .fromTo(gallery, { yPercent: 0 }, { yPercent: 100, duration: 1 }, 0)
+    .fromTo(stage, { yPercent: -100 }, { yPercent: 0, duration: 1 }, 0)
+    .fromTo(
+      stage,
+      { clipPath: () => `circle(0px at ${x}px ${y}px)` },
+      { clipPath: () => `circle(${radius}px at ${x}px ${y}px)`, duration: 0.85, ease: 'power2.inOut' },
+      0.04,
+    )
+    .fromTo(photo, { '--zoom': 1 }, { '--zoom': 1.38, duration: 0.54, ease: 'power2.inOut' }, 0)
+    .to(card.querySelectorAll('h3, p'), { opacity: 0, y: 18, duration: 0.22 }, 0.07)
+    .fromTo(
+      pair,
+      {
+        x: () => x - pair.offsetLeft - pair.offsetWidth / 2,
+        y: () => y - pair.offsetTop - pair.offsetHeight / 2,
+        scale: () => (photo.offsetWidth / pair.offsetWidth) * 0.74,
+      },
+      { x: 0, y: 0, scale: 1, duration: 0.66, ease: 'sine.inOut' },
+      0.15,
+    )
+    .fromTo(
+      stage.querySelector('.high-five'),
+      { scale: 0.64, yPercent: 5 },
+      { scale: 1, yPercent: 0, duration: 0.54, ease: 'power2.out' },
+      0.14,
+    )
+    .fromTo(
+      stage.querySelector('.family-book'),
+      { autoAlpha: 0, yPercent: 7 },
+      { autoAlpha: 1, yPercent: 0, duration: 0.31, ease: 'power2.out' },
+      0.61,
+    )
+}
+
 // El texto, la vista 3D y el papel picado comparten un único reloj reversible.
 export function initFamily(signal) {
   const section = document.querySelector('#peques')
   const stage = section.firstElementChild
   const moments = [...section.querySelectorAll('.moment')]
   const family = section.querySelector('.high-five')
+  openPoster(section, stage)
   let progress = 0,
     draw = null
   const head = { p: 0 }
@@ -27,8 +91,9 @@ export function initFamily(signal) {
       },
       0,
     )
-    .to('.sun-print', { rotation: 42, scale: 1.16, duration: 0.7 }, 0)
-    .to('.sun-print', { rotation: 57, scale: 1, duration: 0.27 }, 0.72)
+    .to('.sun-print', { rotation: 37, duration: 0.51 }, 0)
+    .to('.sun-print', { rotation: 51, scale: 1.1, duration: 0.235 }, 0.55)
+    .to('.sun-print', { rotation: 57, scale: 1, duration: 0.21 }, 0.79)
     .to('.praise', { scale: 0.93, yPercent: -5, rotation: -9, duration: 0.52 }, 0.04)
     .to('.praise', { scale: 1.1, rotation: 4, duration: 0.27, ease: 'back.out(2)' }, 0.71)
     .to(stage, { '--tint': '#f5bc53', '--disc': '#186556', duration: 0.22 }, 0.21)
@@ -52,6 +117,13 @@ export function initFamily(signal) {
     )
   })
   sequence
+    .fromTo(
+      '.impact',
+      { opacity: 0, scale: 0.36, rotation: -12 },
+      { opacity: 1, scale: 1, rotation: 0, duration: 0.04, ease: 'power3.out' },
+      0.774,
+    )
+    .to('.impact', { opacity: 0, scale: 1.32, duration: 0.06 }, 0.828)
     .fromTo(
       '.hooray i',
       { opacity: 0, scale: 0, x: 0, y: 0 },

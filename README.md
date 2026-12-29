@@ -8,6 +8,8 @@ Bravío es una marca ficticia de Ciudad de México. El sitio funciona sin sonido
 
 La [guía de referencias](studio/referencias.md) reúne las nueve webs estudiadas, los artículos del equipo de Oryzo y varios ejercicios para experimentar con la puesta en escena.
 
+El [recorrido de cámara](studio/recorrido.md) relaciona 18 secuencias de Oryzo con los cambios en Bravío. Incluye las fuentes de Lusion, cómo ajustar el encuadre y cómo comprobar la ida y la vuelta.
+
 ## Ejecutar localmente
 
 Con Node.js 24 y npm, ejecuta estos comandos desde la raíz.
@@ -33,6 +35,8 @@ La [acción de GitHub](.github/workflows/pages.yml) establece `NEXT_PUBLIC_BASE_
 | [intro.js](src/intro.js), [Motion.jsx](app/Motion.jsx) y [rancho.css](src/rancho.css) | Firma animada, ojos y llamas del toro, cartel y botones de cuero con costuras. |
 | [Telefono.jsx](app/Telefono.jsx), [iphone.js](src/iphone.js) y [hand.js](src/hand.js) | Gesto de desbloqueo, verificación simulada, cámara, giro y reencuadre de video. |
 | [assembly.js](src/assembly.js) | Secuencia de GSAP que sincroniza el cartel, la cámara, los materiales y las explicaciones. |
+| [camera-rail.mjs](src/camera-rail.mjs) | Los 33 encuadres y la curva que enlaza sus posiciones, óptica e inclinación. |
+| [drawing.js](src/drawing.js) | Retícula del suelo y transición entre el dibujo y el material de cada pieza. |
 | [model.js](src/model.js) | Iluminación, cámara de perspectiva, sombreado del plano, piezas y giro. |
 | [motion.js](src/motion.js) y [polvo.js](src/polvo.js) | Álbum de carteles, ilustraciones Lottie y partículas interactivas del paisaje. |
 | [cotizador.jsx](src/cotizador.jsx), [pdf.js](src/pdf.js) y [cotizador.css](src/cotizador.css) | Tarifas en MXN, pliegues del boleto y PDF vectorial generado en el navegador con jsPDF. |
@@ -44,13 +48,13 @@ La [acción de GitHub](.github/workflows/pages.yml) establece `NEXT_PUBLIC_BASE_
 
 [La entrada](src/intro.js) dibuja las letras con GSAP, enciende los ojos del toro y traslada el mismo SVG del centro de la pantalla a la izquierda de la cabecera. La cifra centrada sustituye la barra de carga. El porcentaje representa la animación de entrada. Cerca del final espera la tipografía y el primer encuadre, con tiempo máximo para redes lentas. WebGL y el video se cargan aparte. La tecla Escape, el acceso directo a una sección y la preferencia del sistema de reducir movimiento permiten omitirla.
 
-Al interactuar en la portada se inicia el visor. El cartel y el lienzo ascienden juntos. El cambio de capa solo ocurre tras terminar la entrada y presentar el primer cuadro 3D. La cámara parte del mismo encuadre que el fotograma. Prueba avanzar dos alturas de pantalla. El cartel se abre por capas, se atenúa la luz, el soporte conserva su escala y la cuadrícula aparece durante la órbita. Al invertir el desplazamiento, el recorrido vuelve al cartel. Puedes cambiar la duración relativa de cada paso en [assembly.js](src/assembly.js).
+Al interactuar en la portada se inicia el visor. El cartel y el lienzo ascienden juntos. El cambio de capa solo ocurre tras terminar la entrada y presentar el primer cuadro 3D. La cámara parte del mismo encuadre que el fotograma. Prueba avanzar dos alturas de pantalla. El titular sale del encuadre, la luz recorre el lomo y la cámara rodea al toro. Al abrirse el encuadre, la retícula aparece en el suelo del ruedo. Al invertir el desplazamiento, el recorrido vuelve al cartel. Puedes cambiar la duración relativa de cada paso en [assembly.js](src/assembly.js).
 
 ## Del plano a la montura
 
-La sección combina un escenario fijo con CSS `sticky` y una trayectoria que ScrollTrigger convierte en valores entre 0 y 8.45. En [model.js](src/model.js) cada fila de `keys` describe un encuadre. Prueba cambiar el azimut de la fila 1.96 para ver el motor desde otro ángulo.
+El escenario permanece fijo con CSS `sticky`. ScrollTrigger controla los primeros 8.45 pasos del montaje. La salida hacia el álbum lleva la cámara hasta 8.94. En [camera-rail.mjs](src/camera-rail.mjs) cada fila de `path` describe un encuadre. Prueba cambiar el azimut de la fila 1.93 para ver el motor desde otro ángulo.
 
-La función `blue` modifica el sombreado de los materiales de Three.js. Combina una cuadrícula sobre el objeto, la luz del contorno y un corte ascendente. Al cruzar el corte aparece el material de cada pieza. El inflable crece, el toro y la montura bajan hasta el eje y los controles y las bocinas entran por los lados. La palanca y las bocinas tienen su propio plano. La escena carga a los [cinco adultos](studio/gente/README.md) por separado. El jinete tiene un esqueleto animado y los demás personajes interpolan gestos. El jinete y la montura comparten el pivote del toro. El arrastre modifica el ángulo de cámara. Las flechas del teclado funcionan con el visor enfocado.
+La función `blue` modifica el sombreado de los materiales de Three.js. Combina una cuadrícula sobre el objeto, la luz del contorno y un corte ascendente. Al cruzar el corte aparece el material de cada pieza. El inflable aparece desde el eje hacia los bordes, el toro y la montura bajan hasta el eje y los controles y las bocinas entran por los lados. La palanca y las bocinas tienen su propio plano. La escena carga a los [cinco adultos](studio/gente/README.md) por separado. El jinete tiene un esqueleto animado y los demás personajes interpolan gestos. El jinete y la montura comparten el pivote del toro. El arrastre modifica el ángulo de cámara. Las flechas del teclado funcionan con el visor enfocado.
 
 ![Montaje del equipo](public/3d/bravio.webp)
 
@@ -69,6 +73,8 @@ Los [carteles de eventos](studio/ae/carteles.py) se separan en papel, rayos, des
 El teléfono y su interfaz se dibujan con React y CSS. Al acercarse a menos de 1450 px de la sección, `IntersectionObserver` inicia las mediciones de la pantalla, solicita el video y, con movimiento habilitado, prepara la mano. La portada puede animarse sin calcular la posición de cada icono del teléfono. En [iphone.js](src/iphone.js), una línea de tiempo de GSAP proyecta el origen de la [mano 3D](studio/mano/README.md) sobre la barra de inicio y el icono de la cámara. Ese origen coincide con la yema del índice. Se hornearon dos deformaciones del esqueleto de 37 huesos para articular los nudillos y el pulgar durante el gesto. El puño y la manga acompañan a la muñeca. Sin WebGL queda un indicador de contacto. La función `unlock` sincroniza el gesto con el reconocimiento facial simulado. La función `record` gira el marco, compensa el giro del video, dibuja el indicador de grabación y amplía la pantalla. En vertical el encuadre conserva al jinete en el centro y se abre para mostrar la cama desde arriba. El teléfono es una simulación y no accede a la cámara ni al micrófono.
 
 La [toma de 6 segundos](public/media/rodeo.mp4) se produjo a 1920 × 1080 y 24 fps. Blender genera el recorrido nocturno alrededor del mismo modelo que se usa en la web. After Effects añade zoom, partículas y ondas. El MP4 tiene fotogramas clave cada cinco cuadros. Mientras se decodifica un cuadro, el navegador conserva la última posición solicitada para poder invertir la dirección del recorrido.
+
+El último fotograma se encoge sobre papel fotográfico. Su fondo naranja continúa bajo las ilustraciones del servicio. Al regresar al video, el recorte se abre y se recupera la toma completa.
 
 Sombrero, bota y herradura son animaciones de capas de forma de After Effects. Los [JSON de Lottie](public/lottie) se cargan al acercarse a la vista. Los scripts de producción permiten reconstruir la animación y sus curvas.
 

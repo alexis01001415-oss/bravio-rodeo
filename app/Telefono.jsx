@@ -354,33 +354,46 @@ export default function Telefono() {
         <div className="finger" aria-hidden="true" hidden>
           <i />
         </div>
-        <div className="phone">
-          {[1, 2, 3, 4].map((i) => (
-            <i key={i} className={'rocker r' + i} />
-          ))}
-          <div className="screen">
-            <div className="sensor">
-              <video
-                muted
-                playsInline
-                preload="none"
-                aria-label="El toro en acción y la cama inflable desde arriba"
-              ></video>
+        <div className="print-stage">
+          <div className="print-paper" aria-hidden="true">
+            <span>La prueba del delito</span>
+            <svg viewBox="0 0 98 48" fill="none">
+              <g stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="4">
+                <path d="M34 21Q12 24 4 5Q5 27 34 31M63 21Q86 24 93 5Q93 27 63 31" />
+                <path d="M48 5L53 18 68 18 57 28 60 42 48 34 36 42 39 28 28 18 43 18Z" />
+              </g>
+            </svg>
+          </div>
+          <div className="print-image">
+            <div className="phone">
+              {[1, 2, 3, 4].map((i) => (
+                <i key={i} className={'rocker r' + i} />
+              ))}
+              <div className="screen">
+                <div className="sensor">
+                  <video
+                    muted
+                    playsInline
+                    preload="none"
+                    aria-label="El toro en acción y la cama inflable desde arriba"
+                  ></video>
+                </div>
+                <div className="finder" aria-hidden="true">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
+                <div className="recording" aria-hidden="true">
+                  <b></b>
+                  <time>00:00</time>
+                </div>
+                <div className="island">
+                  <i />
+                </div>
+                <Pantalla />
+              </div>
             </div>
-            <div className="finder" aria-hidden="true">
-              <span></span>
-              <span></span>
-              <span></span>
-              <span></span>
-            </div>
-            <div className="recording" aria-hidden="true">
-              <b></b>
-              <time>00:00</time>
-            </div>
-            <div className="island">
-              <i />
-            </div>
-            <Pantalla />
           </div>
         </div>
       </div>

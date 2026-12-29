@@ -5,14 +5,31 @@
   background: #130e0b;
 }
 #accion .cinema {
-  background: radial-gradient(ellipse at 50% 52%, #7d452a, #3d2217 34%, #150e0a 77%);
+  background: #ec562f;
   perspective: 1450px;
 }
+#accion .cinema:after,
 #accion .cinema:before {
   content: '';
   position: absolute;
   inset: 0;
-  background: var(--papel);
+  pointer-events: none;
+  z-index: -1;
+}
+#accion .cinema:after {
+  background:
+    radial-gradient(ellipse 38% 6% at 50% 84%, #ce572322, transparent 95%),
+    radial-gradient(ellipse at 50% 52%, #844629, #3d2217 34%, #150e0a 77%);
+  opacity: var(--nightfall, 1);
+  z-index: -2;
+}
+#accion .cinema:before {
+  background:
+    linear-gradient(
+      color-mix(in srgb, var(--papel), #f9dd99e3 calc(var(--arrival, 0) * 100%)),
+      var(--papel) 44%
+    ),
+    url(../public/art/grano.svg), var(--papel);
   clip-path: circle(var(--curtain, 84vmax) at 50% 52%);
   opacity: var(--dawn, 1);
 }
@@ -21,6 +38,73 @@
   letter-spacing: 0.005em;
 }
 #accion .cinema h2 em {
+  color: var(--arcilla);
+}
+.print-stage,
+.print-image {
+  position: absolute;
+  inset: 0;
+  perspective: 1200px;
+}
+.print-image.exposed {
+  background: radial-gradient(ellipse 120% 48%, #553319, #28170f 67%, #140f0d);
+}
+/* Con la óptica a pantalla completa el vídeo recupera su tamaño nativo,
+   sin rasterizarlo primero al ancho de la carcasa. */
+#accion .exposed :is(.phone, .screen) {
+  background: transparent;
+  box-shadow: none;
+  overflow: visible;
+}
+#accion .exposed :is(.rocker, .camera-ui, .finder, .island, .recording),
+#accion .exposed .screen:before,
+#accion .exposed .screen:after {
+  display: none;
+}
+/* El borde de papel acompaña a la misma toma que llenaba la pantalla. */
+.print-paper {
+  --rim: min(2.9vw, 2svh);
+  --caption: min(12vw, 9svh);
+  position: absolute;
+  inset: calc(var(--crop-y) - var(--rim)) calc(var(--crop-x) - var(--rim))
+    calc(var(--crop-y) - var(--caption));
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding-inline: calc(var(--rim) * 1.22);
+  background: linear-gradient(#fff5dfd9 0 0), url(../public/art/grano.svg), #fff5df;
+  border-radius: 2px;
+  box-shadow:
+    0 1px 1px #4f150995,
+    0 4px 6px #5e240949,
+    0 2.3svh 3.8svh -1svh #6921058c;
+  opacity: 0;
+  pointer-events: none;
+}
+.print-paper:before {
+  content: '';
+  position: absolute;
+  width: 30%;
+  aspect-ratio: 5.7;
+  left: 34%;
+  top: 0;
+  transform: translateY(-65%) rotate(1.5deg);
+  background: repeating-linear-gradient(90deg, #ffffff10 0 1px, transparent 1px 3px), #f5da9ca8;
+  clip-path: polygon(
+    0 0, 100% 0, 98% 26%, 100% 42%, 98% 59%, 100% 75%, 99% 100%, 0 100%, 1% 77%,
+    0 64%, 2% 39%, 0 28%, 1% 12%
+  );
+}
+.print-paper span {
+  font: 400 calc(var(--caption) * 0.48) / var(--caption) var(--display);
+  text-transform: uppercase;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.print-paper svg {
+  height: calc(var(--caption) * 0.48);
+  margin-bottom: calc(var(--caption) * 0.26);
+  transform: rotate(7deg);
   color: var(--arcilla);
 }
 #accion .phone {

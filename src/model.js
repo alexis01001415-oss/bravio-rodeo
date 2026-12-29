@@ -3,97 +3,10 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
+import { pose } from './camera-rail.mjs'
+import { blue, draftingFloor } from './drawing'
+
 const ease = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b)
-// Valores de desplazamiento, azimut, inclinación, ancho y alto del plano, centro Y y centro X.
-const keys = [
-  [0, -0.73, 0.174, 3.04, 3.99, 1.11, -0.17],
-  [0.27, -1.46, 0.08, 2.46, 2.5, 1.18, -0.32],
-  [0.5, -3.12, 0.19, 3.75, 2.8, 1.22, -0.1],
-  [0.74, -4.97, 0.64, 6.02, 4.4, 1.05, 0],
-  [1, -0.395, 0.41, 8.36, 5.95, 1.13, 0],
-  [1.28, -0.33, 0.46, 8.2, 5.9, 1.13, 0],
-  [1.96, -0.775, 0.32, 2.48, 1.87, 0.48, 0],
-  [2.2, -0.89, 0.29, 2.48, 1.87, 0.48, 0],
-  [2.89, -0.04, 1.04, 7.8, 6.6, 0.58, 0],
-  [3.16, 0.04, 0.95, 7.8, 6.66, 0.74, 0],
-  [3.97, -1.11, 0.22, 3.65, 2.52, 1.34, -0.25],
-  [4.2, -1.18, 0.205, 3.53, 2.46, 1.38, -0.29],
-  [4.66, -0.46, 0.51, 2.44, 1.95, 1.6, -0.12],
-  [4.84, -0.4, 0.5, 2.44, 1.95, 1.6, -0.12],
-  [5.42, -0.46, 0.62, 1.47, 1.24, 1.06, 2.973],
-  [5.67, -0.29, 0.67, 1.46, 1.22, 1.06, 2.973],
-  [6.13, 0.27, 0.21, 1.49, 2.4, 1.13, 2.969],
-  [6.39, 0.45, 0.15, 1.46, 2.37, 1.15, 2.969],
-  // Al cerrar los dedos vemos la cuerda de perfil. Después abrimos el
-  // encuadre para incluir el arco del brazo y el contrapeso de las botas.
-  [6.78, -0.54, 0.178, 2.64, 2.86, 1.86, -0.22],
-  [7.064, -1.655, 0.16, 3.39, 3.62, 1.8, -0.08],
-  [7.39, -1.49, 0.106, 3.18, 3.45, 1.89, -0.03],
-  [7.7, -1.03, 0.171, 3.55, 3.82, 1.76, -0.08],
-  [8.23, -0.25, 0.48, 9.27, 6.52, 1.17, 0],
-  [8.45, -0.39, 0.405, 9.38, 6.6, 1.2, 0],
-]
-function pose(progress) {
-  const i = Math.max(
-    0,
-    keys.findLastIndex(([end]) => end <= progress),
-  )
-  const start = keys[i],
-    end = keys[i + 1]
-  if (!end) return start
-  if (progress < 1) {
-    // La primera vuelta mantiene la velocidad de giro entre encuadres.
-    const t = (progress - start[0]) / (end[0] - start[0])
-    const prev = keys[Math.max(0, i - 1)]
-    const next = keys[i + 2]
-    return start.map((v, k) => {
-      const wrap = (row) => row[k] - (k === 1 && row[0] >= 1 ? Math.PI * 2 : 0)
-      const b = wrap(end)
-      const m0 = i === 0 ? 0 : (b - wrap(prev)) * 0.5
-      const m1 = end[0] === 1 ? 0 : (wrap(next) - v) * 0.5
-      return v + (b - v) * t * t * (3 - 2 * t) + m0 * t * (1 - t) * (1 - t) - m1 * t * t * (1 - t)
-    })
-  }
-  return start.map((value, k) =>
-    THREE.MathUtils.lerp(value, end[k], ease(progress, start[0], end[0])),
-  )
-}
-// El mismo material pasa de líneas de dibujo a PBR con un corte que sigue la altura real de cada pieza.
-function blue(material, level) {
-  const mat = material.clone()
-  mat.onBeforeCompile = (shader) => {
-    shader.uniforms.reveal = level
-    shader.vertexShader =
-      'varying vec3 vDraft;\n' +
-      shader.vertexShader.replace(
-        '#include <project_vertex>',
-        `
-      vDraft=(modelMatrix*vec4(transformed,1.)).xyz;
-      #include <project_vertex>`,
-      )
-    shader.fragmentShader =
-      'uniform float reveal; varying vec3 vDraft;\n' +
-      shader.fragmentShader.replace(
-        '#include <dithering_fragment>',
-        `
-      #include <dithering_fragment>
-      float margin=vDraft.y + .075*vDraft.x - reveal;
-      if(margin>-.028){
-        vec3 n=normalize(vNormal);
-        float viewAngle=abs(dot(n,normalize(vViewPosition)));
-        float edge=length(fwidth(n));
-        float fresnel=pow(1.-viewAngle,2.6);
-        vec3 pitch=vDraft*vec3(6.,10.,6.);
-        vec3 hatch=abs(fract(pitch-.5)-.5)/max(vec3(.0001),fwidth(pitch));
-        float draft=1.-min(1.,min(hatch.x,min(hatch.y,hatch.z)));
-        float brightness=.028+.86*fresnel+min(.58,edge*1.55)+.13*draft + .12*max(0.,dot(n,vec3(.5,.65,.21)));
-        vec3 blueprint=mix(vec3(.009,.045,.096),vec3(.62,.87,1.),clamp(brightness,0.,1.));
-        gl_FragColor.rgb=mix(gl_FragColor.rgb,blueprint,smoothstep(-.02,.018,margin)) + (1.-smoothstep(.01,.028,abs(margin)))*vec3(.45,.83,.99);
-      }`,
-      )
-  }
-  return mat
-}
 
 // El GLB tiene varias primitivas por persona. La misma influencia debe llegar a
 // todas las superficies de un actor antes de renderizar una sola imagen.
@@ -205,19 +118,29 @@ export async function createModel(holder, signal, firstFrame) {
   floor.position.y = -0.013
   floor.receiveShadow = true
   scene.add(kit, key, rim, cool, floor, new THREE.HemisphereLight(0xffefe3, 0x696c7a, 0.49))
+  const { ground, intensity } = draftingFloor()
+  scene.add(ground)
+  const focus = new THREE.Vector3()
+  const frame = []
+  const degrees = Math.PI / 180
   // Cada nodo mantiene el pivote del archivo de Blender.
   const parts = ['Motor', 'Inflable', 'Toro', 'Montura', 'Control', 'BocinaL', 'BocinaR'].map(
     (name) => {
       const part = kit.getObjectByName(name),
-        level = { value: -0.75 }
+        level = { value: -0.75 },
+        radius = { value: 7 }
       part.traverse((item) => {
         if (!item.isMesh) return
         item.castShadow = item.receiveShadow = true
-        item.material = blue(item.material, level)
+        item.material = blue(item.material, level, radius)
       })
-      return { part, level, start: part.position.clone() }
+      return { part, level, radius, start: part.position.clone() }
     },
   )
+  const cushions = []
+  parts[1].part.traverse((node) => {
+    if (node.isMesh) cushions.push(node)
+  })
   const rotor = kit.getObjectByName('Rotor')
   const head = kit.getObjectByName('Cabezal')
   const pivot = new THREE.Vector3(0, 0.82, 0)
@@ -301,6 +224,7 @@ export async function createModel(holder, signal, firstFrame) {
     turn = 0,
     previous = null,
     requestedTurn = 0,
+    holdAt = 0,
     lastTime = 0
   function request() {
     if (visible && !document.hidden && !raf) raf = requestAnimationFrame(draw)
@@ -313,31 +237,34 @@ export async function createModel(holder, signal, firstFrame) {
     p = desired
     turn =
       Math.abs(requestedTurn - turn) < 0.0008 ? requestedTurn : turn + (requestedTurn - turn) * k
-    const [_, a, b, sx, sy, y, x] = pose(p)
+    const [a, b, sx, sy, y, x, z, fov, roll] = pose(p, frame)
     const aspect = w / h,
       wide = innerWidth > 900 || innerWidth > innerHeight
     const show = 1 - ease(p, 0, 0.38)
+    const all = ease(p, 0.56, 1)
+    const overhead = ease(p, 2.31, 2.88) - ease(p, 3.16, 3.72)
+    const details = ease(p, 4.81, 5.37) - ease(p, 6.35, 6.815)
+    const reveal = ease(p, 7.7, 8.22)
+    // El desplazamiento de ratón solo afecta a la portada. Un giro manual
+    // deja paso al siguiente plano para no perder la consola fuera de campo.
     drift += (aim - drift) * k * 0.46
     nod += (pitch - nod) * k * 0.46
     const yaw = a + turn + show * drift * 0.125
     const angle = b + show * nod * 0.043
-    const consoleView = ease(p, 4.84, 5.42) - ease(p, 5.67, 6.13)
-    const speakerView = ease(p, 5.67, 6.13) - ease(p, 6.39, 7.05)
-    const target = new THREE.Vector3(x, y, 1.023 * consoleView - 1.716 * speakerView)
+    focus.set(x, y, z)
     const margin = wide
-      ? 1.0 +
-        0.197 *
-          (ease(p, 0.56, 1) -
-            ease(p, 1.28, 1.89) +
-            ease(p, 2.36, 2.82) -
-            ease(p, 3.18, 3.85) +
-            ease(p, 7.72, 8.22))
+      ? 1 +
+        0.197 * (all - ease(p, 1.28, 1.89) + reveal) +
+        overhead * (0.07 + 0.18 * ease(aspect, 1.46, 1.91))
       : 1.015
+    cam.fov = fov
     const distance =
       (Math.max((sx - (wide ? 0 : 0.62 * show)) / aspect, sy * (wide ? 1 : 1 + 0.2 * show)) *
         0.5 *
         margin) /
-      Math.tan(THREE.MathUtils.degToRad(cam.fov * 0.5))
+      Math.tan(degrees * fov * 0.5)
+    // En vertical el encuadre del equipo completo puede alejarse más de 60 m.
+    cam.far = Math.max(60, distance + 18)
     cam.aspect = aspect
     cam.position
       .set(
@@ -345,36 +272,59 @@ export async function createModel(holder, signal, firstFrame) {
         Math.sin(angle) * distance,
         Math.cos(yaw) * Math.cos(angle) * distance,
       )
-      .add(target)
-    cam.lookAt(target)
-    const all = ease(p, 0.59, 1)
+      .add(focus)
+    cam.lookAt(focus)
+    cam.rotateZ(roll * degrees * (wide ? 1 : 0.55))
+    const spread = innerWidth > 900 && aspect >= 1.54 ? 1 : 0
+    const centerX = wide ? 0.155 * (all - spread * overhead) - 0.305 * details : 0
     const centerY = wide ? 0.035 * all + 0.01 * show : -0.055 * show - 0.086 * all
-    cam.setViewOffset(w, h, -w * all * (wide ? 0.155 : 0), -h * centerY, w, h)
+    cam.setViewOffset(w, h, -w * centerX, -h * centerY, w, h)
+
+    // La ventana de luz recorre el lomo antes del despiece, y sigue el
+    // eje al pasar de la tinta fría a la lona roja.
+    const studio = ease(p, 0.022, 0.22) - ease(p, 7.78, 8.24)
+    const sweep = ease(p, 0.12, 0.37) - ease(p, 0.44, 0.67)
+    const drawing = ease(p, 0.335, 0.78) - ease(p, 2.32, 3.51)
+    intensity.value = 0.9 * drawing + 0.17 * (ease(p, 1.69, 2.25) - ease(p, 3.02, 3.48))
+    ground.visible = intensity.value > 0.001
+    key.position.set(-4 + 4.65 * sweep + details * 3.3, 7 - 3.45 * sweep, 3 - 6 * sweep)
+    key.intensity = 2.42 + 0.68 * studio
+    rim.position.set(2 + 3.5 * sweep, 3 + 0.9 * studio, -6 + 2 * sweep)
+    rim.intensity = 4.7 + 2.5 * sweep + studio * 0.48
+    cool.intensity = 1.35 + drawing * 1.3
+    scene.environmentIntensity = 0.55 - studio * 0.075 - sweep * 0.11
     const strip = ease(p, 1.27, 1.76)
     const bed = ease(p, 2.26, 2.85),
       body = ease(p, 3.18, 3.89),
       seat = ease(p, 4.08, 4.54)
     const external = ease(p, 4.76, 5.25)
-    const unfold = ease(p, 0.535, 0.955)
+    const unfold = ease(p, 0.575, 0.995)
     if (p > 3.7 && !peopleRequested) loadPeople()
-    if (cast && p >= 6.42) cast.ride.sample(p, angles)
+    // Una vez impresa la foto, solo se mueve la cámara.
+    const action = Math.min(p, 8.45)
+    if (cast && p >= 6.42) cast.ride.sample(action, angles)
     else angles.set(show * 0.038, 0, -show * 0.085, 'YZX')
     joint.setFromEuler(angles)
     if (rotor) rotor.rotation.y = angles.y
     if (head) head.quaternion.copy(joint)
     deck.set(0, 0.2, 0).applyQuaternion(joint).add(pivot)
-    shadow.material.opacity = 1 - ease(p, 0.26, 0.62)
+    shadow.material.opacity =
+      1 - ease(p, 0.26, 0.65) + 0.71 * (ease(p, 1.38, 1.79) - ease(p, 2.27, 2.63))
     shadow.visible = shadow.material.opacity > 0
-    parts.forEach(({ part, level, start }, i) => {
+    parts.forEach(({ part, level, radius, start }, i) => {
       part.position.copy(start)
       part.scale.setScalar(1)
-      let t = [1, bed, body, seat, external, external, external][i]
+      const t = [1, bed, body, seat, external, external, external][i]
       part.visible = strip < 0.997 || t > 0.002
       // El despiece deja a la vista el motor, el montaje invierte ese movimiento.
       if (i === 1) {
-        part.visible = part.visible && unfold > 0.001
-        part.scale.y = Math.max(0.001, unfold * (1 - strip * (1 - t)))
-        part.position.y = -0.32 * strip * (1 - t) - (1 - unfold) * 0.48
+        // La huella se dibuja desde el eje hacia afuera. El vinilo gana
+        // presión al extenderse, sin atravesar el suelo ni revelar el reverso.
+        const inflated = unfold * (1 - strip * (1 - t))
+        radius.value = 6.1 * inflated
+        part.visible = inflated > 0.001
+        part.scale.y = 0.16 + 0.84 * ease(inflated, 0.22, 0.97)
+        for (const mesh of cushions) mesh.castShadow = inflated > 0.94
       } else if (i === 2 || i === 3) {
         part.position.copy(deck)
         part.position.y += strip * (1 - t) * (i === 3 ? 2.35 : 1.72)
@@ -385,16 +335,16 @@ export async function createModel(holder, signal, firstFrame) {
       }
       const at = [1.64, 2.63, 3.55, 4.31, 5, 5.06, 5.12][i]
       level.value = THREE.MathUtils.lerp(
-        i === 1 || i > 3 ? -0.8 : 2.68 - ease(p, 0.16, 0.74) * 3.26,
+        i === 1 || i > 3 ? -2.35 : 2.64 - ease(p, 0.32, 0.792) * 3.33,
         [1.55, 3.8, 2.18, 2.37, 2.12, 2.46, 2.46][i],
-        ease(p, at, at + (i === 1 ? 0.56 : 0.35)),
+        ease(p, at, at + (i === 1 ? 0.48 : 0.35)),
       )
     })
     if (cast) {
       const { people, actors } = cast
       people.visible = p > 6.42
       if (people.visible) {
-        const t = Math.max(0, p - 6.28)
+        const t = Math.max(0, action - 6.28)
         for (const actor of actors) {
           const { root, home } = actor
           root.visible = p > (root.name === 'Animadora' || root.name === 'Operador' ? 6.76 : 6.42)
@@ -422,8 +372,11 @@ export async function createModel(holder, signal, firstFrame) {
     }
     // La sombra solo debe recalcularse cuando cambie la geometría.
     renderer.shadowMap.autoUpdate = false
-    renderer.shadowMap.needsUpdate = !started || shadowStep !== p
-    shadowStep = p
+    // En el giro del plano y en los detalles de mandos y sonido solo cambia
+    // la óptica. Ahorramos un segundo dibujo de todas las piezas.
+    const shadowPose = p > 0.995 && p < 1.27 ? 1 : p >= 5.37 && p < 6.35 ? 5.37 : action
+    renderer.shadowMap.needsUpdate = !started || shadowStep !== shadowPose
+    shadowStep = shadowPose
     floor.material.opacity =
       0.135 * (1 - ease(p, 0.15, 0.58)) + (0.48 - 0.27 * ease(p, 7.85, 8.33)) * ease(p, 1.6, 2.2)
 
@@ -469,6 +422,7 @@ export async function createModel(holder, signal, firstFrame) {
   })
   listen(canvas, 'pointermove', (e) => {
     if (previous === null || !canvas.hasPointerCapture(e.pointerId)) return
+    holdAt = desired
     requestedTurn -= (e.clientX - previous) * 0.009
     previous = e.clientX
     request()
@@ -477,6 +431,7 @@ export async function createModel(holder, signal, firstFrame) {
   listen(holder, 'keydown', (e) => {
     if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return
     e.preventDefault()
+    holdAt = desired
     requestedTurn += e.key === 'ArrowLeft' ? 0.2 : -0.2
     request()
   })
@@ -504,6 +459,10 @@ export async function createModel(holder, signal, firstFrame) {
     { once: true },
   )
   return (n) => {
+    if (Math.abs(n - holdAt) > 0.06 && previous === null && requestedTurn !== 0) {
+      turn = THREE.MathUtils.euclideanModulo(turn + Math.PI, Math.PI * 2) - Math.PI
+      requestedTurn = 0
+    }
     desired = n
     request()
   }

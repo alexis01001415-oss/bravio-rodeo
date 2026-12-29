@@ -16,11 +16,15 @@ export function initPhone(reduce, signal) {
   const displayTime = recording.querySelector('time')
   const focus = phone.querySelector('.finder')
   const heading = cinema.querySelector('h2')
+  const plate = cinema.querySelector('.print-stage')
+  const aperture = cinema.querySelector('.print-image')
+  const paper = cinema.querySelector('.print-paper')
   let target = 0,
     ready = false,
     sw = 0,
     sh = 0,
     sx = 1,
+    viewWidth = 1,
     viewHeight = 1
   const el = (name) => cinema.querySelector('.' + name)
 
@@ -85,7 +89,7 @@ export function initPhone(reduce, signal) {
     const app = smooth(0.234, 0.285, t)
     const tap = smooth(0.214, 0.23, t) * (1 - smooth(0.23, 0.238, t))
     const stop = smooth(0.443, 0.468, t)
-    panel.style.setProperty('--dawn', t < 0.25 ? 1 : 0)
+    panel.style.setProperty('--dawn', 1 - smooth(0.19, 0.249, t))
     panel.style.setProperty('--curtain', (1 - smooth(0.036, 0.25, t)) * 80 + 'vmax')
     phone.style.setProperty('--camOn', app)
     phone.style.setProperty('--glint', Math.sin(turn * Math.PI) * 0.54)
@@ -163,6 +167,7 @@ export function initPhone(reduce, signal) {
   function measure() {
     sw = screen.clientWidth
     sh = screen.clientHeight
+    viewWidth = panel.clientWidth
     viewHeight = panel.clientHeight
     phoneCenterX = phone.offsetLeft
     phoneCenterY = phone.offsetTop
@@ -175,40 +180,60 @@ export function initPhone(reduce, signal) {
       if (hidden) mobile.style.display = 'none'
       path.invalidate()
     }
-    model?.resize(panel.clientWidth, viewHeight)
-    sx = Math.max(innerWidth / sh, viewHeight / sw) * 1.095
+    model?.resize(viewWidth, viewHeight)
+    sx = Math.max(viewWidth / sh, viewHeight / sw) * 1.095
+  }
+  // Al final de la toma el propio vídeo se convierte en una foto instantánea.
+  // Tanto el recorte como la cámara se calculan en píxeles del escenario.
+  function framePrint(t, portrait) {
+    const pull = smooth(0.9, 0.997, t)
+    const photoW = Math.min(viewWidth * (portrait ? 0.77 : 0.62), viewHeight * 0.95)
+    const photoH = Math.min(viewHeight * 0.56, photoW * (portrait ? 1.13 : 0.73))
+    const x = ((viewWidth - photoW) / 2) * pull
+    const y = ((viewHeight - photoH) / 2) * pull
+    panel.style.setProperty('--nightfall', 1 - smooth(0.82, 0.9, t))
+    paper.style.opacity = smooth(0.9, 0.918, t)
+    plate.style.setProperty('--crop-x', x + 'px')
+    plate.style.setProperty('--crop-y', y + 'px')
+    aperture.style.clipPath = pull ? `inset(${y}px ${x}px)` : 'none'
+    const bank = Math.sin(pull * Math.PI)
+    plate.style.transform = pull
+      ? `rotateZ(${-4.8 * pull}deg) rotateY(${9 * bank}deg) rotateX(${-6 * bank}deg)`
+      : 'none'
+    return [viewWidth - x * 2, viewHeight - y * 2]
   }
   function record(p) {
     progress = p
     const turn = smooth(0.292, 0.432, p)
-    const mobileRatio = innerWidth / viewHeight
+    const mobileRatio = viewWidth / viewHeight
     const portrait = mobileRatio < 1
     const zoom = portrait ? smooth(0.495, 0.635, p) : smooth(0.466, 0.606, p)
     const tilt = turn * Math.PI * 0.5
-    const rotated = Math.min(1.08, (innerWidth * 0.88) / sh)
+    const rotated = Math.min(1.23, (viewWidth * 0.87) / sh)
     const portraitFit = portrait ? 0.98 : 1.065
+    const swing = Math.sin(turn * Math.PI)
+    const fit = 0.86 + (portraitFit - 0.86) * smooth(0.03, 0.16, p)
     const scale =
-      (0.86 + (portraitFit - 0.86) * smooth(0.03, 0.16, p) + (rotated - portraitFit) * turn) *
+      (fit + (rotated - fit) * turn - (portrait ? 0.093 : 0.04) * swing) *
       Math.pow(sx / rotated, zoom)
+    const exposed = zoom > 0 && scale > sx * (portrait ? 0.925 : 0.964)
+    aperture.classList.toggle('exposed', exposed)
     unlock(p, scale, turn, zoom)
     const ui = smooth(0.44, 0.47, p) * (1 - smooth(0.522, 0.579, p))
-    phone.style.transform =
-      'translate(-50%,-50%) translateY(' +
-      (innerWidth <= 900 && innerHeight > innerWidth ? 0 : -3) * turn +
-      'svh) rotateY(' +
-      -12 * Math.sin(turn * Math.PI) +
-      'deg) rotate(' +
-      -turn * 90 +
-      'deg) scale(' +
-      scale +
-      ')'
+    const dy = (viewHeight / 2 - phoneCenterY) * turn
+    const center = `translate(-50%,-50%) translateY(${dy}px)`
+    phone.style.transform = exposed
+      ? center
+      : `${center} rotateY(${-23 * swing}deg) rotateX(${8 * swing}deg) rotateZ(${-turn * 90}deg) scale(${scale})`
     // La imagen del sensor se mantiene nivelada mientras gira el marco.
     const vw = sw * Math.cos(tilt) + sh * Math.sin(tilt)
     const vh = sw * Math.sin(tilt) + sh * Math.cos(tilt)
     lens.style.width = vw + 1 + 'px'
     lens.style.height = vh + 1 + 'px'
-    lens.style.transform = 'translate(-50%,-50%) rotate(' + turn * 90 + 'deg)'
-    heading.style.opacity = 1 - smooth(0.012, 0.085, p)
+    lens.style.transform = `translate(-50%,-50%) rotate(${exposed ? 0 : turn * 90}deg)`
+    const leave = smooth(0.012, 0.085, p)
+    heading.style.opacity = 1 - leave
+    heading.style.transform = `translateY(-50%) scale(${1 + 0.14 * leave})`
     focus.style.opacity = ui
     focus.style.transform = 'scale(' + (1.16 - 0.16 * smooth(0.438, 0.48, p)) + ')'
     recording.style.opacity = ui
@@ -220,27 +245,34 @@ export function initPhone(reduce, signal) {
     // Una vez fuera del marco, la toma ocupa la ventana útil. La cara y la
     // montura cambian de posición en el pase de Blender. En vertical se sigue
     // ese recorrido y se abre el encuadre para ver la cama desde arriba.
-    const full = smooth(0.43, 1, zoom)
-    if (full > 0) {
+    const [frameW, frameH] = framePrint(p, portrait)
+    if (zoom > 0) {
       const topView = smooth(0.49, 0.67, reel) * (1 - smooth(0.735, 0.91, reel))
       const density = portrait ? 1 - (1 - mobileRatio * 1.08) * topView : 1
-      const width = Math.max(innerWidth * 1.01, ((viewHeight * 16) / 9) * density) / scale
-      const height = (width * 9) / 16
+      // El teléfono y el sensor avanzan con ópticas distintas. La imagen
+      // siempre cubre la abertura y no retrocede al cruzar el borde del cristal.
+      const aspect = 16 / 9
+      const inside = Math.max((vw + 1) * rotated, (vh + 1) * rotated * aspect)
+      const outside = Math.max(frameW * 1.01, frameH * aspect * density)
+      const cover = Math.max(Math.min(frameW, vw * scale), Math.min(frameH, vh * scale) * aspect)
+      const width = exposed ? outside : Math.max(inside * (outside / inside) ** zoom, cover) / scale
       const pan = portrait
         ? 0.012 * (1 - smooth(0.425, 0.55, reel)) + 0.032 * smooth(0.8, 0.94, reel)
         : 0
-      const x = Math.min(Math.max(0, (width - innerWidth / scale) * 0.5), width * pan)
-      video.style.width = (vw + 1) * (1 - full) + width * full + 'px'
-      video.style.height = (vh + 1) * (1 - full) + height * full + 'px'
-      video.style.transform = 'translate(calc(-50% + ' + x * full + 'px),-50%)'
+      const x = Math.min(Math.max(0, (width - (exposed ? frameW : frameW / scale)) * 0.5), width * pan)
+      video.style.width = width + 'px'
+      video.style.height = width / aspect + 'px'
+      video.style.transform = `translate(calc(-50% + ${x * zoom}px),-50%)`
       video.style.maskImage =
         density < 0.995 ? 'linear-gradient(transparent,#000 10% 90%,transparent)' : 'none'
     } else {
       video.style.width = video.style.height = '100%'
-      video.style.transform = 'translate(-50%,-50%)'
+      const lift = swing * (7 + 9 * smooth(0.48, 0.73, turn))
+      video.style.transform = `translate(-50%, ${-50 + lift}%)`
       video.style.maskImage = 'none'
     }
-    video.style.objectPosition = '50% 50%'
+    // El jinete sigue dentro de la diagonal del visor durante el giro.
+    video.style.objectPosition = 50 + swing * (17 + 15 * smooth(0.46, 0.69, turn)) + '% 50%'
     sync()
   }
 
@@ -248,6 +280,21 @@ export function initPhone(reduce, signal) {
   function startCamera() {
     measure()
     record(0)
+    // El teléfono se endereza antes del primer contacto. Así la coordenada
+    // de la yema y la del icono coinciden incluso al invertir el recorrido.
+    gsap
+      .timeline({
+        defaults: { ease: 'power2.out' },
+        scrollTrigger: { trigger: cinema, start: 'top bottom', end: 'top 5%', scrub: true },
+      })
+      .fromTo(panel, { '--arrival': 1 }, { '--arrival': 0, duration: 0.29, ease: 'sine.inOut' }, 0.71)
+      .from(
+        aperture,
+        { yPercent: -15, xPercent: 12, rotateY: -45, rotateZ: 15, scale: 0.69, duration: 1, ease: 'sine.inOut' },
+        0,
+      )
+      .from(heading.firstElementChild, { xPercent: -22, opacity: 0, duration: 0.58 }, 0.28)
+      .from(heading.lastElementChild, { xPercent: 22, opacity: 0, duration: 0.58 }, 0.33)
     const frame = { p: 0 }
     gsap.to(frame, {
       p: 1,
@@ -257,7 +304,8 @@ export function initPhone(reduce, signal) {
         trigger: cinema,
         start: 'top top',
         end: 'bottom bottom',
-        scrub: 0.14,
+        // El gesto y el video se dibujan en el mismo tick, incluso al invertir la dirección.
+        scrub: true,
         onRefresh: () => {
           measure()
           record(frame.p)

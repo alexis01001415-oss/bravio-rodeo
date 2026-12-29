@@ -69,6 +69,17 @@ export function Peques() {
             </g>
           </svg>
           <div className="hooray" aria-hidden="true">
+            <svg className="impact" viewBox="-60 -60 120 120">
+              <g fill="#fff3c7" stroke="#3a1d10" strokeWidth="1.4" strokeLinejoin="round">
+                {[-86, -57, -24, 17, 146, 192, 220].map((angle, i) => (
+                  <path
+                    key={angle}
+                    d="M20 0L48 -4 43 3Z"
+                    transform={`rotate(${angle}) scale(${i % 2 ? 0.82 : 1})`}
+                  />
+                ))}
+              </g>
+            </svg>
             {Array.from({ length: 25 }, (_, i) => (
               <i key={i} />
             ))}

@@ -13,94 +13,79 @@ export function initMotion(reduce, signal) {
     if (player?.goToAndStop) player.goToAndStop(+el.dataset.frame || 42, true)
   }
   if (!reduce) {
-    let distance = 0
-    function measureGallery() {
-      distance = Math.max(0, track.scrollWidth - gallery.clientWidth)
-      gallery.style.height = innerHeight + distance * 1.38 + 'px'
+    const cards = [...gallery.querySelectorAll('.scene')]
+    const photos = cards.map((card) => card.querySelector('.photo'))
+    const compact = () => matchMedia('(max-width: 900px) and (orientation: portrait)').matches
+    const unit = gsap.utils.clamp(0, 1)
+    const drive = { step: 0 }
+    let distance, portrait, stops, centers, span
+    const center = (card) =>
+      gsap.utils.clamp(0, distance, card.offsetLeft + (card.offsetWidth - span) * 0.5)
+    // La cámara pasa frente a las estampas. La ilustración viaja más despacio
+    // que el marco. Medimos la vía sin las transformaciones para evitar saltos.
+    function project() {
+      const step = Math.min(cards.length - 1, Math.floor(drive.step))
+      const t = drive.step - step
+      const amount = portrait
+        ? stops[step] + (stops[step + 1] - stops[step]) * t * t * (3 - 2 * t)
+        : (distance * drive.step) / cards.length
+      // La entrada vertical usa la propiedad CSS translate. Si GSAP la incorpora
+      // a la matriz de X, el primer desplazamiento queda fijo al recorrer el álbum.
+      track.style.transform = `translate3d(${-amount}px, 0, 0)`
+      art.forEach((poster, i) => {
+        const u = (centers[i] - amount) / span
+        const lateral = Math.sin((unit(u) - 0.5) * Math.PI)
+        const depth = lateral * lateral
+        const angle = (i % 2 ? 1 : -1) * (1 + depth * 4.4)
+        const frame = photos[i]
+        frame.style.transform = `rotateY(${-lateral * 19}deg) rotateZ(${angle}deg) scale(${1.02 - 0.15 * depth})`
+        frame.firstElementChild.style.transform = `translateX(${-lateral * 3.5}%) scale(${1 + 0.085 * depth})`
+        const from = Math.max(0, centers[i] - 1.14 * span)
+        const to = Math.min(distance, centers[i] + 0.14 * span)
+        const n = Math.round(unit((amount - from) / Math.max(1, to - from)) * 89) + 1
+        if (+poster.dataset.frame !== n) {
+          poster.dataset.frame = n
+          seekPoster(poster)
+        }
+      })
     }
-    measureGallery()
-    ScrollTrigger.addEventListener('refreshInit', measureGallery)
+    function layout() {
+      portrait = compact()
+      span = gallery.clientWidth
+      distance = Math.max(0, track.offsetWidth - span)
+      gallery.style.height = innerHeight + distance * 1.38 + 'px'
+      centers = cards.map((card) => card.offsetLeft + card.offsetWidth / 2)
+      stops = [0, ...cards.map(center)]
+      stops[cards.length] = distance
+      project()
+    }
+    layout()
+    ScrollTrigger.addEventListener('refreshInit', layout)
     signal.addEventListener(
       'abort',
-      () => ScrollTrigger.removeEventListener('refreshInit', measureGallery),
+      () => {
+        ScrollTrigger.removeEventListener('refreshInit', layout)
+        gallery.style.removeProperty('height')
+        track.style.removeProperty('transform')
+        for (const photo of photos) {
+          photo.style.removeProperty('transform')
+          photo.firstElementChild.style.removeProperty('transform')
+        }
+      },
       { once: true },
     )
-    const travel = gsap.timeline({
+    gsap.to(drive, {
+      step: cards.length,
+      ease: 'none',
+      onUpdate: project,
       scrollTrigger: {
         trigger: gallery,
         start: 'top top',
         end: 'bottom bottom',
-        scrub: 0.26,
+        scrub: 0.24,
+        onRefresh: project,
         invalidateOnRefresh: true,
       },
-    })
-    const cards = [...gallery.querySelectorAll('.scene')]
-    // En móvil, el recorrido desacelera al centrar el cartel y su texto.
-    const center = (card) =>
-      gsap.utils.clamp(
-        0,
-        distance,
-        card.offsetLeft + (card.offsetWidth - gallery.clientWidth) * 0.5,
-      )
-    const compact = () => matchMedia('(max-width: 900px) and (orientation: portrait)').matches
-    const drive = { step: 0 }
-    let portrait
-    let stops = [],
-      centers = [],
-      span = 1
-    function waypoints() {
-      portrait = compact()
-      centers = cards.map((card) => card.offsetLeft + card.offsetWidth / 2)
-      span = gallery.clientWidth
-      stops = [0, ...cards.map(center)]
-      stops[cards.length] = distance
-    }
-    waypoints()
-    ScrollTrigger.addEventListener('refreshInit', waypoints)
-    signal.addEventListener(
-      'abort',
-      () => ScrollTrigger.removeEventListener('refreshInit', waypoints),
-      { once: true },
-    )
-    const translate = gsap.quickSetter(track, 'x', 'px')
-    travel.to(
-      drive,
-      {
-        step: cards.length,
-        duration: 1,
-        ease: 'none',
-        onUpdate: () => {
-          const step = Math.min(cards.length - 1, Math.floor(drive.step))
-          const t = drive.step - step
-          const amount = portrait
-            ? stops[step] + (stops[step + 1] - stops[step]) * t * t * (3 - 2 * t)
-            : (distance * drive.step) / cards.length
-          translate(-amount)
-          art.forEach((poster, i) => {
-            const u = (centers[i] - amount) / span
-            const frame = Math.round(gsap.utils.clamp(0, 1, (1.26 - u) / 1.52) * 89) + 1
-            if (+poster.dataset.frame !== frame) {
-              poster.dataset.frame = frame
-              seekPoster(poster)
-            }
-          })
-        },
-      },
-      0,
-    )
-    cards.forEach((card, i) => {
-      travel.fromTo(
-        card.querySelector('.photo'),
-        { yPercent: 9, rotation: i % 2 ? 7 : -7 },
-        { yPercent: 0, rotation: i % 2 ? 1.7 : -1.7, duration: 0.22, ease: 'power2.out' },
-        Math.max(0, (i - 0.9) * 0.185),
-      )
-      travel.fromTo(
-        card.querySelector('.photo > div'),
-        { scale: 1.12 },
-        { scale: 1, duration: 0.32, ease: 'sine.out' },
-        Math.max(0, (i - 0.9) * 0.185),
-      )
     })
     gallery.addEventListener(
       'focusin',
@@ -119,29 +104,59 @@ export function initMotion(reduce, signal) {
       },
       { signal },
     )
+    // Después de la foto, las tres ilustraciones se asientan como
+    // estampas independientes. El desplazamiento se puede invertir.
     gsap.from('#pista h2 em', {
-      rotate: -14,
-      x: 30,
-      scale: 1.2,
-      opacity: 0,
-      ease: 'back.out(2)',
-      scrollTrigger: { trigger: '#pista', start: 'top 71%' },
+      rotate: -7,
+      yPercent: 28,
+      scale: 1.12,
+      opacity: 0.15,
+      ease: 'power2.out',
+      scrollTrigger: { trigger: '#pista h2', start: 'top 94%', end: 'top 56%', scrub: 0.24 },
     })
-    gsap.from('.illustrations article', {
-      y: 70,
-      opacity: 0,
-      rotation: 5,
-      stagger: 0.11,
-      duration: 0.7,
-      ease: 'power3.out',
-      scrollTrigger: { trigger: '.illustrations', start: 'top 88%' },
+    const stamps = gsap.utils.toArray('.illustrations article')
+    stamps.forEach((stamp, i) => {
+      const flip = gsap.timeline({
+        scrollTrigger: {
+          trigger: stamp,
+          start: 'top 102%',
+          end: 'top 55%',
+          scrub: 0.22,
+        },
+      })
+      flip
+        .from(
+          stamp.querySelector('.lottie'),
+          {
+            transformPerspective: 880,
+            yPercent: 13,
+            rotationY: i === 1 ? -28 : 25,
+            rotation: (i - 1) * 9,
+            scale: 0.8,
+            duration: 0.72,
+            ease: 'power2.out',
+            opacity: 0.12,
+          },
+          i * 0.07,
+        )
+        .from(
+          stamp.querySelectorAll('h3,p'),
+          {
+            y: 15,
+            opacity: 0,
+            duration: 0.43,
+            ease: 'power1.out',
+            stagger: 0.08,
+          },
+          0.18 + i * 0.07,
+        )
     })
-    gsap.from('#preguntas details', {
-      y: 32,
-      opacity: 0,
-      stagger: 0.065,
-      duration: 0.5,
-      scrollTrigger: { trigger: '#preguntas', start: 'top 78%' },
+    // Las preguntas son controles. La entrada mueve el papel sin ocultar
+    // un enlace directo o el foco del teclado.
+    gsap.from('#preguntas .answers', {
+      y: 24,
+      ease: 'power2.out',
+      scrollTrigger: { trigger: '#preguntas', start: 'top bottom', end: 'top 64%', scrub: 0.21 },
     })
     initFamily(signal)
     for (const label of ['.lead em', '#pista h2 em', '#contacto h2 em', '#faq-title']) {
@@ -163,6 +178,11 @@ export function initMotion(reduce, signal) {
       scrollTrigger: { trigger: '.ranch-directory', start: 'top 96%' },
     })
     const pie = document.getElementById('pie')
+    gsap.from('.sunset .final-mark', {
+      '--mark-scale': 0.75,
+      ease: 'power2.out',
+      scrollTrigger: { trigger: pie, start: 'top bottom', end: 'top 18%', scrub: 0.28 },
+    })
     const form = document.querySelector('.form-wrap')
     const sizeForm = new ResizeObserver(([entry]) =>
       form.style.setProperty('--form-h', entry.contentRect.height + 'px'),

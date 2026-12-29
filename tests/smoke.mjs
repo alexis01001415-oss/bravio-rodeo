@@ -191,6 +191,16 @@ try {
     )
     await state(() => document.querySelectorAll('.event-art svg').length >= 2)
     await capture('galeria')
+    await jump('#eventos', 0.6)
+    await page.waitForFunction(() => {
+      const rect = document.querySelectorAll('.track .scene .photo')[2].getBoundingClientRect()
+      return (
+        rect.top > document.querySelector('#cabecera').getBoundingClientRect().bottom &&
+        rect.bottom < innerHeight &&
+        (innerWidth > 900 || Math.abs(rect.left + rect.width / 2 - innerWidth / 2) < 5)
+      )
+    })
+    await capture('cartel-evento')
     for (const position of [0.17, 0.37, 0.58, 0.8, 0.98]) {
       await jump('#eventos', position)
       await wait(410)

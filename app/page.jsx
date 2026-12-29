@@ -15,10 +15,11 @@ const chapters = [
     'Un motor da la vuelta. El otro inclina la montura sobre su eje. Cuando crees que le agarraste el ritmo, cambia de rumbo.',
   ],
   [
-    2.47,
+    2.577,
     'Caer es',
     'parte del plan',
     'Los canales de aire y el borde elevado de la lona de PVC ayudan a amortiguar la caída. Tu orgullo va por su cuenta.',
+    'spread',
   ],
   [
     3.55,
@@ -33,25 +34,27 @@ const chapters = [
     'Montura baja de cuero, costuras reforzadas y agarre de cuerda. El operador te enseña dónde sujetarte antes de arrancar.',
   ],
   [
-    4.97,
+    5.124,
     'Tú marcas',
     'el ritmo',
     'Con la palanca y los mandos de giro y balanceo, el operador ajusta la intensidad. El paro queda al alcance de su mano.',
+    'right',
   ],
   [
     5.8,
     'Porras a',
     'todo volumen',
     'Dos bocinas sobre tripié para la música y el llamado a pista. Tus cuates se encargan de los gritos.',
+    'right',
   ],
   [
-    6.47,
+    6.572,
     'Se busca',
     'valiente',
     'Una mano en la cuerda, la otra arriba. A ver si te dura esa sonrisita cuando el toro cambie de rumbo.',
   ],
   [
-    7.82,
+    7.995,
     'Que empiece',
     'el relajo',
     'Tú pones la banda. Nosotros llevamos el ruedo, el operador y todo el equipo para armar la fiesta.',
@@ -118,6 +121,7 @@ function Ruedo() {
             <div className="grid"></div>
             <div className="blue-glow"></div>
             <div className="arena-paper"></div>
+            <div className="album-mount" aria-hidden="true" />
             <div
               className="model"
               tabIndex="0"
@@ -133,9 +137,9 @@ function Ruedo() {
                 alt="Toro con cama de aire, consola y bocinas"
               />
             </div>
-            {chapters.map(([at, first, last, copy]) => {
+            {chapters.map(([at, first, last, copy, layout = 'left']) => {
               return (
-                <div className="annotation" key={at} data-at={at}>
+                <div className="annotation" key={at} data-at={at} data-layout={layout}>
                   <h2>
                     {first} <br />
                     <span>{last}</span>.
