@@ -20,7 +20,7 @@ const sizes = [
 ]
 
 // Las dos fuentes tienen márgenes transparentes distintos. Medimos el alfa en
-// píxeles CSS de la fuente completa para detectar también cortes fuera de pantalla.
+// píxeles CSS visibles. El primer plano deja el patín bajo el borde inferior.
 function measure(source, poster) {
   const errors = []
   const rect = source.getBoundingClientRect()
@@ -84,9 +84,10 @@ function measure(source, poster) {
     for (let x = 0; x < probe.width; x++) {
       // La sombra y las motas tienen transparencia. Se conserva sólo el producto.
       if (data[(y * probe.width + x) * 4 + 3] < 248) continue
-      count++
       const px = rect.left + x + 0.5
       const py = rect.top + y + 0.5
+      if (px < 0 || px >= innerWidth || py < 0 || py >= innerHeight) continue
+      count++
       left = Math.min(left, px)
       right = Math.max(right, px)
       top = Math.min(top, py)
@@ -110,17 +111,16 @@ function measure(source, poster) {
   const h = bottom - top + 1
   const x = (left + right) / 2
   const y = (top + bottom) / 2
-  if (left < 2 || top < 2 || right > innerWidth - 2 || bottom > innerHeight - 2)
-    errors.push('silueta recortada')
+  if (left < 2 || top < 2 || right > innerWidth - 2) errors.push('silueta recortada')
   // El límite vertical manda en tableta y en monitores panorámicos.
   const minWidth = portrait
     ? Math.min(innerWidth * 0.6, innerHeight * 0.34)
     : Math.min(innerWidth * 0.32, innerHeight * 0.54)
-  if (w < minWidth || h < w * 0.95 || h > w * 1.15 || count < w * h * 0.22)
+  if (w < minWidth || h < w * 0.63 || h > w * 1.6 || count < w * h * 0.22)
     errors.push('silueta pequeña o incompleta')
   if (
     Math.abs(x / innerWidth - (portrait ? 0.5 : 0.72)) > 0.05 ||
-    Math.abs(y / innerHeight - (portrait ? 0.71 : 0.56)) > 0.055
+    Math.abs(y / innerHeight - (portrait ? 0.745 : 0.6)) > 0.087
   )
     errors.push('silueta fuera de encuadre')
   // Intersección sobre unión. Permite el balanceo del ralentí, pero detecta
@@ -138,12 +138,13 @@ try {
   for (const [width, height] of sizes) {
     const size = width + '×' + height
     const page = await browser.newPage({ viewport: { width, height } })
-    // Simula una descarga lenta. El arranque autónomo del 3D debe reemplazar el
-    // póster sin que la prueba pulse teclas, mueva el puntero o desplace la página.
+    // El cartel permanece en pantalla hasta que la interacción solicita el GLB.
+    let started = false
     const prev = failures.length
     const gate = Promise.withResolvers()
     try {
       await page.route('**/3d/bravio.glb*', async (route) => {
+        started = true
         await gate.promise
         await route.continue()
       })
@@ -165,6 +166,8 @@ try {
       await poster.evaluate((img) => img.decode())
       const reference = await poster.evaluateHandle(measure)
       const print = await reference.evaluate(({ mask, ...summary }) => summary)
+      assert.equal(started, false, 'Descarga 3D sin interacción')
+      await page.mouse.move(width * 0.55, height * 0.61)
       gate.resolve()
       const canvas = page.locator('.is-live .model canvas')
       await canvas.waitFor({ timeout: 15000 })

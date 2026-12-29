@@ -7,6 +7,8 @@ import '../src/iphone.css'
 import '../src/verbena.css'
 import '../src/camara.css'
 import '../src/ocaso.css'
+import '../src/estreno.css'
+import '../src/nav.css'
 
 const url = 'https://alexis01001415-oss.github.io/bravio-rodeo/'
 const title = 'Bravío — Renta de toro mecánico en CDMX'

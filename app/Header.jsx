@@ -1,56 +1,12 @@
 'use client'
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { animate, stagger } from 'animejs'
-import { gsap } from 'gsap'
-import { ArrowUpRight } from 'lucide-react'
-
-function reducedMotion() {
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches
-}
+import { ArrowUpRight, CircleHelp, Copy, Mail, X } from 'lucide-react'
+import { useQuote, money } from '../src/cotizador'
 
 function Emblem({ onNavigate }) {
-  const fire = useRef(null)
-  useEffect(() => () => fire.current?.revert(), [])
-
-  function flare(e) {
-    if (reducedMotion() || document.documentElement.classList.contains('loading')) return
-    const badge = e.currentTarget
-    const bull = badge.querySelector('.skull-mark')
-    const flares = bull.querySelector('.flares')
-    const sparks = bull.querySelector('.sparks')
-    fire.current?.revert()
-    fire.current = gsap
-      .timeline()
-      .fromTo(
-        bull,
-        { rotate: -6, scale: 0.94 },
-        { rotate: 0, scale: 1.12, duration: 0.34, ease: 'back.out(2)' },
-      )
-      .fromTo(
-        flares,
-        { opacity: 0, svgOrigin: '58 59', scaleY: 0.01 },
-        { opacity: 1, scaleY: 1, duration: 0.27, ease: 'power2.out' },
-        0.08,
-      )
-      .to(flares, { scaleY: 0.73, scaleX: 1.12, repeat: 5, yoyo: true, duration: 0.095 }, 0.32)
-      .fromTo(sparks, { opacity: 1, y: 0 }, { opacity: 0, y: 10, repeat: 2, duration: 0.31 }, 0.2)
-      .to(flares, { scaleY: 0.1, opacity: 0, duration: 0.21 }, 0.95)
-      .to(bull, { scale: 1, duration: 0.33 }, 0.88)
-  }
-
   return (
-    <a
-      className="emblem"
-      href="#inicio"
-      aria-label="Bravío, volver al inicio"
-      onClick={onNavigate}
-      onPointerEnter={flare}
-      onPointerDown={flare}
-      onFocus={(e) => {
-        if (e.currentTarget.matches(':focus-visible')) flare(e)
-      }}
-    >
+    <a className="emblem" href="#inicio" aria-label="Bravío, volver al inicio" onClick={onNavigate}>
       <svg
         className="skull-mark"
         aria-hidden="true"
@@ -104,11 +60,20 @@ function Emblem({ onNavigate }) {
   )
 }
 
-function MenuLink({ href, className, children }) {
+function MenuLink({ href, className, title, copy, children }) {
+  function origin({ currentTarget, clientX, clientY, pointerType }) {
+    if (pointerType === 'touch') return
+    const rect = currentTarget.getBoundingClientRect()
+    currentTarget.style.setProperty('--entry-x', clientX - rect.left + 'px')
+    currentTarget.style.setProperty('--entry-y', clientY - rect.top + 'px')
+  }
   return (
-    <a href={href} className={className}>
+    <a href={href} className={className} onPointerEnter={origin}>
       {children}
-      <ArrowUpRight aria-hidden="true" />
+      <div className="menu-copy">
+        <strong>{title}</strong>
+        <small>{copy}</small>
+      </div>
     </a>
   )
 }
@@ -118,32 +83,18 @@ function Navigation({ open, onClose }) {
 
   useLayoutEffect(() => {
     if (!open) return
-    const nav = menu.current
-    nav.scrollTop = 0
+    menu.current.scrollTop = 0
     document.body.classList.add('menu-open')
-    const background = document.querySelectorAll('main:not([inert]), footer:not([inert])')
+    const background = document.querySelectorAll('main:not([inert]), #cierre:not([inert])')
     background.forEach((node) => {
       node.inert = true
     })
-
-    function onKeyDown(e) {
+    const escape = (e) => {
       if (e.key === 'Escape') onClose()
     }
-    document.addEventListener('keydown', onKeyDown)
-    const opening =
-      !reducedMotion() &&
-      animate(nav.querySelectorAll('.bento > *'), {
-        opacity: [0, 1],
-        translateY: [30, 0],
-        scale: [0.94, 1],
-        duration: 480,
-        ease: 'outQuart',
-        delay: stagger(43),
-      })
-
+    document.addEventListener('keydown', escape)
     return () => {
-      if (opening) opening.revert()
-      document.removeEventListener('keydown', onKeyDown)
+      document.removeEventListener('keydown', escape)
       document.body.classList.remove('menu-open')
       background.forEach((node) => {
         node.inert = false
@@ -162,40 +113,205 @@ function Navigation({ open, onClose }) {
       }}
     >
       <div className="bento">
-        <MenuLink href="#toro" className="nav-bull">
-          <img src="./3d/bravio.webp?v=6" loading="lazy" width="1600" height="1152" alt="" />
-          <span>El toro 3D</span>
+        <MenuLink
+          href="#toro"
+          className="nav-bull"
+          title="El toro 3D"
+          copy="Gíralo y descubre cómo se arma."
+        >
+          {open && <img src="./3d/bravio.webp?v=11" width="1600" height="1152" alt="" />}
         </MenuLink>
-        <MenuLink href="#eventos" className="nav-events">
-          <span>Eventos</span>
-        </MenuLink>
-        <MenuLink href="#accion" className="nav-film">
-          <span>En acción</span>
-        </MenuLink>
-        <MenuLink href="#pista" className="nav-how">
+        <MenuLink
+          href="#eventos"
+          className="nav-events"
+          title="Eventos"
+          copy="Cinco pretextos para montar."
+        />
+        <MenuLink
+          href="#accion"
+          className="nav-film"
+          title="En acción"
+          copy="Mira al toro en el patio."
+        />
+        <MenuLink
+          href="#pista"
+          className="nav-how"
+          title="Cómo funciona"
+          copy="Del montaje al último giro."
+        >
           <span className="lottie" aria-hidden="true" data-name="sombrero" />
-          <span>Cómo funciona</span>
         </MenuLink>
-        <MenuLink href="#cotizar" className="nav-price">
-          <span>Cotizar</span>
-        </MenuLink>
-        <MenuLink href="#preguntas" className="nav-faq">
-          <span>Preguntas</span>
-        </MenuLink>
-        <MenuLink className="nav-kids" href="#peques">
+        <MenuLink
+          href="#cotizar"
+          className="nav-price"
+          title="Cotizar"
+          copy="Elige tus horas y baja el PDF."
+        />
+        <MenuLink
+          href="#preguntas"
+          className="nav-faq"
+          title="Preguntas"
+          copy="Precios, espacio y requisitos."
+        />
+        <MenuLink
+          className="nav-kids"
+          href="#peques"
+          title="Para peques"
+          copy="Cómo cuidamos cada turno."
+        >
           <span className="lottie" aria-hidden="true" data-name="herradura" />
-          <span>Para peques</span>
         </MenuLink>
-        <MenuLink href="#contacto" className="nav-talk">
-          <span>Contacto</span>
-        </MenuLink>
+        <MenuLink
+          href="#contacto"
+          className="nav-talk"
+          title="Contacto"
+          copy="Cuéntanos tu plan de fiesta."
+        />
       </div>
     </nav>
   )
 }
 
+function WhatsAppIcon() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" width="24" height="24">
+      <path
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.85"
+        strokeLinejoin="round"
+        d="M3.52 16.94 2.15 22l5.16-1.34A9.67 9.67 0 1 0 3.52 16.94Z"
+      />
+      <path d="M8.8 6.59c.36 0 .48.08.64.47l1.04 2.44c.14.33.08.6-.14.86l-.7.8c-.16.17-.18.32-.04.54a8.61 8.61 0 0 0 3.96 3.39c.28.11.4.04.55-.15l1.02-1.25c.21-.25.47-.3.8-.16l2.08 1.01c.37.18.49.32.4.81-.28 1.67-1.5 2.41-2.88 2.34-1.67-.09-3.95-1.11-5.95-3.01-1.88-1.79-3.04-3.58-3.05-5.27a3.22 3.22 0 0 1 1.28-2.6c.24-.19.57-.22.99-.22Z" />
+    </svg>
+  )
+}
+
+function Message({ modal }) {
+  const { quote } = useQuote()
+  const input = useRef(null)
+  const [status, setStatus] = useState('')
+  const extra = quote.items
+    .filter((item) => item.id && item.count)
+    .map((item) => item.title.toLowerCase())
+  const suggestion =
+    '¡Hola, Bravío! Me interesa el toro para un evento ' +
+    quote.event.toLowerCase() +
+    ' de ' +
+    quote.hours +
+    ' horas' +
+    (extra.length ? ' con ' + extra.join(' y ') : '') +
+    '. Mi cotización es de ' +
+    money(quote.total) +
+    ' MXN. ¿Qué fechas tienen libres?'
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(input.current.value)
+      setStatus('¡Listo! Ya puedes pegarlo en tu chat.')
+    } catch {
+      if (!modal.current?.open) return
+      input.current.focus()
+      input.current.select()
+      setStatus('Seleccionamos el texto para que lo copies.')
+    }
+  }
+  return (
+    <dialog
+      ref={modal}
+      id="wa-message"
+      aria-labelledby="wa-heading"
+      aria-describedby="wa-intro"
+      onClose={() => setStatus('')}
+      onClick={(e) => {
+        if (e.target === e.currentTarget) e.currentTarget.close()
+      }}
+    >
+      <div>
+        <button
+          type="button"
+          className="dialog-close"
+          aria-label="Cerrar borrador"
+          onClick={() => modal.current.close()}
+        >
+          <X aria-hidden="true" />
+        </button>
+        <div className="kicker">
+          <WhatsAppIcon /> WhatsApp
+        </div>
+        <h2 id="wa-heading">Arma tu mensaje.</h2>
+        <p id="wa-intro">
+          Edita y copia tu cotización para compartirla. Esta demo no envía mensajes.
+        </p>
+        <textarea
+          key={quote.code}
+          ref={input}
+          aria-label="Borrador de WhatsApp"
+          rows={5}
+          defaultValue={suggestion}
+          onChange={() => setStatus('')}
+        />
+        <button type="button" className="ticket" onClick={copy}>
+          Copiar mensaje <Copy size={17} aria-hidden="true" />
+        </button>
+        <p role="status">{status}</p>
+      </div>
+    </dialog>
+  )
+}
+
+// Detecta únicamente controles que cruzan la esquina. No mide la página
+// en cada evento de desplazamiento.
+function FloatingChat({ onOpen }) {
+  const dock = useRef(null)
+  useEffect(() => {
+    if (!window.IntersectionObserver) return
+    const button = dock.current
+    let observer
+    function watch() {
+      observer?.disconnect()
+      button.classList.remove('at-edge')
+      if (innerWidth > 1200) return
+      const occupied = new Set()
+      observer = new IntersectionObserver(
+        (entries) => {
+          for (const entry of entries) {
+            if (entry.isIntersecting) occupied.add(entry.target)
+            else occupied.delete(entry.target)
+          }
+          button.classList.toggle('at-edge', occupied.size > 0)
+        },
+        { rootMargin: 74 - innerHeight + 'px 0px 0px ' + (68 - innerWidth) + 'px' },
+      )
+      document
+        .querySelectorAll(':is(main, #cierre) :is(a, button, label, input, textarea, summary)')
+        .forEach((el) => observer.observe(el))
+    }
+    watch()
+    window.addEventListener('resize', watch)
+    return () => {
+      window.removeEventListener('resize', watch)
+      observer?.disconnect()
+    }
+  }, [])
+  return (
+    <button
+      ref={dock}
+      className="wa-dock"
+      type="button"
+      aria-label="Preparar mensaje de WhatsApp"
+      title="WhatsApp"
+      aria-haspopup="dialog"
+      aria-controls="wa-message"
+      onClick={onOpen}
+    >
+      <WhatsAppIcon />
+    </button>
+  )
+}
+
 export default function Header() {
   const toggle = useRef(null)
+  const modal = useRef(null)
   const [scrolled, setScrolled] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
 
@@ -219,12 +335,46 @@ export default function Header() {
   function navigate() {
     setMenuOpen(false)
   }
-
+  function openChat() {
+    navigate()
+    modal.current.showModal()
+  }
   return (
     <>
       <header id="cabecera" className={scrolled ? 'scrolled' : undefined}>
         <Emblem onNavigate={navigate} />
         <div className="tools">
+          <a
+            className="quick-link"
+            href="#contacto"
+            aria-label="Contacto"
+            title="Contacto"
+            onClick={navigate}
+          >
+            <Mail aria-hidden="true" size={21} />
+            <span>Contacto</span>
+          </a>
+          <a
+            className="quick-link"
+            href="#preguntas"
+            aria-label="Preguntas frecuentes"
+            title="Preguntas frecuentes"
+            onClick={navigate}
+          >
+            <CircleHelp aria-hidden="true" size={22} />
+            <span>Preguntas frecuentes</span>
+          </a>
+          <button
+            type="button"
+            className="wa-header"
+            aria-label="WhatsApp"
+            title="WhatsApp"
+            aria-haspopup="dialog"
+            aria-controls="wa-message"
+            onClick={openChat}
+          >
+            <WhatsAppIcon />
+          </button>
           <a className="ticket compact" href="#cotizar" onClick={navigate}>
             <span>Cotizar</span>
             <ArrowUpRight size={19} aria-hidden="true" />
@@ -244,6 +394,8 @@ export default function Header() {
         </div>
         <Navigation open={menuOpen} onClose={closeMenu} />
       </header>
+      <FloatingChat onOpen={openChat} />
+      <Message modal={modal} />
     </>
   )
 }

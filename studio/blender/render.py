@@ -70,4 +70,5 @@ if '--solo' in sys.argv:
         bpy.data.objects[ob].hide_render=True
     rock(-5,-8,1)
     scene.render.resolution_y=1310
-    render((-4.38,-4.71,2.52),(-.11,0,.964),85,root/'tmp'/'modelo'/'solo.png')
+    # Deja margen para la esquina del patín más cercana a la cámara.
+    render((-4.38,-4.71,2.52),(-.11,0,.936),74,root/'tmp'/'modelo'/'solo.png')

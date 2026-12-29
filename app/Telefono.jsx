@@ -351,9 +351,6 @@ export default function Telefono() {
         <h2>
           <span>Que quede</span> <em>grabado.</em>
         </h2>
-        <div className="finger" aria-hidden="true" hidden>
-          <i />
-        </div>
         <div className="print-stage">
           <div className="print-paper" aria-hidden="true">
             <span>La prueba del delito</span>
@@ -375,7 +372,7 @@ export default function Telefono() {
                     muted
                     playsInline
                     preload="none"
-                    aria-label="El toro en acción y la cama inflable desde arriba"
+                    aria-label="El toro gira sobre el inflable en el patio de una unidad habitacional"
                   ></video>
                 </div>
                 <div className="finder" aria-hidden="true">

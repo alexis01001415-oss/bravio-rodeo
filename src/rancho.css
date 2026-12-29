@@ -189,7 +189,7 @@
   pointer-events: none;
   opacity: 0.14;
   mix-blend-mode: multiply;
-  background: url(../public/art/grano.svg) repeat;
+  background: url(../public/art/papel.webp) repeat;
 }
 .loading #cabecera {
   pointer-events: none;
@@ -208,9 +208,6 @@
 }
 .load-value {
   display: inline-block;
-}
-.loading:not(.drawing) :is(.model, .print-entry) {
-  visibility: hidden;
 }
 /* El papel y las letras quedan detrás del mismo lienzo WebGL durante todo el giro. */
 .experience {

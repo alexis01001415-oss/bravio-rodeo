@@ -4,37 +4,54 @@ import { useState, useRef } from 'react'
 import { useQuote } from '../src/cotizador'
 import { ArrowUpRight, X, Check, Share2 } from 'lucide-react'
 
-const chants = [
+const turns = [
   [
-    '¿Yo',
-    'también?',
-    'Primero revisamos con tu adulto si el equipo es apto para tu edad, estatura y peso. ¿Prefieres echar porras? Tú eliges.',
+    '¿Me puedo',
+    'subir?',
+    'Tu adulto se queda contigo. Antes del turno, el operador revisa si cumples los requisitos del equipo y te explica cómo bajar.',
   ],
   [
-    'A mi',
-    'ritmo.',
-    'Si cumples los requisitos y tu adulto lo autoriza, vas de uno en uno. El operador empieza suave y tu adulto se queda contigo.',
+    'Pista',
+    'libre.',
+    'La cama de aire ayuda a amortiguar las caídas. El operador revisa el inflado y despeja el ruedo. El riesgo de una caída sigue ahí.',
   ],
   [
-    'Tú das',
-    'la señal.',
-    'Si dices «alto», el operador para. Espera a que el toro se detenga para bajar con ayuda. La cama amortigua la caída, pero el riesgo existe.',
+    'Agarra',
+    'la cuerda.',
+    'Con el toro detenido, el operador te enseña a sujetarte y a sentarte en la montura. Practiquen juntos la señal para parar.',
+  ],
+  [
+    'Tú dices',
+    '«alto».',
+    'Un operador capacitado te vigila desde la consola. Empieza despacio, ajusta el movimiento y lo detiene cuando das la señal.',
+  ],
+  [
+    'Uno',
+    'por turno.',
+    'Espera a que el toro se detenga para bajar con ayuda. ¿Te toca después? Echa porras desde fuera hasta que el operador te llame.',
   ],
 ]
 export function Peques() {
   const { select } = useQuote()
   return (
-    <section id="peques" aria-label="Un turno infantil con Bravío">
+    <section id="peques" aria-label="El rodeo de los peques">
       <div className="family-stage">
+        <div className="safety-film" aria-hidden="true">
+          <img width="1080" height="810" src="./seguridad/00.webp?v=11" loading="lazy" alt="" />
+          <canvas width="1080" height="810" />
+        </div>
         <div className="family-book">
           <div className="kicker">El rodeo de los peques</div>
+          <div className="safety-track" aria-hidden="true">
+            <div className="safety-line" />
+          </div>
           <div className="turns">
-            {chants.map(([a, b, body]) => (
+            {turns.map(([a, b, text], i) => (
               <article key={b} className="moment">
                 <h2>
                   {a} <em>{b}</em>
                 </h2>
-                <p>{body}</p>
+                <p>{text}</p>
               </article>
             ))}
           </div>
@@ -42,56 +59,17 @@ export function Peques() {
             Cotizar fiesta infantil <ArrowUpRight />
           </a>
         </div>
-        <div className="medal" aria-hidden="true">
-          <div className="sun-print" />
-          <div className="sheriff">
-            <img loading="lazy" width="760" height="760" src="./art/estrella.svg" alt="" />
-          </div>
-          <svg className="praise" viewBox="0 0 500 500" aria-hidden="true">
-            <g fill="#ffedb6" stroke="#39150c" strokeWidth="3">
-              {[
-                [65, 151, 1.1],
-                [415, 315, 0.86],
-                [183, 57, 0.82],
-                [70, 325, 0.6],
-                [418, 135, 1.25],
-              ].map(([x, y, z]) => (
-                <path
-                  key={x}
-                  transform={`translate(${x} ${y}) scale(${z})`}
-                  d="M0 -29 Q3 -3 20 0 Q2 3 0 29 Q-3 3 -20 0 Q-3 -3 0 -29Z"
-                />
-              ))}
-            </g>
-          </svg>
-          <div className="hooray" aria-hidden="true">
-            <svg className="impact" viewBox="-60 -60 120 120">
-              <g fill="#fff3c7" stroke="#3a1d10" strokeWidth="1.4" strokeLinejoin="round">
-                {[-86, -57, -24, 17, 146, 192, 220].map((angle, i) => (
-                  <path
-                    key={angle}
-                    d="M20 0L48 -4 43 3Z"
-                    transform={`rotate(${angle}) scale(${i % 2 ? 0.82 : 1})`}
-                  />
-                ))}
-              </g>
-            </svg>
-            {Array.from({ length: 25 }, (_, i) => (
-              <i key={i} />
-            ))}
-          </div>
-        </div>
       </div>
     </section>
   )
 }
 const feeds = [
-  ['Instagram', 'El primer turno es de quien dijo «yo ni loco».', './media/rodeo.jpg?v=10'],
-  ['TikTok', 'Subirse es fácil. Lo difícil es que no te graben.', './media/rodeo.jpg?v=10'],
+  ['Instagram', 'El primer turno es de quien dijo «yo ni loco».', './media/rodeo.jpg?v=11'],
+  ['TikTok', 'Subirse es fácil. Lo difícil es que no te graben.', './media/rodeo.jpg?v=11'],
   [
     'Facebook',
     '¿Quién organiza la próxima posada? Nosotros ponemos los cuernos.',
-    './3d/bravio.webp?v=6',
+    './3d/bravio.webp?v=11',
   ],
 ]
 export function Redes() {
@@ -158,7 +136,7 @@ export function Redes() {
             ref={(node) => {
               if (node && pop.current?.open) node.play().catch(() => {})
             }}
-            src="./media/rodeo.mp4?v=10"
+            src="./media/rodeo.mp4?v=11"
           />
         ) : (
           <img alt="Bravío en el ruedo" loading="lazy" src={src} />

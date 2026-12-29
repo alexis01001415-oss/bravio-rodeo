@@ -7,11 +7,6 @@ export function initMotion(reduce, signal) {
   const gallery = document.querySelector('.events')
   const track = gallery.querySelector('.track')
   const loaders = new Map()
-  const art = [...gallery.querySelectorAll('.event-art')]
-  const seekPoster = (el) => {
-    const player = loaders.get(el)
-    if (player?.goToAndStop) player.goToAndStop(+el.dataset.frame || 42, true)
-  }
   if (!reduce) {
     const cards = [...gallery.querySelectorAll('.scene')]
     const photos = cards.map((card) => card.querySelector('.photo'))
@@ -36,23 +31,16 @@ export function initMotion(reduce, signal) {
       gallery.style.setProperty('--arc', turn * 125 + 'deg')
       gallery.style.setProperty('--cross', -turn * 46 + 'vw')
       gallery.style.setProperty('--warm', Math.sin(turn * Math.PI) ** 2)
-      art.forEach((poster, i) => {
+      cards.forEach((card, i) => {
         const u = (centers[i] - amount) / span
         const lateral = Math.sin((unit(u) - 0.5) * Math.PI)
         const depth = lateral * lateral
         const angle = (i % 2 ? 1 : -1) * (1.6 + depth * 5.5)
-        cards[i].style.setProperty('--float', depth * 4 - 1 + 'svh')
-        cards[i].style.setProperty('--ink-light', (0.62 + 0.38 * (1 - depth)).toFixed(3))
+        card.style.setProperty('--float', depth * 4 - 1 + 'svh')
+        card.style.setProperty('--ink-light', (0.62 + 0.38 * (1 - depth)).toFixed(3))
         const frame = photos[i]
         frame.style.transform = `rotateY(${-lateral * 32}deg) rotateZ(${angle}deg) scale(${1.034 - 0.19 * depth})`
         frame.firstElementChild.style.transform = `translateX(${-lateral * 4.7}%) scale(${1 + 0.085 * depth})`
-        const from = Math.max(0, centers[i] - 1.14 * span)
-        const to = Math.min(distance, centers[i] + 0.14 * span)
-        const n = Math.round(unit((amount - from) / Math.max(1, to - from)) * 89) + 1
-        if (+poster.dataset.frame !== n) {
-          poster.dataset.frame = n
-          seekPoster(poster)
-        }
       })
     }
     function layout() {
@@ -257,55 +245,57 @@ export function initMotion(reduce, signal) {
       },
     })
   }
-  const watch = new IntersectionObserver(
-    (entries) =>
-      entries.forEach(async (e) => {
-        const container = e.target
-        const seen = loaders.get(container)
-        if (!e.isIntersecting) {
-          seen?.pause?.()
-          return
-        }
-        if (seen) {
-          if (!reduce && !container.classList.contains('event-art')) seen.play?.()
-          return
-        }
-        loaders.set(container, true)
-        try {
-          const [{ default: lottie }, data] = await Promise.all([
-            import('lottie-web/build/player/lottie_light.min.js'),
-            fetch('./lottie/' + container.dataset.name + '.json?v=6').then((r) => r.json()),
-          ])
+  // La cámara desplaza las láminas. Sus ilustraciones tienen reloj propio.
+  const visible = new Set()
+  const update = (el) => {
+    const player = loaders.get(el)
+    if (!player?.isLoaded || reduce) return
+    if (!document.hidden && visible.has(el)) player.play()
+    else player.pause()
+  }
+  document.addEventListener('visibilitychange', () => loaders.forEach((_, el) => update(el)), {
+    signal,
+  })
+  const watch = new IntersectionObserver((entries) =>
+    entries.forEach(async ({ target: el, isIntersecting }) => {
+      if (isIntersecting) visible.add(el)
+      else visible.delete(el)
+      if (!isIntersecting || loaders.has(el)) return update(el)
+      loaders.set(el, null)
+      try {
+        const [{ default: lottie }, data] = await Promise.all([
+          import('lottie-web/build/player/lottie_light.min.js'),
+          fetch('./lottie/' + el.dataset.name + '.json?v=11', { signal }).then((r) => r.json()),
+        ])
+        if (signal.aborted) return
+        const art = el.classList.contains('event-art')
+        const player = lottie.loadAnimation({
+          container: el,
+          renderer: 'svg',
+          rendererSettings: { preserveAspectRatio: 'xMidYMid slice' },
+          loop: true,
+          autoplay: false,
+          animationData: data,
+        })
+        loaders.set(el, player)
+        player.setSubframe(art)
+        player.addEventListener('DOMLoaded', () => {
           if (signal.aborted) return
-          const animation = lottie.loadAnimation({
-            container,
-            renderer: 'svg',
-            rendererSettings: { preserveAspectRatio: 'xMidYMid slice' },
-            loop: true,
-            autoplay: false,
-            animationData: data,
-          })
-          animation.setSubframe(false)
-          loaders.set(container, animation)
-          animation.addEventListener('DOMLoaded', () => {
-            if (container.classList.contains('event-art')) {
-              seekPoster(container)
-              container.parentElement.classList.add('inked')
-            } else if (reduce) animation.goToAndStop(12, true)
-            else animation.play()
-          })
-        } catch {
-          container.hidden = true
-        }
-      }),
-    { rootMargin: '140px' },
+          if (art) el.parentElement.classList.add('inked')
+          if (reduce) player.goToAndStop(art ? 42 : 12, true)
+          else update(el)
+        })
+      } catch {
+        if (!signal.aborted) el.hidden = true
+      }
+    }),
   )
   document.querySelectorAll('.lottie').forEach((el) => watch.observe(el))
   signal.addEventListener(
     'abort',
     () => {
       watch.disconnect()
-      loaders.forEach((a) => a.destroy?.())
+      loaders.forEach((a) => a?.destroy?.())
     },
     { once: true },
   )

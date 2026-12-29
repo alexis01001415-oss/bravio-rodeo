@@ -69,7 +69,7 @@
   content: '';
   position: absolute;
   inset: 0;
-  background: url(../public/art/grano.svg);
+  background: url(../public/art/papel.webp);
   opacity: 0.18;
   mix-blend-mode: soft-light;
 }
@@ -229,13 +229,17 @@
   width: 1.1em;
   height: 1.1em;
 }
-.hero-print {
-  pointer-events: none;
+.hero-art {
   position: absolute;
-  top: 49.4%;
-  left: 71.9%;
-  width: min(98.1vw, 147.2svh);
-  translate: -50% -51%;
+  top: 52.5%;
+  left: 70.1%;
+  width: min(129.114vw, 240.945svh);
+  translate: -50% -50%;
+}
+.hero-print {
+  display: block;
+  width: 100%;
+  height: auto;
 }
 .hero-print,
 .model canvas {
@@ -267,9 +271,9 @@
     background: linear-gradient(#1a0d15bc 0%, #340b1861 34%, transparent 62%, #1b070ec4 100%);
   }
   .playbill {
-    width: min(82vw, 40svh);
+    width: min(82vw, 37.8svh);
     left: 50%;
-    top: 29%;
+    top: 27.5%;
     translate: -50% -50%;
   }
   .playbill h1 {
@@ -281,17 +285,22 @@
   }
   .location {
     position: absolute;
-    top: calc(50% + 64.6svh);
+    top: calc(100% + 3svh);
     margin: 0;
     width: 100vw;
     left: 50%;
     translate: -50% -50%;
     font-size: clamp(0.825rem, 4cqw, 1.15rem);
+    text-shadow:
+      0 1px 2px #40100c,
+      0 2px 7px #361006;
+    background: radial-gradient(ellipse at center, #3811066b, transparent 69%);
+    padding-block: 0.9em;
   }
-  .hero-print {
-    left: 50%;
-    top: 66.6%;
-    width: min(166.7vw, 85.5svh);
+  .hero-art {
+    left: 45.3%;
+    top: 69.7%;
+    width: min(208.34vw, 107.42svh);
   }
 }
 @media (max-width: 680px) {

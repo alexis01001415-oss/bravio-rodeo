@@ -16,6 +16,10 @@ def animate(values,vector):
         if index<len(values)-1:
             k.update({'i':{'x':[.37],'y':[1]},'o':{'x':[.36],'y':[0]},'e':vector(values[index+1])})
         keys.append(k)
+    if keys[-1]['s'] != keys[0]['s']:
+        # Cerrar el arco sin un salto en la posición ni en la velocidad.
+        keys[-1].update(e=keys[0]['s'], o={'x':[.38],'y':[0]}, i={'x':[.62],'y':[1]})
+        keys.append({'t':118,'s':keys[0]['s']})
     return {'a':1,'k':keys}
 
 # Ángulo, tamaño y trayectoria vertical de cada ilustración.
@@ -39,7 +43,7 @@ for name,poses in moves.items():
         ks=dict(o=fixed(100),a=fixed([240,240,0]),
            p=animate(heights,lambda h:[240,240+h,0]),
            s=animate(sizes,lambda s:[s,s,100]),r=animate(angles,lambda a:[a]))
-        layers.append(dict(ty=2,ddd=0,ind=i+1,nm=label,refId=label,ks=ks,ip=0,op=91,st=0,sr=1,ao=0,bm=0))
+        layers.append(dict(ty=2,ddd=0,ind=i+1,nm=label,refId=label,ks=ks,ip=0,op=118,st=0,sr=1,ao=0,bm=0))
     star=next(i for i,c in enumerate(children) if c.tag.endswith('}use'))
     main=16 if name=='familia' else len(children)-2
     rays=2 if name=='boda' else 4
@@ -53,5 +57,5 @@ for name,poses in moves.items():
     layer('lucerosB',children[star+1:main:2],[10,-3,3,9],[80,88,102,94,100,92])
     layer('rayos',children[rays:star],[-38,48],[148,148])
     layer('papel',children[1:rays])
-    data=dict(v='5.12.2',fr=30,ip=0,op=91,w=480,h=480,nm=file,ddd=0,assets=assets,layers=layers)
+    data=dict(v='5.12.2',fr=30,ip=0,op=118,w=480,h=480,nm=file,ddd=0,assets=assets,layers=layers)
     (public/'lottie'/(file+'.json')).write_text(dumps(data,separators=(',',':')),encoding='utf8')

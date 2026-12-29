@@ -6,7 +6,10 @@ import sharp from 'sharp'
 
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 try {
-  const page = await browser.newPage({ viewport: { width: 1700, height: 1530 } })
+  const page = await browser.newPage({ viewport: { width: 1800, height: 2000 } })
+  page.on('console', (msg) => {
+    if (msg.type() === 'log') console.log(msg.text())
+  })
   page.on('pageerror', (err) => console.error(err))
   const imports = {
     three: '/node_modules/three/build/three.module.js',
@@ -28,6 +31,8 @@ try {
     if (!name) return route.fulfill({ body: html, contentType: 'text/html' })
     if (name === '3d/bravio.glb') return route.fulfill({ path: 'public/3d/bravio.glb' })
     if (!name.startsWith('node_modules/three/') && !name.startsWith('src/')) return route.abort()
+    if (name === 'src/pupilas.json')
+      return route.fulfill({ path: name, contentType: 'application/json' })
     if (!name.endsWith('.js') && !name.endsWith('.mjs')) name += '.js'
     let body = await readFile(name, 'utf8')
     if (name === 'src/model.js')
@@ -35,10 +40,14 @@ try {
         .replace('drive(action, clock, angles)', 'drive(0, 0, angles)')
         .replace('scene.add(dust.points)', '')
         .replace(
+          'renderer.render(scene, cam)',
+          "renderer.render(scene, cam); parts[2].part.traverse(node=>{if(node.isSprite){const v=node.getWorldPosition(new THREE.Vector3()).project(cam);console.log('pupila', (1+v.x)*50,(1-v.y)*50)}})",
+        )
+        .replace(
           'cam.setViewOffset(w, h, -w * centerX, -h * centerY, w, h)',
           `
-        cam.position.sub(focus).setLength(1.995 / Math.tan(degrees*13)).add(focus)
-        cam.setViewOffset(w,h,0,-h*.01,w,h)`,
+        cam.zoom = .5
+        cam.setViewOffset(w,h,0,0,w,h)`,
         )
     return route.fulfill({ body, contentType: 'text/javascript' })
   })
@@ -46,12 +55,12 @@ try {
   await page.waitForFunction(() => window.proof)
   const bytes = Buffer.from((await page.evaluate(() => window.proof)).split(',')[1], 'base64')
   for (const [name, w] of [
-    ['portada', 1700],
-    ['portada-m', 960],
+    ['portada', 1800],
+    ['portada-m', 900],
   ]) {
     await sharp(bytes)
       .resize(w)
-      .webp({ quality: w > 1000 ? 89 : 83, alphaQuality: 89, effort: 6 })
+      .webp({ quality: w > 1000 ? 84 : 78, alphaQuality: 89, effort: 6 })
       .toFile('public/3d/' + name + '.webp')
   }
 } finally {

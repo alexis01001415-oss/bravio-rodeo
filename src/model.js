@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 import { dustCloud } from './air.js'
+import { gaze } from './gaze.js'
 import { pose } from './camera-rail.mjs'
 import { blue, draftingFloor } from './drawing.js'
 
@@ -20,7 +21,7 @@ export function drive(p, seconds, angles) {
   const buck = 0.254 * Math.sin(5.15 * t) + 0.072 * Math.sin(10.3 * t + 0.5)
   return angles.set(
     idle * (0.038 + 0.036 * Math.sin(seconds * 1.93)) + lean * load,
-    idle * 0.102 * Math.sin(seconds * 0.85) + rotation * load,
+    idle * 0.067 * Math.sin(seconds * 0.85) + rotation * load,
     idle * (-0.085 + 0.04 * Math.sin(seconds * 1.71)) - buck * load,
     'YZX',
   )
@@ -36,7 +37,7 @@ export async function createModel(holder, signal, firstFrame, onLoss) {
   if (!context) throw new Error('WebGL 2 no disponible')
   const { scene: kit } = await new GLTFLoader()
     .setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync('./3d/bravio.glb?v=6')
+    .loadAsync('./3d/bravio.glb?v=11')
   if (signal.aborted) return
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -45,7 +46,11 @@ export async function createModel(holder, signal, firstFrame, onLoss) {
     antialias: true,
     powerPreference: 'high-performance',
   })
-  renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < 800 ? 1.6 : 1.35))
+  const small = matchMedia('(max-width: 820px)').matches || (navigator.deviceMemory || 8) <= 4
+  let dpr = Math.min(devicePixelRatio, small ? 1.4 : 1.3)
+  let cost = 16,
+    samples = 0
+  renderer.setPixelRatio(dpr)
   renderer.toneMapping = THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = 0.98
   renderer.shadowMap.enabled = true
@@ -72,7 +77,7 @@ export async function createModel(holder, signal, firstFrame, onLoss) {
     far: 22,
   })
   key.shadow.camera.updateProjectionMatrix()
-  const resolution = innerWidth < 800 ? 1024 : 1536
+  const resolution = small ? 768 : 1280
   key.shadow.mapSize.set(resolution, resolution)
   key.shadow.bias = -0.00025
   key.shadow.normalBias = 0.008
@@ -109,6 +114,7 @@ export async function createModel(holder, signal, firstFrame, onLoss) {
       return { part, level, radius, start: part.position.clone() }
     },
   )
+  const flares = gaze(parts[2].part)
   const cushions = []
   parts[1].part.traverse((node) => {
     if (node.isMesh) cushions.push(node)
@@ -139,11 +145,11 @@ export async function createModel(holder, signal, firstFrame, onLoss) {
   for (const radius of [22, 7, 2]) {
     ctx.filter = 'blur(' + radius + 'px)'
     ctx.fillStyle = '#0d0405c9'
-    for (const x of [-0.414, 0.414])
-      for (const z of [-0.414, 0.414]) {
-        ctx.fillRect(x - 0.093, z - 0.093, 0.186, 0.186)
-      }
-    if (radius >= 7) ctx.fillRect(-0.36, -0.36, 0.72, 0.72)
+    for (const side of [-1, 1]) {
+      ctx.fillRect(-0.54, side * 0.48 - 0.025, 1.08, 0.05)
+      ctx.fillRect(side * 0.52 - 0.025, -0.5, 0.05, 1)
+    }
+    ctx.fillRect(-0.35, -0.238, 0.7, 0.476)
   }
   const contactMap = new THREE.CanvasTexture(ink)
   contactMap.colorSpace = THREE.SRGBColorSpace
@@ -215,7 +221,16 @@ export async function createModel(holder, signal, firstFrame, onLoss) {
       return
     }
     const k = 1 - Math.exp(-Math.min(150, now - lastTime) * 0.023)
-    if (desired < 0.19) clock += Math.min(64, now - lastTime) / 1000
+    const elapsed = now - lastTime
+    if (started && p !== desired && elapsed < 115) {
+      cost += (elapsed - cost) * 0.16
+      if (++samples > 18 && cost > 34 && dpr > 0.84) {
+        dpr = Math.max(0.84, dpr * 0.81)
+        renderer.setPixelRatio(dpr)
+        samples = 0
+      }
+    }
+    if (started && desired < 0.19) clock += Math.min(64, elapsed) / 1000
     lastTime = now
     p = desired
     turn =
@@ -224,6 +239,7 @@ export async function createModel(holder, signal, firstFrame, onLoss) {
     const aspect = w / h,
       wide = innerWidth > 900 || innerWidth > innerHeight
     const show = 1 - ease(p, 0, 0.38)
+    const close = 1 - ease(p, 0.058, 0.27)
     const all = ease(p, 0.56, 1)
     const overhead = ease(p, 2.31, 2.88) - ease(p, 3.16, 3.72)
     const details = ease(p, 4.81, 5.37) - ease(p, 6.35, 6.815)
@@ -232,10 +248,11 @@ export async function createModel(holder, signal, firstFrame, onLoss) {
     // deja paso al siguiente plano para no perder la consola fuera de campo.
     drift += (aim - drift) * k * 0.46
     nod += (pitch - nod) * k * 0.46
-    const yaw = a + turn + show * drift * 0.125
+    const yaw = a + turn + show * drift * 0.053
     const angle = b + show * nod * 0.043
     const action = Math.min(p, 8.45)
     drive(action, clock, angles)
+    flares.update(p, clock, Boolean(previous !== null))
     joint.setFromEuler(angles)
     focus.set(x, y, z)
     // El macro acompaña el punto superior de la cuerda en el primer giro.
@@ -253,12 +270,13 @@ export async function createModel(holder, signal, firstFrame, onLoss) {
         overhead * (0.07 + 0.18 * ease(aspect, 1.46, 1.91))
       : 1.015
     cam.fov = fov
-    const viewWidth = wide ? sx + 1.48 * show : sx - 0.42 * show - 0.245 * follow
-    const distance =
-      (Math.max(viewWidth / aspect, sy * (wide ? 1 - 0.245 * show : 1 + 0.28 * show)) *
-        0.5 *
-        margin) /
+    const viewWidth = wide ? sx : sx - 0.923 * close - 0.245 * follow
+    const framing =
+      (Math.max(viewWidth / aspect, sy * (wide ? 1 : 1 + 1.21 * close)) * 0.5 * margin) /
       Math.tan(degrees * fov * 0.5)
+    // La óptica inicial coincide con la impresión, también en vertical.
+    const distance = THREE.MathUtils.lerp(framing, 0.85 / Math.tan(17 * degrees), close)
+    cam.zoom = distance / framing
     // En vertical el encuadre del equipo completo puede alejarse más de 60 m.
     cam.far = Math.max(60, distance + 18)
     cam.aspect = aspect
@@ -272,8 +290,12 @@ export async function createModel(holder, signal, firstFrame, onLoss) {
     cam.lookAt(focus)
     cam.rotateZ(roll * degrees * (wide ? 1 : 0.55))
     const spread = innerWidth > 900 && aspect >= 1.54 ? 1 : 0
-    const centerX = wide ? 0.219 * show + 0.155 * (all - spread * overhead) - 0.305 * details : 0
-    const centerY = wide ? 0.035 * all - 0.006 * show : 0.166 * show - 0.086 * all
+    const centerX = wide
+      ? 0.201 * (1 - ease(p, 0.012, 0.286)) + 0.155 * (all - spread * overhead) - 0.305 * details
+      : -0.047 * close
+    const centerY = wide
+      ? 0.035 * all + 0.025 * close
+      : 0.197 * (1 - ease(p, 0.015, 0.284)) - 0.086 * all
     cam.setViewOffset(w, h, -w * centerX, -h * centerY, w, h)
 
     // La ventana de luz recorre el lomo antes del despiece, y sigue el
@@ -284,9 +306,9 @@ export async function createModel(holder, signal, firstFrame, onLoss) {
     intensity.value = 0.9 * drawing + 0.17 * (ease(p, 1.69, 2.25) - ease(p, 3.02, 3.48))
     ground.visible = intensity.value > 0.001
     key.position.set(-4 + 4.65 * sweep + details * 3.3, 7 - 3.45 * sweep, 3 - 6 * sweep)
-    key.intensity = 2.42 + 0.68 * studio - 0.2 * show
+    key.intensity = 2.42 + 0.68 * studio - 0.12 * show
     key.color.setHex(0xffebcd).lerp(sunLight, show * 0.61)
-    if (show > 0) {
+    if (show > 0 && (Math.abs(drift - aim) + Math.abs(pitch - nod) > 0.001 || !started)) {
       valley.style.setProperty('--pan', (drift * 1.35).toFixed(3))
       valley.style.setProperty('--tilt', nod.toFixed(3))
     }
@@ -299,9 +321,9 @@ export async function createModel(holder, signal, firstFrame, onLoss) {
     )
     rim.position.set(2 + 3.5 * sweep, 3 + 0.9 * studio, -6 + 2 * sweep)
     rim.intensity =
-      4.7 + 2.5 * sweep + studio * 0.48 + show * 4.8 + stageLight * (2 + 2 * Math.sin(14 * p))
+      4.7 + 2.5 * sweep + studio * 0.48 + show * 7.8 + stageLight * (2 + 2 * Math.sin(14 * p))
     cool.intensity = 1.35 + drawing * 1.3
-    scene.environmentIntensity = 0.55 - 0.1 * show - studio * 0.075 - sweep * 0.11
+    scene.environmentIntensity = 0.55 - 0.24 * show - studio * 0.075 - sweep * 0.11
     const strip = ease(p, 1.27, 1.76)
     const bed = ease(p, 2.26, 2.85),
       body = ease(p, 3.18, 3.89),
@@ -415,6 +437,7 @@ export async function createModel(holder, signal, firstFrame, onLoss) {
       cancelAnimationFrame(raf)
       sizing.disconnect()
       watching.disconnect()
+      flares.dispose()
       scene.traverse((node) => {
         if (!node.isMesh && !node.isPoints) return
         node.geometry.dispose()

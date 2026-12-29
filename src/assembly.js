@@ -49,6 +49,7 @@ export function initAssembly(reduce, controller) {
   async function boot() {
     if (loading || signal.aborted || !inView) return
     loading = true
+    if (navigator.connection?.saveData) return fallback()
     try {
       if (!window.WebGL2RenderingContext) return fallback()
       const { createModel } = await import('./model')
@@ -85,15 +86,48 @@ export function initAssembly(reduce, controller) {
     .to(playhead, { position: filmSpan, duration: filmSpan, ease: 'none', onUpdate: sync }, 0)
     .to('#cabecera', { '--veil': 1, duration: 0.22 }, 0)
     .to('#cabecera', { '--veil': 0, duration: 0.32 }, 8.7)
-    .to('.opening', { xPercent: -25, autoAlpha: 0, duration: 0.34 }, 0.026)
-    .to('.horn-type', { scale: 1.1, xPercent: -19, autoAlpha: 0, duration: 0.49 }, 0.026)
-    .to('.punchline', { xPercent: -23, autoAlpha: 0, duration: 0.29 }, 0.014)
-    .to('.playbill p', { yPercent: 26, autoAlpha: 0, duration: 0.26 }, 0)
+    .to(
+      '.opening',
+      {
+        transformPerspective: 900,
+        rotationY: -21,
+        rotationZ: -7,
+        xPercent: -9,
+        yPercent: -62,
+        autoAlpha: 0,
+        duration: 0.36,
+      },
+      0.026,
+    )
+    .to(
+      '.horn-type',
+      {
+        transformPerspective: 960,
+        z: 132,
+        rotationY: -24,
+        xPercent: -24,
+        clipPath: 'inset(0% 0% 0% 100%)',
+        autoAlpha: 0,
+        duration: 0.44,
+      },
+      0.026,
+    )
+    .to(
+      '.punchline',
+      { rotationZ: 6, xPercent: -9, yPercent: 68, autoAlpha: 0, duration: 0.31 },
+      0.014,
+    )
+    .to('.playbill p', { yPercent: gsap.utils.wrap([-92, 115]), autoAlpha: 0, duration: 0.22 }, 0)
+    .to(
+      '.hero-art',
+      { xPercent: () => (innerWidth > 900 ? -12 : 0), yPercent: -5, scale: 0.87, duration: 0.68 },
+      0,
+    )
     .to('.cover', { autoAlpha: 0, duration: 0.11 }, 0.68)
     .to('.valley', { opacity: 0, duration: 0.59 }, 0.19)
-    .to('.weather', { scale: 1.16, yPercent: -6, duration: 0.8 }, 0)
-    .to('.daystar', { scale: 1.6, yPercent: -28, duration: 0.8 }, 0)
-    .to('.mesas', { scale: 1.38, xPercent: 9, duration: 0.8 }, 0)
+    .to('.weather', { scale: 1.1, xPercent: -2, yPercent: -3, duration: 0.8 }, 0)
+    .to('.daystar', { scale: 1.85, xPercent: -16, yPercent: -28, duration: 0.8 }, 0)
+    .to('.mesas', { scale: 1.36, xPercent: 11, yPercent: 5, duration: 0.8 }, 0)
     .to('.land', { scale: 1.58, yPercent: 23, duration: 0.8 }, 0)
     .fromTo(assembly, { '--blue': 0 }, { '--blue': 1, duration: 0.82 }, 0.644)
     .to('.blue-glow', { opacity: 0.91, duration: 0.48 }, 0.54)
@@ -165,12 +199,15 @@ export function initAssembly(reduce, controller) {
     )
     .fromTo('.events .track', { '--lift': 1 }, { '--lift': 0, duration: 1, ease: 'power1.in' }, 0)
     .fromTo(hint, { opacity: 1 }, { opacity: 0, duration: 0.18, immediateRender: false }, 0)
-  // Inicia el primer encuadre durante el dibujo del logotipo.
-  if (inView) boot()
+  // El cartel ofrece la misma cámara sin descargar el motor hasta que hay interacción.
+  for (const type of ['pointerdown', 'pointermove', 'wheel', 'focusin']) {
+    stage.addEventListener(type, boot, { signal, passive: true, once: true })
+  }
+  if (inView && (scrollY > 1 || location.hash === '#toro')) boot()
   const proximity = new IntersectionObserver(
     ([entry]) => {
       inView = entry.isIntersecting
-      if (inView) boot()
+      if (inView && p > 0.001) boot()
     },
     { rootMargin: '240px 0px' },
   )

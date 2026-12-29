@@ -39,7 +39,7 @@
   position: absolute;
   content: '';
   inset: 0;
-  background: url(../public/art/grano.svg);
+  background: url(../public/art/papel.webp);
   opacity: 0.22;
 }
 @media (min-width: 901px), (orientation: landscape) {

@@ -29,7 +29,7 @@
       color-mix(in srgb, var(--papel), #f9dd99e3 calc(var(--arrival, 0) * 100%)),
       var(--papel) 44%
     ),
-    url(../public/art/grano.svg), var(--papel);
+    url(../public/art/papel.webp), var(--papel);
   clip-path: circle(var(--curtain, 84vmax) at 50% 52%);
   opacity: var(--dawn, 1);
 }
@@ -72,7 +72,7 @@
   align-items: flex-end;
   justify-content: space-between;
   padding-inline: calc(var(--rim) * 1.22);
-  background: linear-gradient(#fff5dfd9 0 0), url(../public/art/grano.svg), #fff5df;
+  background: linear-gradient(#fff5dfd9 0 0), url(../public/art/papel.webp), #fff5df;
   border-radius: 2px;
   box-shadow:
     0 1px 1px #4f150995,
@@ -541,31 +541,8 @@
   z-index: 2;
   inset: 18% 11%;
 }
-#accion .finger {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 6;
-}
-.finger canvas {
-  width: 100%;
-  height: 100%;
-}
-.finger i {
-  position: absolute;
-  aspect-ratio: 1;
-  transform: translate(-50%, -50%);
-  background: radial-gradient(ellipse, #19100c7a, transparent 72%);
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 1px #fff9,
-    0 0 10px #fff4;
-}
-.finger[data-ready='3d'] i {
-  box-shadow: none;
-}
 @media (prefers-reduced-motion: reduce) {
-  #accion :is(.finger, .mobile-ui, .status-line, .home-bar, .scanner, .camera-ui) {
+  #accion :is(.mobile-ui, .status-line, .home-bar, .scanner, .camera-ui) {
     display: none;
   }
 }

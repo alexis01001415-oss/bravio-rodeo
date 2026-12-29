@@ -10,7 +10,7 @@ import {
   scrollSpan,
 } from '../src/camera-rail.mjs'
 
-const initial = [-0.73, 0.174, 3.04, 3.99, 1.11, -0.17, 0, 26, 0]
+const initial = [-1.223, 0.065, 2.37, 1.27, 1.379, -0.76, 0, 34, 0]
 assert.equal(initial.length, pose(0).length)
 initial.forEach((v, k) => assert(Math.abs(v - pose(0)[k]) < 1e-9))
 const delta = 1e-6

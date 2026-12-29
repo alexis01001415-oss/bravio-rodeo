@@ -26,7 +26,7 @@ Los intervalos siguientes son una lectura propia de las capturas. El orden de la
 | 123–140 | La geometría circular guía el cambio de forma. | La cama aparece desde el centro hacia el perímetro en una vista alta. |
 | 141–150 | La cámara vuelve a la altura del objeto. | Bajamos para ver el cuerpo del toro llegar al soporte. |
 | 151–164 | Un detalle ocupa el encuadre. | La montura, la cuerda, la palanca y la bocina tienen planos propios. |
-| 165–180 | Una abertura descubre el siguiente titular. | El último cartel abre un círculo que revela el escenario infantil. |
+| 165–180 | Una abertura descubre el siguiente titular. | La última ilustración del álbum da paso a una serie de 50 fotografías renderizadas del patio. |
 | 181–193 | La luz deja sitio para leer. | El fondo amarillo queda quieto mientras cambian la perspectiva y las frases para las familias. |
 | 194–203 | El texto rodea al producto. | El movimiento del toro ocupa el lado opuesto al texto. |
 | 204–233 | Se alternan vistas completas y recortes. | Del detalle de la grabación pasamos a la foto impresa y las tres ilustraciones. |
@@ -43,6 +43,6 @@ Los intervalos siguientes son una lectura propia de las capturas. El orden de la
 
 ## Verificación
 
-`npm run test:camara` comprueba la trayectoria en ambos sentidos, la continuidad de los 36 puntos y la salida al álbum con tres grados de avance. Esta prueba calcula los encuadres sin iniciar WebGL. Para verificar lo que se ve en pantalla, genera la exportación con `npm run build`, sirve el resultado con `npm run preview` y ejecuta `npm run test:portada` y `npm test` en otra terminal.
+`npm run test:camara` comprueba la trayectoria en ambos sentidos, la continuidad de los 37 puntos y la salida al álbum con tres grados de avance. Esta prueba calcula los encuadres sin iniciar WebGL. Para verificar lo que se ve en pantalla, genera la exportación con `npm run build`, sirve el resultado con `npm run preview` y ejecuta `npm run test:portada` y `npm test` en otra terminal.
 
 La escena se ejecuta en Three.js con modelos, animación del motor y video propios del proyecto. Los carteles usan Lottie. El teléfono simula una grabación y la página permanece en silencio. Con movimiento reducido, el equipo está montado desde el inicio y la reproducción del video es voluntaria.

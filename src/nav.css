@@ -1,0 +1,545 @@
+/* Accesos directos y firma. El SVG sigue siendo el de la entrada. */
+#cabecera .tools {
+  --unit: 47px;
+  gap: clamp(16px, 2vw, 40px);
+}
+#cabecera .quick-link {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--unit);
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  transition: color 0.24s;
+}
+.quick-link svg {
+  display: none;
+}
+.quick-link:after {
+  position: absolute;
+  bottom: 0.36rem;
+  content: '';
+  width: 100%;
+  height: 2px;
+  background: currentColor;
+  scale: 0 1;
+  transform-origin: 0 50%;
+  transition: scale 0.26s;
+}
+.quick-link:is(:hover, :focus-visible) {
+  color: var(--maiz);
+}
+.quick-link:is(:hover, :focus-visible):after {
+  scale: 1;
+}
+.wa-header,
+.wa-dock {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  color: #fff;
+  background: #107552;
+  transition:
+    transform 0.3s,
+    background 0.3s,
+    color 0.3s;
+}
+.wa-header {
+  width: var(--unit);
+  color: var(--hueso);
+  border: 1px solid #ffece2b0;
+  margin-right: clamp(-22px, -0.92vw, -6px);
+  background: transparent;
+}
+.wa-header:is(:hover, :focus-visible),
+.wa-dock:is(:hover, :focus-visible) {
+  background: #9ff4b8;
+  color: #133521;
+  transform: scale(1.07) rotate(-7deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.loading) .emblem:is(:hover, :focus-visible, :active) .skull-mark {
+    animation: bravio-nod 1.24s ease-out;
+  }
+  html:not(.loading) .emblem:is(:hover, :focus-visible, :active) .flares {
+    transform-origin: 58px 59px;
+    animation: bravio-blaze 1.06s 0.075s ease-out;
+  }
+  html:not(.loading) .emblem:is(:hover, :focus-visible, :active) .sparks {
+    animation: bravio-embers 0.31s 0.16s 3 ease-out;
+  }
+}
+@keyframes bravio-nod {
+  0% {
+    transform: rotate(-6deg) scale(0.94);
+  }
+  30%,
+  72% {
+    transform: scale(1.13);
+  }
+}
+@keyframes bravio-blaze {
+  0%,
+  100% {
+    transform: scaleY(0.06);
+    opacity: 0;
+  }
+  20%,
+  36%,
+  52%,
+  68%,
+  84% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  28%,
+  44%,
+  60%,
+  76% {
+    transform: scale(1.12, 0.71);
+    opacity: 1;
+  }
+}
+@keyframes bravio-embers {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+
+/* El flotante se recoge en el margen al pasar sobre un control. */
+.wa-dock {
+  width: clamp(44px, 4.25vw, 60px);
+  position: fixed;
+  z-index: 40;
+  right: max(1vw, 10px, env(safe-area-inset-right));
+  bottom: max(2.5svh, 12px, env(safe-area-inset-bottom));
+  border: 1px solid #fff4d78c;
+  box-shadow:
+    0 3px 0 #053729,
+    0 8px 24px #19030342;
+}
+.wa-dock svg {
+  width: 58%;
+  height: 58%;
+}
+.loading .wa-dock,
+.menu-open .wa-dock {
+  display: none;
+}
+.wa-dock.at-edge {
+  right: env(safe-area-inset-right);
+  width: clamp(18px, 5.25vw, 44px);
+  height: 44px;
+  border-radius: 14px 0 0 14px;
+  border-right: 0;
+}
+.wa-dock.at-edge svg {
+  width: min(82%, 25px);
+  height: auto;
+}
+.wa-dock.at-edge:is(:hover, :focus-visible) {
+  transform: none;
+}
+@media (max-width: 620px) and (orientation: portrait) {
+  #cabecera:not(.scrolled) ~ .wa-dock {
+    bottom: max(10.4svh, env(safe-area-inset-bottom));
+  }
+}
+
+/* El mensaje permanece en el dispositivo incluso si el navegador
+   no permite acceso al portapapeles. */
+#wa-message {
+  width: min(90vw, 490px);
+  margin: auto;
+  padding: 0;
+  color: var(--ink);
+  background: var(--hueso);
+  border: none;
+  border-radius: 18px;
+  box-shadow: 0 16px 120px #110605a1;
+}
+#wa-message > div {
+  padding: clamp(22px, 5.2vw, 38px);
+  text-align: center;
+}
+#wa-message .kicker {
+  color: #0e7047;
+  gap: 0.45em;
+  margin-top: 0.3rem;
+}
+#wa-message h2 {
+  font-size: clamp(2.05rem, 8vw, 3.5rem);
+  margin: 0.42em 0 0.25em;
+  color: var(--tierra);
+  letter-spacing: -0.015em;
+}
+#wa-message textarea {
+  display: block;
+  width: 100%;
+  margin: 1.15rem 0;
+  padding: 0.9rem;
+  border: 1px dashed #99471c;
+  border-radius: 10px;
+  background: #fffbf4;
+  resize: vertical;
+  min-height: 6rem;
+}
+#wa-message .ticket {
+  min-height: 49px;
+}
+#wa-message [role='status'] {
+  font-weight: 700;
+  color: #0e7047;
+}
+#wa-message [role='status']:not(:empty) {
+  margin-top: 0.85rem;
+}
+
+/* El fondo de cada estampa se entinta desde la entrada del puntero. */
+#menu {
+  padding: 1vw 4.5vw 3.25vw;
+  overscroll-behavior: contain;
+}
+#menu .bento {
+  gap: clamp(8px, 0.83vw, 15px);
+  min-height: 458px;
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+#menu .bento a {
+  --duration: 0.4s;
+  --color: var(--hueso);
+  --paper-hover: var(--maiz);
+  --type-hover: var(--tierra);
+  --delay: 0ms;
+  padding: clamp(14px, min(1.45vw, 2.4svh), 28px);
+  color: var(--color);
+  filter: none;
+}
+#menu .bento a:focus-visible {
+  outline: 3px solid var(--maiz);
+  outline-offset: 2px;
+}
+#menu .bento a:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--paper-hover);
+  clip-path: circle(0% at var(--entry-x, 48%) var(--entry-y, 93%));
+  transition: clip-path var(--duration) cubic-bezier(0.28, 0.69, 0.25, 0.99);
+}
+#menu .bento a:is(:hover, :focus-visible, :active):after {
+  clip-path: circle(147% at var(--entry-x, 48%) var(--entry-y, 93%));
+}
+#menu .bento a:is(:hover, :focus-visible, :active) .menu-copy {
+  color: var(--type-hover);
+  text-shadow: none;
+  translate: 0 -4px;
+}
+#menu .bento a:is(:hover, :focus-visible, :active) .menu-copy small {
+  translate: 5px 0;
+}
+#menu .bento a:is(:hover, :focus-visible, :active) :is(img, .lottie) {
+  transform: translateY(-2%) rotate(-8deg) scale(1.08);
+}
+#menu .bento .menu-copy {
+  position: relative;
+  transition:
+    translate 0.32s,
+    color 0.12s 0.075s;
+  pointer-events: none;
+}
+#menu .menu-copy strong {
+  display: block;
+  text-transform: uppercase;
+  font: 400 clamp(1.6rem, min(3.1vw, 5.5svh), 3.9rem)/1.06 var(--display);
+  letter-spacing: -0.01em;
+}
+#menu .menu-copy small {
+  display: block;
+  font-size: clamp(0.85rem, min(1.16vw, 1.9svh), 1.16rem);
+  font-weight: 700;
+  letter-spacing: -0.013em;
+  line-height: 1.24;
+  margin-top: 0.43em;
+  text-wrap: balance;
+  transition: translate 0.33s;
+}
+#menu .bento :is(.nav-bull, .nav-film, .nav-events) {
+  --paper-hover: linear-gradient(13deg, var(--maiz) 36%, #ffc157ce 54%, transparent 84%);
+}
+#menu .bento .nav-bull {
+  --paper-hover: linear-gradient(17deg, var(--maiz) 24%, #ffc15799 43%, transparent 72%);
+}
+#menu .bento .nav-events {
+  --delay: 34ms;
+}
+#menu .bento .nav-film {
+  --delay: 68ms;
+}
+#menu .bento .nav-how {
+  --delay: 102ms;
+  --paper-hover: var(--hueso);
+  background: #bc3114;
+}
+#menu .bento .nav-price {
+  --delay: 136ms;
+  --color: var(--ink);
+  --paper-hover: #ac2e14;
+  --type-hover: var(--hueso);
+}
+#menu .bento .nav-faq {
+  --delay: 170ms;
+  --paper-hover: #f6e6c5;
+}
+#menu .bento .nav-kids {
+  --delay: 204ms;
+  --color: var(--ink);
+  --paper-hover: #104c42;
+  --type-hover: var(--hueso);
+}
+#menu .bento .nav-talk {
+  --delay: 238ms;
+}
+#menu .bento :is(.nav-bull, .nav-events, .nav-film):before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, #100707eb, transparent 78%);
+  z-index: -2;
+}
+#menu .nav-bull:before {
+  mask-image: linear-gradient(0deg, black, transparent 74%);
+}
+@media (max-width: 800px), (max-height: 620px) {
+  #menu .bento :is(.nav-bull, .nav-events, .nav-film):before {
+    mask-image: none;
+    background: linear-gradient(0deg, #11090cf2, #11090c9c 40%, transparent 72%);
+  }
+  #menu .bento :is(.nav-bull, .nav-events, .nav-film) {
+    --paper-hover: linear-gradient(10deg, var(--maiz) 45%, #ffc157dd 60%, transparent 90%);
+  }
+}
+#menu .nav-bull img {
+  z-index: -3;
+  transition: transform 0.5s;
+  height: 93%;
+}
+#menu .bento .lottie,
+#menu .bento a:is(.nav-talk, .nav-faq, .nav-price):before {
+  z-index: 0;
+  pointer-events: none;
+  transition: transform 0.45s cubic-bezier(0.18, 0.75, 0.35, 1.35);
+}
+#menu .bento a:is(.nav-talk, .nav-faq, .nav-price):before,
+#menu .bento .nav-kids .lottie {
+  height: 48%;
+  top: 4%;
+  width: 52%;
+  right: 4%;
+  left: auto;
+  object-fit: contain;
+}
+#menu .bento .nav-how .lottie {
+  right: 4%;
+  top: 0;
+  height: 92%;
+}
+#menu .bento .nav-kids .lottie {
+  width: auto;
+  aspect-ratio: 1;
+}
+#menu .nav-how .lottie svg,
+#menu .nav-kids .lottie svg {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #menu:not([hidden]) .bento a {
+    animation: bravio-unfold 0.45s var(--delay) cubic-bezier(0.25, 0.82, 0.22, 1) backwards;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #menu .bento .menu-copy {
+    transition: none;
+  }
+}
+@keyframes bravio-unfold {
+  from {
+    transform: perspective(900px) rotateX(-9deg) translateY(24px) scale(0.98);
+    opacity: 0;
+  }
+}
+
+/* Las vistas angostas conservan los cinco accesos con etiquetas accesibles. */
+@media (max-width: 940px) {
+  #cabecera .tools {
+    --unit: 43px;
+    gap: 10px;
+  }
+  .quick-link svg {
+    display: block;
+  }
+  .quick-link span,
+  .quick-link:after {
+    display: none;
+  }
+  #cabecera .quick-link {
+    width: var(--unit);
+  }
+  #cabecera .wa-header {
+    margin: 0 2px;
+  }
+  #cabecera .burger {
+    width: var(--unit);
+  }
+}
+@media (max-width: 800px) {
+  #menu .bento {
+    grid-template-areas: 'bull events' 'film how' 'price faq' 'kids talk';
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(4, minmax(0, 1fr));
+    min-height: 475px;
+  }
+  #menu .bento .nav-price {
+    display: flex;
+  }
+  #menu .menu-copy strong {
+    font-size: clamp(1.25rem, min(5.7vw, 4.1svh), 2rem);
+  }
+  #menu .menu-copy small {
+    font-size: clamp(0.75rem, 2.95vw, 0.88rem);
+  }
+  #menu .bento .nav-bull img {
+    height: 76%;
+    margin-inline: auto;
+  }
+  #menu .bento .nav-how .lottie,
+  #menu .bento .nav-kids .lottie {
+    height: 47%;
+    width: auto;
+    aspect-ratio: 1;
+    right: 7%;
+    top: 4%;
+  }
+  #menu .bento a:is(.nav-talk, .nav-faq, .nav-price):before {
+    height: 43%;
+  }
+}
+@media (max-width: 680px) {
+  #cabecera.scrolled #menu {
+    height: calc(100dvh - var(--header));
+  }
+}
+@media (max-width: 590px) {
+  #cabecera,
+  #cabecera.scrolled {
+    padding-inline: 3.2vw;
+  }
+  #cabecera .tools {
+    --unit: clamp(34px, 10.05vw, 43px);
+    gap: clamp(2px, 1vw, 6px);
+  }
+  #cabecera .menu-toggle span:last-child,
+  #cabecera .compact svg {
+    display: none;
+  }
+  #cabecera .emblem,
+  #cabecera.scrolled .emblem {
+    width: clamp(72px, 25vw, 134px);
+  }
+  #cabecera .quick-link svg {
+    width: 54%;
+    height: auto;
+  }
+  #cabecera .wa-header svg {
+    width: 59%;
+    height: auto;
+  }
+  #cabecera .compact {
+    font-size: clamp(0.8rem, 3.64vw, 0.94rem);
+    padding: 0 1.1em;
+    min-height: var(--unit);
+  }
+  #menu {
+    padding: 1vw 3.2vw max(3.2vw, env(safe-area-inset-bottom));
+  }
+  #menu .bento a {
+    padding: clamp(10px, 3.2vw, 15px);
+  }
+}
+@media (max-width: 350px) {
+  #cabecera .compact {
+    padding-inline: 0.82em;
+  }
+  #cabecera .tools {
+    --unit: 32px;
+    gap: 2px;
+  }
+  #cabecera .emblem,
+  #cabecera.scrolled .emblem {
+    width: 23.5vw;
+  }
+}
+@media (max-height: 620px) {
+  #cabecera .tools {
+    --unit: 36px;
+  }
+  #cabecera .compact {
+    min-height: 36px;
+  }
+  #cabecera.scrolled #menu {
+    height: calc(100dvh - 56px);
+  }
+  #menu .bento a:is(.nav-talk, .nav-faq, .nav-price):before,
+  #menu .bento .nav-kids .lottie {
+    height: 36%;
+  }
+}
+@media (max-height: 620px) and (max-width: 350px) {
+  #cabecera .tools {
+    --unit: 32px;
+  }
+}
+@media (max-height: 620px) and (orientation: landscape) and (min-width: 560px) {
+  #menu .bento {
+    grid-template-areas: 'bull events film how' 'price faq kids talk';
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    min-height: 237px;
+  }
+  #menu .bento a {
+    padding: 10px;
+  }
+  #menu .bento .nav-bull img {
+    height: 76%;
+  }
+  #menu .bento .nav-how .lottie {
+    height: 43%;
+    right: 6%;
+  }
+  #menu .menu-copy strong {
+    font-size: 1.3rem;
+  }
+  #menu .menu-copy small {
+    font-size: 0.75rem;
+  }
+}
+@media (max-height: 380px) and (max-width: 710px) {
+  #menu .menu-copy strong {
+    font-size: 1.08rem;
+  }
+  #menu .bento a {
+    padding: 8px;
+  }
+}

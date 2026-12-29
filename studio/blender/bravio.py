@@ -116,7 +116,7 @@ mats=[material(*x) for x in [
     ('Piel · engrasada',0,.43,(leather,.63)),
     ('Acero pulido',.81,.23),
     ('Caucho',.015,.55,None,None,.35),
-    ('PVC · satinado',.015,.386,(vinyl,1.12),None,.42),
+    ('PVC · satinado',.009,.342,(vinyl,1.29),None,.44),
     ('Cristal',.15,.14),
     ('Asta · marfil',.03,.39,(leather,.34)),
     ('Acero · pavonado',.69,.37),
@@ -239,14 +239,6 @@ def box(pos,dim,c,m,bevel=.015,rot=0):
         dx,dy=[(1,1),(-1,1),(-1,-1),(1,-1)][i//4]
         return V(pos)+r@V(((a-bevel)*dx+(bevel-d)*cos(ang),(b-bevel)*dy+(bevel-d)*sin(ang),z))
     surface(fn,16,3,c,m)
-def volX(path,c,m,n=32,res=3,mod=None):
-    # (x, semiancho, cota inferior, cota superior)
-    def fn(u,v):
-        x,y,b,t=spline(path,v)
-        a=tau*u
-        if mod: return mod(a,v,x,y,b,t)
-        return x,y*sin(a),(b+t)/2+(t-b)*cos(a)/2
-    surface(fn,n,(len(path)-1)*res,c,m,scale=(6,6))
 def rod(p0,p1,r,c,m,n=16):
     a=V(p0);b=V(p1);shift=(b-a).normalized()*min(.003,(b-a).length*.2,r*.16)
     curve([(*a,.865*r),(*(a+shift),r),(*(b-shift),r),(*b,.865*r)],None,c,m,n,1)
@@ -270,160 +262,90 @@ def screw(point,axis,r=.012):
     plate(p,p+d*.24,r*1.29,steel,G,10)
     plate(p+d*.19,p+d*.82,r,'A8ADB0',G,6)
     plate(p+d*.81,p+d*.85,r*.47,'232730',B,6)
-def brace(a,b,width,depth,c,m):
-    diff=V(b)-V(a)
-    block((V(a)+V(b))/2,(width,depth,diff.length),c,m,diff.to_track_quat('Z','Y').to_euler())
 # Las superficies de la fundición tienen un grano distinto al de los vástagos cromados.
 u,v=np.mgrid[:160,:160].astype(np.float32)/160
 metalmap=normal('Fundición · grano',rng.standard_normal(u.shape).astype(np.float32)*.036+field(u,v,20)*.07)
 CAST=len(mats)
 mats.append(material('Fundición · esmalte horneado',.46,.42,(metalmap,.63)))
-graphite='31383F';gun='485058';oxide='912C1F';burnish='8B9499';petrol='315568'; machinery='274457'
-# Dos grupos motrices separados por un colector giratorio. Las proporciones son
-# ilustrativas. Véanse el manual y los límites de representación en README.md.
-# Todo lo que se define con coordenadas de escena se genera antes de establecer
-# el pivote local del cabezal.
-claret='962F22'; signal='E4A037'; slate='44555B'; darksteel='252B2F'
-motorcoat='305967'; flange='547787'
-def motorfan(x,front,back,z):
-    ax=lambda y:(x,y,z)
-    for a,b,r,c,m in [(front,front+.042,.093,motorcoat,CAST),
-                      (front+.04,front+.055,.095,flange,CAST),
-                      (front+.05,back-.035,.074,motorcoat,CAST),
-                      (back-.044,back-.024,.096,flange,CAST),
-                      (back-.025,back,.091,burnish,M)]:
-        rod(ax(a),ax(b),r,c,m,24)
-    for j in range(20):
-        a=tau*j/20
-        block((x+.082*sin(a),(front+back+.011)/2,z+.082*cos(a)),
-              (.006,back-front-.07,.024),flange,CAST,(0,a,0),.0015)
-    for s in (-1,1):
-        for d in (-1,1):
-            px=x+.061*s;pz=z+.061*d
-            plate((px,front+.043,pz),(px,back-.036,pz),.004,steel,G,7)
-            screw((px,front,pz),(0,-1,0),.006)
-    plate(ax(front),ax(front-.002),.082,black,B,32)
-    for j in range(4):
-        r=.018+j*.0178
-        ring(ax(front-.005),(r,0,0),(0,0,r),.0029,flange,CAST,28,4)
-    for j in range(10):
-        a=tau*j/10
-        plate(ax(front-.004),(x+.084*cos(a),front-.004,z+.084*sin(a)),.0028,motorcoat,CAST,5)
-    rod(ax(front-.002),ax(front-.009),.023,motorcoat,CAST)
-    # Caja de bornes y leyenda de tensión sobre la carcasa del motor.
-    y=front+.114
-    box((x-.083,y,z),(.052,.111,.089),motorcoat,CAST,.007)
-    box((x-.112,y,z),(.009,.126,.101),flange,CAST,.004)
-    for a in [-1,1]:
-        for b in [-1,1]:screw((x-.117,y+.052*a,z+.039*b),(-1,0,0),.005)
-    box((x-.117,y,z),(.004,.074,.054),'D1D0BB',G,.001)
-    for j in range(5):
-        box((x-.12,y-.012,z+.014-j*.008),(.002,.032,.0025),black,B,.0006)
-    box((x-.12,y+.019,z),(.002,.022,.042),signal,B,.0005)
-    curve([(x-.122,y+.015,z+.016),(x-.122,y+.023,z),(x-.122,y+.014,z+.001),(x-.122,y+.021,z-.016)],.0016,black,B,5,1)
-    for j in range(3):
-        rod((x-.089,y+.054+j*.01,z),(x-.089,y+.064+j*.01,z),.012,brass if j==1 else steel,G,8)
-
-def flange_ring(z,r,h,n,paint):
-    cyl(0,0,z,r,h,paint,CAST,48)
-    for j in range(n):
-        a=tau*j/n+pi/n
-        bolt((r-.022)*cos(a),(r-.022)*sin(a),z+h,.009)
-def facecap(x,y,z,r,sign):
-    for a,b,rr,c,m in [(0,.2,1,slate,CAST),(.18,.25,.85,burnish,G),(.24,.29,.67,gun,M),(.27,.36,.43,burnish,G),(.36,.41,.28,ink,B)]:
-        rod((x,y+a*r*sign,z),(x,y+b*r*sign,z),r*rr,c,m,24)
-    for j in range(6):
-        a=j*tau/6
-        screw((x+r*.78*cos(a),y+sign*.24*r,z+r*.78*sin(a)),(0,sign,0),r*.09)
-
-# Soporte de suelo. Cruz de cuatro patines abiertos, cuatro diagonales y
-# estabilizadores de sección menor que se alojan en el bastidor.
+graphite='31383F';gun='485058';oxide='912C1F';burnish='8B9499'
+# Patín bajo con dos traviesas para la caja, según la fotografía del usuario.
+# El interior no se representa. Dimensiones visuales, no de fabricación.
+slate='3A3E42';shell='202327';blackbox='191B1E'
 begin('Motor')
-box((0,0,.078),(.43,.408,.04),graphite,CAST,.009)
-for k in range(4):
-    t=pi/4+k*pi/2
-    start=len(verts)
-    box((.29,0,.067),(.386,.112,.092),graphite,CAST,.006)
-    box((.464,0,.067),(.044,.123,.105),slate,CAST,.005)
-    box((.557,0,.061),(.189,.083,.071),claret,CAST,.004)
-    box((.648,0,.061),(.012,.085,.073),ink,B,.0035)
-    box((.585,0,.024),(.172,.154,.019),gun,M,.003)
-    box((.585,0,.011),(.171,.153,.022),black,B,.006)
-    for side in [-1,1]:
-        bolt(.584,.056*side,.033,.009)
-        screw((.459,.062*side,.065),(0,side,0),.013)
-    bolt(.421,0,.113,.014)
-    for xr in [.53,.56,.59]:
-        cyl(xr,0,.096,.006,.0015,black,B,10)
-    # Cada travesaño nace en el patín y se une al soporte de la caja central.
-    brace((.371,0,.101),(.143,0,.321),.058,.073,slate,CAST)
-    block((.333,0,.137),(.145,.092,.016),graphite,CAST,(0,.81,0))
-    for side in [-1,1]:
-        curve([(.318,side*.039,.112),(.351,side*.039,.117),(.414,side*.039,.114)],.004,burnish,M,6,1)
-    orient(start,(0,0,0),(0,0,t))
-# Motor inferior transversal, conectado a la caja fija de giro.
-box((0,0,.199),(.249,.241,.212),machinery,CAST,.016)
-for side in [-1,1]:
-    rod((side*.118,0,.199),(side*.14,0,.199),.087,flange,CAST,24)
-    rod((side*.138,0,.199),(side*.149,0,.199),.061,gun,M,22)
-    for j in range(6):
-        a=j*tau/6
-        screw((side*.14,.076*cos(a),.199+.076*sin(a)),(side,0,0),.006)
-rod((0,-.104,.203),(0,-.139,.203),.093,gun,CAST,26)
-motorfan(0,-.368,-.133,.203)
-box((0,-.183,.096),(.17,.209,.039),slate,CAST,.004)
-box((0,-.156,.069),(.131,.187,.037),graphite,CAST,.005)
-curve([(-.089,-.17,.203),(-.104,-.141,.167),(-.142,-.107,.128),(-.192,-.025,.163),(-.168,.03,.235),(-.091,.121,.229)],.009,ink,B,8,4)
-# Receptáculo de conexión y placa de identificación.
-box((0,.167,.183),(.215,.112,.162),graphite,CAST,.01)
-box((0,.218,.183),(.223,.016,.166),slate,CAST,.004)
-for x in [-.05,.05]:
-    rod((x,.223,.18),(x,.241,.18),.036,gun,M)
-    rod((x,.237,.18),(x,.246,.18),.031,ink,B)
-    for y in [-1,1]: screw((x+.027*y,.226,.217),(0,1,0),.006)
-# Colector y unión entre el accionamiento fijo y el plato giratorio.
-flange_ring(.291,.201,.028,12,graphite)
-for z,r,h,c,m in [(.318,.159,.019,slate,CAST),(.336,.131,.018,steel,G),(.354,.119,.045,black,B),(.399,.138,.012,burnish,G)]:
-    cyl(0,0,z,r,h,c,m,48)
-for z in [.36,.38,.389]:ring((0,0,z),(.119,0,0),(0,.119,0),.004,brass,M,44,5)
-base=finish()
-
-# Rotor azimutal. La corona, el segundo motorreductor y la cuna giran
-# solidariamente. La horquilla se cierra en la articulación transversal.
-begin('Rotor')
-flange_ring(.411,.206,.022,12,graphite)
-cyl(0,0,.429,.18,.024,claret,CAST,40)
-box((0,0,.463),(.426,.35,.031),darksteel,CAST,.008)
-box((0,0,.482),(.368,.303,.014),gun,CAST,.005)
+for s in (-1,1):
+    box((0,s*.48,.021),(1.08,.04,.041),graphite,CAST,.0028)
+    box((s*.52,0,.021),(.04,.922,.041),graphite,CAST,.0028)
+    for d in (-1,1):
+        # Soldaduras, tapas del tubo y patines de caucho.
+        box((s*.52,d*.48,.003),(.045,.045,.006),black,B,.002)
+        box((s*.542,d*.48,.021),(.005,.036,.036),shell,M,.002)
+        plate((s*.5,d*.46,.04),(s*.54,d*.46,.04),.0024,gun,CAST,5)
+        box((s*.256,d*.265,.051),(.111,.084,.019),graphite,CAST,.003)
+        screw((s*.256,d*.281,.06),(0,0,1),.012)
+    box((s*.256,0,.022),(.051,.921,.04),slate,CAST,.003)
+# Carcasa de chapa plegada con junta continua, tapa ligeramente saliente.
+box((0,0,.265),(.673,.438,.442),blackbox,CAST,.013)
+box((0,0,.066),(.687,.45,.034),shell,M,.006)
+box((0,0,.481),(.682,.449,.019),ink,B,.003)
+box((0,0,.502),(.694,.46,.033),graphite,CAST,.007)
 for s in (-1,1):
     for d in (-1,1):
-        bolt(.19*s,.152*d,.478,.011)
-box((.056,.054,.581),(.227,.174,.192),machinery,CAST,.021)
-rod((.131,-.023,.578),(.131,-.065,.578),.085,burnish,G)
-motorfan(.131,-.287,-.061,.578)
-facecap(.062,.136,.581,.089,1)
-# Cárter con tapa lateral y pernos perimetrales sobre el conjunto reductor.
-box((-.117,-.026,.589),(.129,.253,.196),slate,CAST,.015)
-box((-.179,-.026,.59),(.028,.242,.193),graphite,CAST,.009)
-for d in (-1,1):
-    for s in (-1,1):screw((-.195,-.026+.098*d,.59+.084*s),(-1,0,0),.009)
-for j in range(6):
-    block((-.194,-.026,.546+.017*j),(.012,.151,.009),slate,CAST,(0,-.26,0),.003)
-curve([(.042,-.092,.578),(.019,-.067,.548),(.004,-.098,.511),(-.037,-.188,.538),(-.065,-.237,.555),(-.129,-.191,.542),(-.127,-.139,.551)],.009,ink,B,8,5)
-curve([(-.088,.128,.594),(-.133,.171,.56),(-.11,.212,.519),(-.026,.181,.495),(.073,.129,.487)],.011,black,B,8,4)
-# Carcasa del eje basculante. Rótula central y dos soportes de cojinete.
+        for z in (.104,.448):
+            screw((.298*s,.22*d,z),(0,d,0),.007)
+        screw((.315*s,.197*d,.519),(0,0,1),.008)
+        screw((.081*s,.197*d,.519),(0,0,1),.008)
+    # Respiraderos pequeños en las caras laterales de la carcasa.
+    for i in range(7):
+        y=-.078+i*.026
+        block((s*.338,y,.232),(.006,.013,.131),'08090B',B,b=.0015)
+        block((s*.341,y+.007,.232),(.005,.004,.129),gun,M,b=.001)
+    box((s*.338,0,.391),(.011,.224,.064),graphite,M,.004)
+    box((s*.344,0,.392),(.007,.184,.043),'101215',B,.002)
+    for d in (-1,1):
+        for z in (.079,.44): screw((.337*s,d*.176,z),(s,0,0),.007)
+# Tramos flexibles confinados en el interior del patín. La conexión con
+# el mando termina en el suelo, oculta por la cama al desplegarse.
+for i in range(2):
+    x=.165+i*.068
+    for j in range(3):
+        rod((x,-.218-.016*j,.166),(x,-.235-.016*j,.166),[.031,.023,.018][j],
+            [gun,burnish,ink][j],M,10)
+    if i==0:
+        cable=[(x,-.262,.166), (x-.012,-.306,.155), (x-.042,-.358,.086),
+               (.013,-.383,.023),(-.052,-.331,.013),(-.146,-.267,.042),
+               (-.113,-.262,.109),(-.039,-.284,.132),(.032,-.323,.064),
+               (.147,-.331,.027),(.237,-.309,.052),(.36,-.275,.034),
+               (.422,-.181,.013),(.428,-.106,.0095)]
+    else:
+        cable=[(x,-.262,.166),(.251,-.299,.16),(.205,-.391,.095),
+               (.171,-.427,.018),(.298,-.406,.016),(.439,-.303,.021),
+               (.463,-.186,.009),(.462,-.108,.009)]
+    curve(cable,.008,black,B,7,4)
+    xx=cable[-1][0]
+    rod((xx,-.109,.009),(xx,-.061,.009),.009,graphite,M,9)
+# Anillo de acero fijo superpuesto a la tapa de la transmisión.
+lathe(0,0,[(.517,.132),(.521,.135),(.533,.135),(.535,.112),(.542,.111),(.546,.097)],shell,M,28)
+for j in range(8):
+    a=tau*j/8
+    screw((.119*cos(a),.119*sin(a),.535),(0,0,1),.007)
+cyl(0,0,.546,.102,.014,'151416',B,32)
+base=finish()
+begin('Rotor')
+lathe(0,0,[(.555,.093),(.57,.096),(.577,.092),(.58,.071),(.596,.069),
+           (.599,.054),(.72,.054),(.722,.071),(.742,.072),(.75,.059)],gun,M,28)
+cyl(0,0,.603,.0545,.11,burnish,G,24)
+for z,r in [(.579,.083),(.706,.058),(.733,.073)]:
+    ring((0,0,z),(r,0,0),(0,r,0),.0035,black,B,24,5)
+box((0,0,.752),(.168,.221,.038),shell,CAST,.009)
 for s in [-1,1]:
-    sy=.134*s
-    block((-.026,sy,.688),(.154,.055,.235),motorcoat,CAST,(0,.19,0),.012)
-    rod((0,sy-.032,.82),(0,sy+.032,.82),.068,motorcoat,CAST,26)
-    facecap(0,.163*s,.82,.064,s)
-    rod((0,.071*s,.82),(0,.115*s,.82),.043,burnish,G,24)
-    brace((-.14,sy,.618),(-.041,sy,.79),.02,.062,flange,CAST)
-    for j in range(4):
-        block((-.027,sy+s*.029,.652+j*.019),(.138,.016,.009),flange,CAST,(0,-.08,0),.002)
-rod((0,-.119,.82),(0,.119,.82),.034,steel,G,28)
+    box((0,s*.095,.79),(.123,.028,.089),graphite,CAST,.007)
+    rod((0,s*.08,.82),(0,s*.11,.82),.061,graphite,CAST,24)
+    rod((0,s*.109,.82),(0,s*.117,.82),.043,burnish,M,18)
+    screw((0,s*.117,.82),(0,s,0),.023)
 rotor=finish()
 rotor.parent=base
+
+
 
 # Cabezal articulado. La placa de apoyo se desplaza con el toro, manteniendo
 # el centro del cardán en el mismo punto que el cojinete del rotor.
@@ -524,9 +446,16 @@ for d in [-1,1]:
     eye_normal=tangent.cross(across).normalized()
     if eye_normal.y*d<0:eye_normal=-eye_normal
     def eye(x,y,z):return tuple(p+tangent*x+eye_normal*y+across*z)
-    ball(eye(0,-.009,0),(.035,.026,.027),'140D08',E,18,9)
-    ball(eye(0,.005,0),(.02,.016,.019),'392311',E,15,8)
-    ball(eye(0,.012,0),(.017,.012,.014),'090606',E,14,7)
+    # La pupila y el iris siguen el mismo plano de la órbita.
+    def lens(rx,rz,y,depth,color):
+        def fn(u,v):
+            a=tau*u; t=pi*(v-.5)*.997
+            return eye(rx*cos(t)*cos(a),y+depth*sin(t),rz*cos(t)*sin(a))
+        surface(fn,20,8,color,E,scale=(1,1))
+    lens(.039,.025,-.006,.022,'130B08')
+    lens(.022,.018,.006,.014,lambda u,v:mix('4B2610','AC632A',.48+.23*sin(47*u)+.29*cos(118*u)))
+    lens(.018,.010,.012,.010,'0A0809')
+    ball(eye(-.004,.021,.007),(.0023,.0029,.0022),'F4DFC6',G,8,4)
     curve([(*eye(-.046,-.005,-.001),.004),(*eye(-.022,.013,.012),.007),(*eye(0,.016,.017),.009),(*eye(.027,.009,.013),.008),(*eye(.055,-.009,.002),.004)],None,'211919',L,7,3)
     curve([(*eye(-.04,-.005,-.002),.003),(*eye(-.02,.013,-.015),.004),(*eye(.006,.014,-.019),.006),(*eye(.043,-.004,0),.002)],None,'34241A',L,7,3)
     # Pabellón auricular cóncavo
@@ -614,18 +543,18 @@ for j in range(3):
     curve(path,.0104,lambda u,v:mix('9D6A33','DAC189',.53+.44*cos(tau*(u+v*19))),S,6,1)
 finish()
 
-# Piso de PVC termo-soldado, canales ondulados con ribetes de plata
+# Piso de PVC termosoldado, canales ondulados con ribetes de marfil
 begin('Inflable')
-# Base con un hueco real. El perfil interior rodea los cuatro pies y
+# Base con un hueco real. El perfil interior rodea el patín y
 # deja pasar el eje. El perfil exterior redondea las esquinas del tapiz.
 def speedway(u,v):
     i=round(u*80)%80;quad=i//20;theta=(quad+i%20/19)*pi*.5
     dx,dy=[(1,1),(-1,1),(-1,-1),(1,-1)][quad]
-    r=.249+.074*sin(v*pi)
+    r=.236+.086*sin(v*pi)
     return (2.281*dx+r*cos(theta),2.281*dy+r*sin(theta),.016+.266*v)
 def hollow(u,v):
     a=tau*u+pi*.25
-    ring=[(.71,.016),(.716,.034),(.704,.132),(.496,.221),(.471,.263),(.477,.282)]
+    ring=[(.746,.016),(.751,.043),(.611,.118),(.52,.221),(.506,.263),(.507,.282)]
     r,z=ring[round(v*5)]
     return (r*cos(a),r*sin(a),z)
 def slab(u,v):
@@ -641,7 +570,7 @@ def slab(u,v):
     face=round(v*3)
     z=[.016,.016,.282,.282][face]
     if face in (0,3):
-        radius=[.704,.716,.713,.474][face]/sqrt(x*x+y*y)
+        radius=[.746,.751,.714,.507][face]/sqrt(x*x+y*y)
         return radius*x,radius*y,z
     return x,y,z
 surface(slab,168,3,'A10716',P,True,False,(13,.55))
@@ -666,16 +595,18 @@ for i in range(12):
             if side:
                 y=side*2.465*v
                 a=v
-            xp=x+(.243+.002*sin(y*4))*sin(t)*(1-.113*a**28)
-            crown=.144+.004*cos(i)+.005*sin(4*y+i)
+            xp=x+(.248+.004*sin(y*4+x))*sin(t)*(1-.113*a**28)
+            crown=.158+.004*cos(i)+.006*sin(4*y+i)
             puck=.0034*sin((y*.5+x)*26+sin(19*y))+.003*sin(x*12+3*y+u*24)+.009*a**7*sin(x*71+u*49+6*y)
-            press=1-.556*a**27
+            press=1-.36*a**23
             if side:
                 press-=.33*(1-v)**11
-                clearance=.704-.215*soft(.5+.793*cos(t))
+                clearance=.748-.244*soft(.5+.793*cos(t))
                 y+=side*sqrt(max(.0004,clearance**2-xp**2))*(1-v)
-            return (xp,y,.204+(.033+crown*press)*cos(t)+puck)
-        surface(channel,24,18 if split else 32,lambda u,v:mix('8B0312','C8061A',soft(.37+.68*cos(tau*u))),P,True,True,(1.42,3.5 if split else 7))
+            # El fuelle de cada canal pierde volumen hacia el cierre.
+            fold=.009*sin(13*t+19*y+i)*a**8 + .004*sin(8*t-28*y)*a**15
+            return (xp,y,.219+(.038+crown*press)*ss(cos(t),.76)+puck+fold)
+        surface(channel,18,14 if split else 26,lambda u,v:mix('900C19','CD0F1F',soft(.25+.85*cos(tau*u)+.025*cos(91*u+i))),P,True,True,(1.42,3.5 if split else 7))
     if i:
         for side in [-1,1] if abs(x-.209)<.5 else [0]:
             def weld(u,v):
@@ -684,53 +615,52 @@ for i in range(12):
                 if side:
                     a=v
                     y=side*(2.44*v+sqrt(.524**2-(x-.209)**2)*(1-v))
-                return x-.209+.034*sin(tau*u),y,.303+(.032*cos(tau*u)-.044*(a**24))+.0024*sin(y*8+x)
-            surface(weld,7,10 if side else 16,lambda u,v:mix('626269','B7B9BB',soft(.7+.5*cos(tau*u))),P,True,True,(.31,3 if side else 5))
-# La chapa acolchada que rodea la máquina es anular. Una manga de PVC
-# plisada oculta los accionamientos al terminar la secuencia de armado.
+                return x-.209+.042*sin(tau*u),y,.337+(.035*cos(tau*u)-.045*(a**21))+.0024*sin(y*8+x)
+            surface(weld,7,8 if side else 13,lambda u,v:mix('85817D','DED6C6',soft(.7+.5*cos(tau*u))),P,True,True,(.31,3 if side else 5))
+# El tapete que rodea la máquina es anular. Una manga plisada
+# oculta el gabinete al terminar la secuencia de armado.
 def matZ(x,y):
-    return .398+.003*sin(42*x+2*y)+.012*cos(tau*x/.418+pi)*sqrt(x*x+y*y)
+    return .435+.005*sin(37*x+3*y)+.017*cos(tau*x/.418+pi)*sqrt(x*x+y*y)
 def mat(u,v):
     a=tau*u
-    r=.412*(1-v)+v/((cos(a)/.863)**14+(sin(a)/.739)**14)**(1/14)
+    r=.46*(1-v)+v/((cos(a)/.863)**14+(sin(a)/.739)**14)**(1/14)
     x=r*cos(a);y=r*sin(a)
     return x,y,matZ(x,y)
-surface(mat,112,10,lambda u,v:mix('550B11','B50E1C',soft(v*1.25)),P,True,False,(8,1))
-curve([mat(j/112,1) for j in range(113)],.0085,'790612',P,6,1)
+surface(mat,80,8,lambda u,v:mix('550B11','B50E1C',soft(v*1.25)),P,True,False,(8,1))
+curve([mat(j/80,1) for j in range(81)],.0085,'790612',P,6,1)
 def sleeve(u,v):
     a=tau*u
-    r,z=spline([(.412,.389),(.427,.418),(.42,.445),(.407,.453),(.412,.491),
-        (.402,.529),(.408,.542),(.398,.569),(.396,.617),(.395,.658),(.38,.683),
-        (.342,.695),(.276,.71),(.264,.695)],v)
-    r+=.003*sin(16*a+v*7)+.005*sin(9*a-2*v)+.001*sin(41*a-v)
+    r,z=spline([(.466,.418),(.47,.443),(.452,.461),(.452,.501),
+        (.441,.526),(.427,.543),(.402,.553),(.366,.571),(.267,.586),(.193,.608),
+        (.169,.644),(.16,.667),(.177,.68),(.158,.694),(.159,.716),(.134,.725),
+        (.101,.726),(.085,.706)],v)
+    # Pliegues que siguen las diagonales del gabinete hacia el eje móvil.
+    r+=.005*sin(16*a+v*7)+.0035*sin(9*a-2*v)+.001*sin(41*a-v)
     return r*cos(a),r*sin(a),z+.004*sin(6*a+v*4)+.002*cos(19*a+v)
-surface(sleeve,72,26,lambda u,v:mix('2E1D1C','532E25',.5+.38*cos(tau*3*v)+.14*sin(tau*u*9)),L,True,False,(4,.8))
-for v,r,c in [(.135,.009,'7B3120'),(.511,.004,'CB8953'),(.766,.006,'A34B28'),(.925,.006,'3A1B12')]:
-    curve([sleeve(j/72,v) for j in range(73)],r,c,L,7,1)
+surface(sleeve,52,23,lambda u,v:mix('261D1E','63372A',.52+.27*cos(tau*4*v)+.12*sin(tau*u*9)),L,True,False,(4,.8))
+for v,r,c in [(.16,.006,'753324'),(.42,.004,'BC8564'),(.885,.006,'392014')]:
+    curve([sleeve(j/48,v) for j in range(49)],r,c,L,5,1)
 for j in range(8):
-    curve([sleeve(j/8,k/26) for k in range(25)],.004,'3B201A',L,5,1)
+    curve([sleeve(j/8,k/15) for k in range(15)],.004,'3B201A',L,4,1)
 
 # Postes acolchados con soldaduras, juntas de unión y doble valla
-def post(x,y,h,r=.155):
+def post(x,y,h,r=.171):
     def wall(u,v):
         z,rad=spline([(.212,.64),(.275,.95),(.34,.999),(.389,.928),(.467,.958),(.535,1.),(.724,1.01),(h-.182,.995),(h-.094,.979),(h-.043,.866),(h-.017,.617),(h-.004,.337),(h,.044)],v)
         s=rad*r+.0029*sin(u*tau*9+z*3)+.002*sin(11*z)+.0048*exp(-55*(z-.46)**2)*sin(12*z+u*62)
         return x+cos(u*tau)*s,y+sin(u*tau)*s,z
-    surface(wall,20,20,lambda u,v:mix('545960','90939B',.83-.26*cos(v*pi*2)),P,True,True,(1.2,2.1))
-    for z,rad,c in [(.357,r*.973,'6A696B'),(h-.093,r*.979,'888C8D')]:
-        ring((x,y,z),(rad,0,0),(0,rad,0),.005,c,P,16,5)
-    for ang in [.72,3.86]:
-        curve([wall(ang/tau,i/12) for i in range(2,13)],.003,'717477',P,4,1)
-    # Faja de soldadura y doble vivo en cada columna.
-    for height,width,shade in [(.439,.059,'941528'),(.501,.016,'E0B397'),(h-.158,.025,'722433')]:
-        cyl(x,y,height,r*1.022,width,shade,P,20,.004)
-    for ang in (0,pi):
-        curve([wall(ang/tau,i/20) for i in range(5,19)],.004,'5A585C',P,4,1)
+    surface(wall,18,15,lambda u,v:mix('655D57','D7CFC4',.84-.21*cos(v*pi*2)),P,True,True,(1.2,2.1))
+    # Fajas de cierre de dos tonos integradas en un mismo manguito.
+    for z,fac,shade in [(.439,1.005,'8C0B1C'),(h-.18,1.009,'9B1224')]:
+        lathe(x,y,[(z,r*.956),(z+.005,r*fac),(z+.052,r*fac),(z+.056,r*.957)],shade,P,16)
+        ring((x,y,z+.047),(r*fac,0,0),(0,r*fac,0),.005,'E5B68F',P,16,4)
+    for a in (.125,.625):
+        curve([wall(a,i/15) for i in range(4,16)],.0038,'8C8072',P,4,1)
 spacing=1.212
 for i in range(-2,3):
     for j in range(-2,3):
         if (abs(i)==2 or abs(j)==2) and (j!=-2 or i!=0) and (j!=2 or abs(i)==2):
-            post(i*spacing,j*spacing,1.304)
+            post(i*spacing,j*spacing,1.348)
 def rail(x,y,dx,dy,z,r):
     length=sqrt(dx*dx+dy*dy)
     def tube(u,v):
@@ -738,17 +668,18 @@ def rail(x,y,dx,dy,z,r):
         a=abs((v-.5)*2)
         rad=r*(1-.18*a**13)+.0025*sin(t*9+v*21)+.004*a**5*sin(t*5-v*17)
         return x+dx*v+dy/length*sin(t)*rad,y+dy*v-dx/length*sin(t)*rad,z+cos(t)*rad-.021*sin(v*pi)
-    surface(tube,14,9,lambda u,v:mix('7C0312','BD0418',soft(.21+.96*sin(v*pi)**.59)),P,True,True,(1.3,2))
-    for t in (.127,.873):
-        # Manguitos de refuerzo en los empalmes de la valla.
-        a=V((x,y,z))+V((dx,dy,0))*t
-        b=a+V((dx,dy,0))*(.039 if t<.5 else -.039)
-        rod(a,b,r*1.04,'8E081A',P,15)
-    for u in (.17,.67):
-        curve([tube(u,i/10) for i in range(11)],.0035,'A70613',P,4,1)
-    for v in (.112,.888):
-        curve([tube(i/16,v) for i in range(17)],.004,'B0031F',P,5,1)
-for z,r in [(.675,.092),(1.106,.111)]:
+    # Manguitos cosidos con un color de soldadura más oscuro sobre la propia malla.
+    def shade(u,v):
+        a=abs(v-.5)
+        if a>.364:return '850B19'
+        return mix('A30413','CE1021',soft(.25+.96*sin(v*pi)**.59))
+    surface(tube,16,10,shade,P,True,True,(1.3,2))
+    for u in (.212,.712):
+        curve([tube(u,i/8) for i in range(1,8)],.004,'970A13',P,4,1)
+    for v in (.147,.853):
+        curve([tube(i/16,v) for i in range(17)],.0055,'790517',P,4,1)
+for z,r in [(.684,.132),(1.102,.143)]:
+    rail(-spacing,2*spacing,2*spacing,0,z,r)
     for i in range(-2,2):
         for d in [-2,2]:rail(d*spacing,i*spacing,0,spacing,z,r)
     for j in [-2,1]:
@@ -757,7 +688,7 @@ for z,r in [(.675,.092),(1.106,.111)]:
 # Manguitos de refuerzo alrededor de los pies y válvulas
 for d in [-1,1]:
     for y in (-2,-1,0,1,2):
-        ring((2*d*spacing,y*spacing,.327),(.165,0,0),(0,.165,0),.016,'7C1015',P,16,5)
+        ring((2*d*spacing,y*spacing,.327),(.175,0,0),(0,.175,0),.016,'7C1015',P,16,5)
     for j in (-1,1):
         x=d*1.869
         rod((x,j*2.585,.147),(x,j*2.618,.147),.057,'202020',B,16)
@@ -772,12 +703,12 @@ def overarch(u,v):
     a=tau*u
     r=1-.43*(2*v-1)**36
     return (v-.5)*3.09,2.423+.222*ss(sin(a),.58)*r,2.04+.235*ss(cos(a),.52)*r+.014*sin(v*pi)
-surface(overarch,22,32,lambda u,v:mix('626368','8D8D92',sin(v*pi)**.28),P,True,True,(2.65,4))
+surface(overarch,20,24,lambda u,v:mix('685D56','D8CEC0',sin(v*pi)**.28),P,True,True,(2.65,4))
 for u in (.393,.607,.114,.886):
-    curve([overarch(u,i/37) for i in range(38)],.006,'666669',P,6,1)
-curve([(-.631,2.425,2.307,.072),(-.551,2.425,2.311,.144),(-.291,2.425,2.322,.146),(.291,2.425,2.322,.146),(.551,2.425,2.311,.144),(.631,2.425,2.307,.072)],None,'626467',P,16,4)
+    curve([overarch(u,i/24) for i in range(25)],.006,'666669',P,6,1)
+curve([(-.631,2.425,2.307,.072),(-.551,2.425,2.311,.144),(-.291,2.425,2.322,.146),(.291,2.425,2.322,.146),(.551,2.425,2.311,.144),(.631,2.425,2.307,.072)],None,'822019',P,16,3)
 for d in [-1,1]:
-    curve([(.421*d,2.425,2.274,.098),(.688*d,2.425,2.281,.127),(1.004*d,2.409,2.296,.113),(1.269*d,2.396,2.386,.082),(1.369*d,2.372,2.542,.055),(1.337*d,2.362,2.737,.016)],None,lambda u,v:mix('676767','242324',soft((v-.4)*1.4)),P,18,5)
+    curve([(.421*d,2.425,2.274,.098),(.688*d,2.425,2.281,.127),(1.004*d,2.409,2.296,.113),(1.269*d,2.396,2.386,.082),(1.369*d,2.372,2.542,.055),(1.337*d,2.362,2.737,.016)],None,lambda u,v:mix('E1D7BC','33201B',soft((v-.4)*1.4)),P,18,5)
     for j in [0,1]:
         ring((d*(.655+j*.052),2.425,2.285),(0,.127,0),(0,0,.127),.005,'777777',P,18,4)
 # Asas de lona con lengüetas de refuerzo en los laterales.
@@ -788,11 +719,11 @@ for side in (-1,1):
             box((2.597*side,y+.133*t,.142),(.027,.1,.129),'80111A',P,.009)
         curve([(2.602*side,y-.139,.142),(2.66*side,y-.099,.16),(2.66*side,y+.099,.16),(2.602*side,y+.139,.142)],.015,graphite,B,8,3)
 # Collarín en torno al apoyo motriz y costura radial sobre la lona.
-for rad,thick,c in [(.423,.021,'6B1516'),(.444,.007,'D23C30'),(.463,.004,'EFA890')]:
-    edge=[(rad*cos(tau*j/72),rad*sin(tau*j/72)) for j in range(73)]
+for rad,thick,c in [(.464,.016,'6B1516'),(.477,.006,'D23C30'),(.49,.004,'EFA890')]:
+    edge=[(rad*cos(tau*j/48),rad*sin(tau*j/48)) for j in range(49)]
     curve([(x,y,matZ(x,y)+.001) for x,y in edge],thick,c,P,6,1)
-for j in range(12):
-    x=.524*cos(tau*j/12);y=.524*sin(tau*j/12)
+for j in range(8):
+    x=.524*cos(tau*j/8);y=.524*sin(tau*j/8)
     cyl(x,y,matZ(x,y)-.004,.022,.013,'651321',P,10)
     cyl(x,y,matZ(x,y)+.009,.015,.004,'BB9F7C',M,10)
     cyl(x,y,matZ(x,y)+.013,.008,.001,'331B19',B,8)
@@ -822,7 +753,7 @@ glyphs={
  '2':'0E11010204081F','3':'1E01010601011E','4':'02060A121F0202','5':'1F10101E01011E',
  '6':'0E10101E11110E','7':'1F010204040404','8':'0E11110E11110E','9':'0E11110F01010E',
  ' ':'00000000000000','-':'0000001F000000',':':'00040000000400'}
-labels=['BRAVIO','GIRO','RITMO','MODO','PARO','MANUAL','INICIO','RESET','AUTO','00:24','LISTO','BR-24','B-12','RODEO']
+labels=['BRAVIO','GIRO','RITMO','MODO','PARO','MANUAL','INICIO','RESET','AUTO','00:24','LISTO','RODEO']
 atlas=np.zeros((512,384,3),dtype=np.float32)
 for j,word in enumerate(labels):
     for i,ch in enumerate(word):
@@ -882,6 +813,11 @@ box((cx,cy,1.037),(.657,.494,.012),'20242A',B,.004)
 for d in (-1,1):
     for s in (-1,1):bolt(cx+.309*d,cy+.22*s,1.043,.007)
     box((cx+.332*d,cy,1.032),(.024,.509,.045),gun,M,.005)
+    # Protectores tubulares que sobresalen del panel sin tapar el paro.
+    xx=cx+.329*d
+    curve([(xx,cy-.19,1.05),(xx,cy-.18,1.106),(xx,cy-.14,1.12),
+           (xx,cy+.14,1.12),(xx,cy+.18,1.106),(xx,cy+.19,1.05)],.011,burnish,G,8,3)
+    for k in [-1,1]: cyl(xx,cy+k*.19,1.044,.016,.017,graphite,M,10)
 # Pantalla, retroiluminación y escalas.
 box((cx-.084,cy+.099,1.048),(.321,.168,.023),graphite,M,.01)
 box((cx-.084,cy+.099,1.06),(.295,.149,.013),black,B,.004)
@@ -893,7 +829,7 @@ for i in range(2):
     for j in range(9):
         color='37454B' if j>(3+2*i) else ('FFD046' if j>4 else '39E4B0')
         box((cx-.07+j*.013,cy+.056+i*.026,1.071),(.009,.019,.001),color,E,.0003)
-lettering('BR-24',(cx-.088,cy+.212,1.045),.085,.019)
+lettering('BRAVIO',(cx-.088,cy+.212,1.045),.085,.019)
 # Pulsadores de arranque, modos y restablecimiento.
 for j,word in enumerate(['INICIO','MANUAL','AUTO','RESET']):
     x=cx-.22+j*.072
@@ -934,8 +870,9 @@ for i in range(2):
     sy=cy-.066*i
     for j in range(3):
         rod((cx-.299-.017*j,sy,.189),(cx-.317-.017*j,sy,.189),.026-j*.004,ink if j!=1 else steel,M,10)
-    curve([(cx-.349,sy,.189),(cx-.355,sy,.165),(2.632,sy-.089,.021),(2.651+.026*i,cy-.34,.012),(2.717+.02*i,cy-.604,.012),(2.668,cy-.73+.084*i,.073),(2.595,cy-.751+.084*i,.131)],.009,black,B,7,4)
-    rod((2.555,cy-.751+.084*i,.131),(2.612,cy-.751+.084*i,.131),.022,'2C2A2A',B,12)
+    curve([(cx-.349,sy,.189),(cx-.355,sy,.165),(2.632,sy-.089,.021),
+           (2.651+.027*i,cy-.334-.054*i,.012),(2.717+.032*i,cy-.504-.054*i,.012),
+           (2.668,cy-.624-.049*i,.011),(2.485,cy-.653-.049*i,.01)],.009,black,B,7,4)
 finish()
 
 # Panel microperforado. Una baldosa de dieciséis perforaciones se repite sobre el recinto.
@@ -994,13 +931,31 @@ for d in [-1,1]:
         z=1.463+s*.346
         curve([(x-.191,y-.241,z),(x-.134,y-.26,z),(x,y-.269,z),(x+.134,y-.26,z),(x+.191,y-.241,z)],.011,gun,M,6,2)
     box((x,y-.276,1.164),(.091,.011,.045),oxide,CAST,.005)
-    lettering('B-12',(x,y-.284,1.164),.079,.029,cream,True)
-    box((x,y+.187,1.37),(.159,.021,.368),graphite,M,.01)
-    for j in range(3):
-        rod((x-.04+j*.04,y+.198,1.392),(x-.04+j*.04,y+.219,1.392),.014,steel,G,10)
-    for j in range(5):
-        box((x,y+.198,1.441+j*.017),(.116,.009,.009),black,B,.003)
-    curve([(x,y+.198,1.242),(x,y+.238,1.211),(x+.016,y+.174,1.047),(x,y+.041,.974),(x-.019,y+.023,.525),(x+.027,y+.049,.315),(x+.066,y+.083,.047),(x-.04*d,y+.247,.018),(x-.304*d,y+.396,.018),(x-.555*d,y+.481,.018)],.008,'17161A',B,6,4)
+    lettering('RODEO',(x,y-.284,1.164),.079,.029,cream,True)
+    # Placa trasera con entrada combinada, nivel por canal y alimentación.
+    box((x,y+.187,1.405),(.221,.021,.436),graphite,M,.01)
+    box((x,y+.2,1.496),(.129,.01,.059),black,B,.003)
+    box((x,y+.206,1.496),(.119,.004,.045),'132D32',E,.001)
+    for j in [-1,0,1]:
+        xx=x+.066*j
+        rod((xx,y+.198,1.416),(xx,y+.225,1.416),.017,ink,B,12)
+        rod((xx,y+.224,1.416),(xx,y+.227,1.416),.014,burnish,M,12)
+        rod((xx,y+.198,1.35),(xx,y+.209,1.35),.025,gun,M,12)
+        rod((xx,y+.208,1.35),(xx,y+.211,1.35),.018,black,B,12)
+        for p in range(3):
+            xp=xx+sin(p*tau/3)*.009
+            zp=1.35+cos(p*tau/3)*.009
+            rod((xp,y+.211,zp),(xp,y+.213,zp),.0025,burnish,M,6)
+    for j in range(4):
+        box((x,y+.198,1.545+j*.017),(.152,.009,.009),black,B,.003)
+    for j in [-1,1]:
+        for z in [1.205,1.606]:screw((x+j*.094,y+.198,z),(0,1,0),.005)
+    box((x,y+.204,1.242),(.073,.024,.052),black,B,.006)
+    rod((x,y+.213,1.242),(x,y+.252,1.242),.018,ink,B,10)
+    curve([(x,y+.25,1.242),(x,y+.278,1.211),(x+.016,y+.174,1.047),
+           (x,y+.041,.974),(x-.019,y+.042,.525),(x+.027,y+.049,.315),
+           (x+.066,y+.083,.047),(x-.04*d,y+.247,.018),(x-.304*d,y+.396,.018),
+           (x-.805*d,y+.481,.018)],.008,'17161A',B,6,4)
     orient(0,(x,y,0),(0,0,-d*.48))
     finish()
 
@@ -1058,4 +1013,4 @@ out=root/'tmp'/'modelo'
 out.mkdir(parents=True,exist_ok=True)
 bpy.ops.wm.save_as_mainfile(filepath=str(root/'studio'/'blender'/'bravio.blend'),compress=True)
 bpy.ops.export_scene.gltf(filepath=str(out/'bravio.glb'),export_format='GLB',export_vertex_color='MATERIAL',export_yup=True,
-                         export_image_format='JPEG',export_jpeg_quality=92,export_image_quality=92)
+                         export_image_format='JPEG',export_jpeg_quality=87,export_image_quality=87)

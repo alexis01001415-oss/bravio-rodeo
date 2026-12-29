@@ -48,7 +48,8 @@ const save = async (name, from, to, pixel) => {
       data[i + 3] = color[3] ?? 255
     }
   await sharp(Buffer.from(data.buffer), { raw: { width: w, height: h, channels: 4 } })
-    .webp({ quality: 86, effort: 5, alphaQuality: 91 })
+    .resize(1680)
+    .webp({ quality: 75, effort: 6, alphaQuality: 86 })
     .toFile('public/art/' + name + '.webp')
 }
 await save('cielo', 0, 972, (x, y, u, v) => {
@@ -197,3 +198,9 @@ await save('arena', 810, 1296, (x, y, u, v) => {
   const sand = rgb(soil, [255, 130, 45], light * (0.71 + facets * 1.15) + flash * 0.31)
   return rgb(sand, [27, 10, 16], smooth(0.52, 1.15, t) * 0.88)
 })
+
+// El grano es una pequeña textura repetida. Evita recalcular turbulencia SVG
+// al pintar paneles grandes o al redimensionar la ventana.
+const paper = Buffer.from(Array.from({length:128*128},()=>Math.round(90+rand()*102)))
+await sharp(paper,{raw:{width:128,height:128,channels:1}})
+  .webp({quality:54,effort:6}).toFile('public/art/papel.webp')

@@ -14,7 +14,8 @@ const errors = []
 function monitor(page) {
   page.setDefaultTimeout(20000)
   page.on('request', (request) => {
-    if (/(gente|familia)\.(glb|webp)/i.test(request.url())) errors.push(request.url())
+    if (/(?:gente|familia)\.(?:glb|webp)|mano\.glb/i.test(request.url()))
+      errors.push(request.url())
   })
   page.on('pageerror', (err) => {
     console.error(err.message)
@@ -76,26 +77,29 @@ try {
     assert.equal(await page.locator('.load-rail').count(), 0)
     await capture('entrada')
     await state(() => !document.documentElement.classList.contains('loading'))
-    await page.locator('.hero-print').evaluate((e) => e.decode())
+    const poster = page.locator('.hero-print')
+    await poster.evaluate((e) => e.decode())
+    const print = await poster.boundingBox()
     await capture('cartel')
     assert.equal(
       await page.locator('#accion .cinema.prepared, #accion video[src]').count(),
       0,
       'El teléfono debe esperar hasta que se acerque a la vista',
     )
+    // El cartel aparece antes de pedir el GLB. El primer movimiento inicia WebGL.
+    await page.mouse.move(width * 0.54, height * 0.51)
     await page.waitForSelector('.is-live canvas')
     await wait(320)
     await capture('hero')
     await state(() => document.querySelector('.is-live .model canvas'))
     assert.equal(await page.locator('.duet,.high-five,#jinete').count(), 0)
-    assert.equal(await page.locator('.finger canvas').count(), 0)
-    // Comparamos el apoyo fijo entre dos fotogramas. El lomo está en movimiento
-    // desde el inicio. La comparación con el póster completo está en portada.mjs.
+    // El eje, a diferencia de la cabeza, no se balancea en reposo. Sus coordenadas
+    // son relativas al cartel completo, que sobresale por los bordes del visor.
     const region = {
-      left: Math.round(width * (width > 900 ? 0.65 : 0.36)),
-      top: Math.round(height * (width > 900 ? 0.795 : 0.806)),
-      width: Math.round(width * (width > 900 ? 0.18 : 0.28)),
-      height: Math.round(height * 0.075),
+      left: Math.round(print.x + print.width * 0.54),
+      top: Math.round(print.y + print.height * 0.652),
+      width: Math.round(print.width * 0.05),
+      height: Math.round(print.height * 0.019),
     }
     const crop = (key) =>
       sharp(dir + '/' + key + '-' + width + '.jpg')
@@ -107,8 +111,8 @@ try {
     const [initial, active] = await Promise.all([crop('cartel'), crop('hero')])
     const difference =
       initial.reduce((sum, x, i) => sum + Math.abs(x - active[i]), 0) / initial.length
-    console.log(width, 'variación media en los apoyos tras la presentación', difference.toFixed(2))
-    assert(difference < 14, 'El eje y las patas del equipo cambiaron de posición')
+    console.log(width, 'variación media tras la presentación', difference.toFixed(2))
+    assert(difference < 14, 'El encuadre saltó al mostrar el modelo')
     assert.equal(
       await page
         .locator(
@@ -133,20 +137,25 @@ try {
     assert(await page.locator('#menu').isHidden())
     await wait(580)
     await capture('familias')
-    await state(() => document.querySelector('.sheriff')?.dataset.mode === '3d')
-    for (const [progress, index] of [
-      [0.45, 1],
-      [0.82, 2],
-      [0.066, 0],
-      [0.83, 2],
+    assert.equal(await page.locator('#peques .moment').count(), 5)
+    await page.waitForSelector('.safety-film canvas[data-frame]')
+    for (const [frame, index] of [
+      [3, 0],
+      [13, 1],
+      [24, 2],
+      [35, 3],
+      [46, 4],
+      [13, 1],
+      [49, 4],
     ]) {
-      await jump('#peques', progress)
+      await jump('#peques', frame / 49)
       await page.waitForFunction(
-        (i) => +getComputedStyle(document.querySelectorAll('.moment')[i]).opacity > 0.98,
-        index,
+        ([i, n]) =>
+          +getComputedStyle(document.querySelectorAll('#peques .moment')[i]).opacity > 0.98 &&
+          Number(document.querySelector('.safety-film canvas').dataset.frame) === n,
+        [index, frame],
       )
-      await wait(210)
-      await capture('familia' + index)
+      await capture('familia' + index + '-' + frame)
     }
     await click('.family-book .family-cta')
     await state(() => document.querySelector('#cotizar input[value=Infantil]').checked)
@@ -206,6 +215,24 @@ try {
         (innerWidth > 900 || Math.abs(rect.left + rect.width / 2 - innerWidth / 2) < 5)
       )
     })
+    // Espera a que la tarjeta central entre en el área visible y termine el
+    // desplazamiento horizontal. Sólo deben cambiar los trazos dentro del SVG.
+    const art = page.locator('.team .inked .event-art svg')
+    await art.waitFor({ state: 'visible' })
+    const initialY = await page.evaluate(() => scrollY)
+    const ink = () =>
+      art.evaluate((el) =>
+        Array.from(el.querySelectorAll('g[transform]'), (g) => g.getAttribute('transform')).join(),
+      )
+    const firstInk = await ink()
+    await wait(290)
+    assert(firstInk !== (await ink()), 'La ilustración se detuvo al soltar el scroll')
+    // Comprobar también después de la primera vuelta de 118 fotogramas a 30 fps.
+    await wait(4100)
+    const secondInk = await ink()
+    await wait(290)
+    assert(secondInk !== (await ink()), 'La ilustración terminó sin volver a empezar')
+    assert.equal(await page.evaluate(() => scrollY), initialY)
     await capture('cartel-evento')
     for (const position of [0.17, 0.37, 0.58, 0.8, 0.98]) {
       await jump('#eventos', position)
@@ -214,7 +241,7 @@ try {
     await state(() => document.querySelector('.friends .inked'))
     await jump('#eventos', 0)
     await state(() => document.querySelector('.family .inked'))
-    await state(() => document.querySelectorAll('.event-art svg').length === 5)
+    await state(() => document.querySelectorAll('.scene .inked .event-art svg').length === 5)
     await menu('.nav-film')
     await state(() => document.querySelector('video').readyState >= 2)
     assert.equal(await page.locator('#accion .cinema.prepared').count(), 1)
@@ -224,7 +251,6 @@ try {
     ]) {
       await jump('#accion', n)
       await wait(335)
-      if (n === 0.064) await page.waitForSelector('.finger[data-ready="3d"] canvas')
       await page.waitForFunction((p) => {
         const v = document.querySelector('video')
         return (
@@ -233,30 +259,19 @@ try {
           Math.abs(v.currentTime / v.duration - Math.max(0, (p - 0.463) / 0.521)) < 0.025
         )
       }, n)
-      if (n === 0.064)
-        assert(
-          await page
-            .locator('.finger')
-            .evaluate((el) => el.querySelector('canvas').width > 0 && +el.style.opacity > 0.95),
-        )
       if (n === 0.121)
         assert(await page.locator('.scanner').evaluate((el) => +el.style.opacity > 0.9))
       if (n === 0.152)
         assert(
           await page.locator('.scanner svg:nth-child(2)').evaluate((el) => +el.style.opacity > 0.9),
         )
-      if (n === 0.229) {
-        const distance = await page.evaluate(() => {
-          const rect = (s) => document.querySelector(s).getBoundingClientRect(),
-            a = rect('.camera-app i'),
-            b = rect('.finger i')
-          return Math.hypot(
-            a.left + a.width / 2 - b.left - b.width / 2,
-            a.top + a.height / 2 - b.top - b.height / 2,
-          )
-        })
-        assert(distance < 4, `Contacto de la yema desplazado ${distance}px`)
-      }
+      if (n === 0.229)
+        assert(
+          await page.locator('.camera-app').evaluate(
+            (el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).a < 0.9,
+          ),
+          'Falta la animación al abrir la cámara',
+        )
       if (n === 0.229 || n === 0.23)
         assert(await page.locator('.phone-home').evaluate((el) => +el.style.opacity > 0.95))
       if (n === 0.29) assert(await page.locator('.mobile-ui').isHidden())
@@ -264,6 +279,7 @@ try {
         assert(await page.locator('.recording').evaluate((el) => +el.style.opacity > 0.9))
       await capture('video' + n)
     }
+    assert.equal(await page.locator('#accion .finger, #accion canvas').count(), 0)
     console.log(width, 'montaje, giro, galería y vídeo en ambos sentidos')
     await jump('#pista', 0.48)
     await wait(1050)

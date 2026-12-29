@@ -80,25 +80,26 @@ export function opening(signal) {
     )
     .fromTo(
       '.playbill',
-      { scale: 0.96, yPercent: 14, opacity: 0 },
+      { scale: 0.96, yPercent: 12 },
       { scale: 1, yPercent: 0, opacity: 1, duration: 0.78, ease: 'power3.out' },
       2.57,
     )
     .fromTo(
       '.model,.print-entry',
-      { yPercent: 58 },
+      { yPercent: 22 },
       { yPercent: 0, duration: 1.0, ease: 'power3.out' },
       2.61,
     )
     .from('.punchline path', { strokeDashoffset: 1, duration: 0.45, ease: 'power1.out' }, 3.12)
     .fromTo('.tools', { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, duration: 0.32 }, 3.09)
+  intro.timeScale(1.48)
   const done = Promise.allSettled([
     document.fonts.ready,
     ...Array.from(document.querySelectorAll('.hero-print,.cover img'), (img) => img.decode()),
   ])
   let timer
   const deadline = new Promise((resolve) => {
-    timer = setTimeout(resolve, 2860)
+    timer = setTimeout(resolve, 1720)
   })
   // El cierre espera al cartel, con salida garantizada incluso si una imagen tarda en llegar.
   const paused = () => {

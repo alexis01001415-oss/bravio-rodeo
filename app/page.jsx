@@ -12,7 +12,7 @@ const chapters = [
     1.52,
     'Puro',
     'nervio',
-    'Un motor da la vuelta. El otro inclina la montura sobre su eje. Cuando crees que le agarraste el ritmo, cambia de rumbo.',
+    'Bajo la lona va el bastidor de acero. El eje transmite el giro y la inclinación a la montura. ¿Ya le agarraste el ritmo? Ahí te va la vuelta.',
   ],
   [
     2.577,
@@ -106,16 +106,18 @@ function Ruedo() {
             </div>
           </section>
           <div className="print-entry">
-            <img
-              className="hero-print"
-              fetchPriority="high"
-              src="./3d/portada.webp?v=10"
-              srcSet="./3d/portada-m.webp?v=10 960w, ./3d/portada.webp?v=10 1700w"
-              sizes="(max-width: 680px) 170vw, 140vh"
-              width="1700"
-              height="1530"
-              alt=""
-            />
+            <div className="hero-art" aria-hidden="true">
+              <img
+                className="hero-print"
+                fetchPriority="high"
+                src="./3d/portada.webp?v=11"
+                srcSet="./3d/portada-m.webp?v=11 900w, ./3d/portada.webp?v=11 1800w"
+                sizes="(max-width: 680px) 100vw, 145vw"
+                width="1800"
+                height="2000"
+                alt=""
+              />
+            </div>
           </div>
           <section className="assembly" aria-label="Cómo se monta el toro">
             <div className="grid"></div>
@@ -130,7 +132,7 @@ function Ruedo() {
             >
               <img
                 className="kit-view"
-                src="./3d/bravio.webp?v=6"
+                src="./3d/bravio.webp?v=11"
                 loading="lazy"
                 width="1600"
                 height="1152"
@@ -333,9 +335,10 @@ function Preguntas() {
         <details id="lugar">
           <summary>¿Cuánto espacio necesito?</summary>
           <p>
-            La cama cuadrada de este modelo mide unos 5.2 metros por lado. Hay que dejar espacio
-            adicional para la consola, las bocinas, el acceso y el perímetro libre. También se
-            revisan el terreno, la altura y la conexión eléctrica.
+            En esta recreación, la cama ocupa unos 5.2 metros por lado. Confirmamos el espacio de tu
+            evento antes de reservar. Hay que dejar espacio adicional para la consola, las bocinas,
+            el acceso y el perímetro libre. También se revisan el terreno, la altura y la conexión
+            eléctrica.
           </p>
         </details>
         <details>

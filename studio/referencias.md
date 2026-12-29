@@ -22,7 +22,7 @@ Se recorrió [Oryzo](https://oryzo.ai/) con una ventana de 1366 × 768 y desplaz
 | 03–05 | Desaparece el entorno de oficina y el texto se reparte a ambos lados. | Al avanzar, el fondo de papel se cierra como un iris sobre el cuerpo del toro. |
 | 06–12 | El canto recibe la luz durante la vuelta completa. | Una sola cámara orbita el mismo modelo. El motor y el inflable llegan durante la vuelta. |
 | 13–16 | El objeto retrocede y deja sitio a otro titular. | El equipo se abre en plano general antes de acercarse de nuevo al mecanismo. |
-| 17–22 | Una mano entra por abajo hasta tocar el objeto. | La punta del dedo se alinea con la barra de inicio y el icono de cámara en dos momentos. |
+| 17–22 | Una mano entra por abajo hasta tocar el objeto. | Una franja de luz revela el cristal al girar el teléfono. |
 | 23–24 | El borde de la imagen cambia de color sin desplazar la mano. | El círculo de papel se repite al abrir la cámara y el paisaje de bloqueo reaparece en el pie. |
 
 ## Ocho comparaciones para el rodeo
@@ -48,7 +48,7 @@ Usa [ScrollTrigger](https://gsap.com/docs/v3/Plugins/ScrollTrigger/) para medir 
 
 - Para el giro de entrada, sigue el centro de la montura mientras cae la iluminación y aparece la cuadrícula. El eje permanece a la vista. Puedes estudiar la curva de cámara en [model.js](../src/model.js) y los tiempos en [assembly.js](../src/assembly.js).
 - La [colección de tipos de madera de Hamilton](https://woodtype.org/blogs/news/76-the-first-familiar-faces-extended-families-letterpress-works) sirvió de referencia para combinar letras anchas y condensadas. «Cuernos» ocupa casi todo el ancho. El color y dos trazos cortos debajo de «sí» refuerzan el remate.
-- En el teléfono, prueba detenerte en el instante en que se hunde el icono de cámara. La [línea de tiempo de GSAP](https://gsap.com/docs/v3/GSAP/Timeline/) recorre los puntos de apoyo y gira el modelo alrededor del índice. El gesto de la [mano](mano/README.md) se recalcula al cambiar de orientación.
+- En el teléfono, prueba detenerte en el instante en que se hunde el icono de cámara. La [línea de tiempo de GSAP](https://gsap.com/docs/v3/GSAP/Timeline/) acompaña el giro del teléfono y el encuadre de la cámara se mantiene nivelado.
 - Para estudiar la carga, revisa el [HTML exportado de Next.js](https://nextjs.org/docs/app/guides/static-exports) y la [guía de LCP](https://web.dev/articles/optimize-lcp). En la pestaña de red puedes identificar el cartel de portada antes de que se solicite el GLB.
 
 ## Segunda visita completa a Oryzo
