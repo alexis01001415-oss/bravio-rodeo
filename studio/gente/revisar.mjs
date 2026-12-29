@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { Euler, MathUtils, Matrix4, Quaternion, Vector3 } from 'three'
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { bindActor, bindRide } from '../../src/model.js'
+import { bindRide } from '../../src/model.js'
 
 // GLTFLoader necesita estas API del navegador para las texturas incrustadas.
 // La prueba usa los materiales para identificar costuras, pero no pinta píxeles.
@@ -56,31 +57,69 @@ function surface(root) {
   return { vertices, sample, report, inverse }
 }
 
-function checkStanding(root) {
-  root.traverse((part) => {
-    if (part.isMesh) assert(part.morphTargetDictionary?.Gesto >= 0, part.name + ' sin Gesto')
-  })
-  const { pose } = bindActor(root)
+function checkStanding({ scene, animations, userData }, name) {
+  const root = scene.getObjectByName(name)
+  assert(root.getObjectByProperty('isSkinnedMesh', true), name + ' sin piel')
   const { vertices, sample, report } = surface(root)
-  pose(0)
-  sample()
-  const shoes = vertices.filter((v) => v.y < 0.079).map((v) => [v, v.clone()])
+  const rig = bindRide(scene, animations[0], userData)
+  const angles = new Euler()
+  const { start, end, motor } = userData
+  const frames = 2 * (motor.length - 1)
+  const seek = (i) => {
+    rig.sample(start + (i / frames) * (end - start), angles)
+    sample()
+  }
+  seek(0)
+  // Medir la zona de apoyo. El borde del pantalón también pasa por el tobillo.
+  const shoes = vertices.filter((v) => v.y < 0.012).map((v) => [v, v.clone()])
+  assert(shoes.length > 10)
+  const joints = root.getObjectsByProperty('isBone', true)
+  const previous = joints.map((j) => j.quaternion.clone())
+  const hands = ['L', 'R'].map((side) => root.getObjectByName(name + '_' + side + '_Hand'))
+  const paths = [[], []]
   let minY = Infinity,
     maxY = -Infinity,
-    slide = 0
-  for (let frame = 0; frame < 144; frame++) {
-    pose(frame / 143)
-    sample()
+    slide = 0,
+    turn = 0,
+    jumps = 0,
+    airborne = false
+  for (let i = 0; i <= frames; i++) {
+    seek(i)
+    for (const [j, bone] of joints.entries()) {
+      turn = Math.max(
+        turn,
+        MathUtils.radToDeg(previous[j].angleTo(bone.quaternion.clone().normalize())),
+      )
+      previous[j].copy(bone.quaternion).normalize()
+    }
+    hands.forEach((bone, k) => paths[k].push(bone.getWorldPosition(new Vector3())))
     let floor = Infinity
-    for (const v of vertices) floor = Math.min(floor, v.y)
+    for (const [v, rest] of shoes) {
+      floor = Math.min(floor, v.y)
+      slide = Math.max(slide, Math.hypot(v.x - rest.x, v.z - rest.z))
+    }
     minY = Math.min(minY, floor)
     maxY = Math.max(maxY, floor)
-    for (const [v, rest] of shoes) slide = Math.max(slide, v.distanceTo(rest))
+    if (!airborne && floor > 0.01) jumps++
+    airborne = floor > 0.01
   }
-  assert(slide < 0.0001, root.name + ' desliza las suelas')
-  assert(maxY - minY < 0.0001, root.name + ' pierde altura estable')
-  assert(Math.abs(minY) < 0.0001, root.name + ' pierde el contacto con el suelo')
-  console.log(root.name, { ...report(), suelaMm: mm(slide), minY, maxY })
+  const spans = paths.map((path) => mm(range(path)))
+  console.log(name, {
+    ...report(),
+    suelaMm: mm(slide),
+    bajoMm: mm(minY),
+    altoMm: mm(maxY),
+    saltos: jumps,
+    manosMm: spans,
+    grados: turn.toFixed(2),
+  })
+  assert(turn < 11, name + ' giro brusco en medio cuadro')
+  assert(slide < 0.001, name + ' desliza las suelas')
+  assert(Math.abs(minY) < 0.001, name + ' pierde el contacto con el suelo')
+  assert.equal(jumps, name === 'Publico' ? 2 : 0)
+  assert(name === 'Publico' ? maxY > 0.09 : maxY < 0.001)
+  assert(Math.max(...spans) > (name === 'Operador' ? 20 : 150))
+  rig.dispose()
 }
 
 // Máxima distancia entre dos posiciones que realmente alcanza la articulación.
@@ -90,6 +129,66 @@ function range(points) {
     for (let j = 0; j < i; j++) max = Math.max(max, points[i].distanceToSquared(points[j]))
   }
   return Math.sqrt(max)
+}
+
+// La mano puede estar inmóvil y, aun así, sujetar el aire. Comprobar la
+// separación de las cinco falanges contra la trenza del modelo de producción.
+async function checkGrip({ scene: people, animations, userData }) {
+  const buf = readFileSync(new URL('../../public/3d/bravio.glb', import.meta.url))
+  const { scene } = await new GLTFLoader()
+    .setMeshoptDecoder(MeshoptDecoder)
+    .parseAsync(buf.buffer.slice(buf.byteOffset, buf.byteOffset + buf.byteLength), '')
+  scene.updateMatrixWorld(true)
+  const rope = []
+  scene.getObjectByName('Montura').traverse((part) => {
+    if (
+      !part.isMesh ||
+      (part.material.name !== 'Cuerda_de_sisal' && part.material.name !== 'Cuerda de sisal')
+    )
+      return
+    for (let i = 0; i < part.geometry.attributes.position.count; i++) {
+      const v = part.getVertexPosition(i, new Vector3()).applyMatrix4(part.matrixWorld)
+      if (v.y > 1.83 && Math.abs(v.z) < 0.07) rope.push(v)
+    }
+  })
+  assert(rope.length > 100)
+  const rider = people.getObjectByName('Jinete')
+  const ride = bindRide(people, animations[0], userData)
+  const digits = Array.from({ length: 5 }, () => [])
+  rider.traverse((part) => {
+    if (!part.isMesh) return
+    const { skinIndex } = part.geometry.attributes
+    for (let i = 0; i < skinIndex.count; i++) {
+      const bone = part.skeleton.bones[skinIndex.getX(i)]
+      const digit = bone.name.match(/^Bip01_L_Finger([0-4])/)
+      if (digit) digits[Number(digit[1])].push([part, i])
+    }
+  })
+  const { start, end } = userData
+  // El modelo de la mano y el asa comparten el pivote. Se toma como marco
+  // de referencia el asiento horizontal para aislar la distancia de contacto.
+  for (const t of [0.07, 0.25, 0.4, 0.7, 1]) {
+    ride.sample(start + t * (end - start), new Euler())
+    people.updateMatrixWorld(true)
+    const near = digits.map((points) => {
+      assert(points.length > 4)
+      let min = Infinity
+      for (const [part, i] of points) {
+        const v = part.getVertexPosition(i, new Vector3()).applyMatrix4(part.matrixWorld)
+        for (const r of rope) min = Math.min(min, v.distanceToSquared(r))
+      }
+      return Math.sqrt(min)
+    })
+    if (t < 0.2) assert(Math.min(...near) > 0.04)
+    else {
+      assert(Math.max(...near) < 0.004, 'Un dedo perdió la cuerda')
+      const x = (label) =>
+        rider.getObjectByName('Bip01_L_Finger' + label).getWorldPosition(new Vector3()).x
+      assert(x('01') > -0.2 && x('21') < -0.23, 'El pulgar y el dedo medio deben rodear la cuerda')
+    }
+    console.log('Distancia mínima entre vértices por dedo (mm)', t, near.map(mm))
+  }
+  ride.dispose()
 }
 
 function checkRide({ scene, animations, userData }) {
@@ -117,8 +216,8 @@ function checkRide({ scene, animations, userData }) {
     shoulder = joint('R_UpperArm'),
     head = joint('Head')
   // Coordenadas respecto al pivote móvil de la montura en Three.js (Y hacia arriba).
-  const wrist = new Vector3(-0.168, 0.921, 0.039)
-  const rope = new Vector3(-0.218, 0.852, 0.04)
+  const wrist = new Vector3(-0.163, 0.922, 0.012)
+  const rope = new Vector3(-0.216, 0.854, 0.016)
   const face = [],
     arm = []
   const poses = []
@@ -202,15 +301,16 @@ function checkRide({ scene, animations, userData }) {
   assert(armRange > 0.2, 'El brazo libre apenas se mueve respecto al hombro')
 }
 
-for (const file of ['familia', 'gente']) {
+await import('./probarfamilia.mjs')
+{
+  const file = 'gente'
   const bytes = readFileSync(new URL('../../public/3d/' + file + '.glb', import.meta.url))
   const data = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)
   const gltf = await new GLTFLoader().parseAsync(data, '')
   const { scene } = gltf
-  const standing =
-    file === 'familia' ? ['Peque', 'Mama'] : ['Operador', 'Publico', 'Aficionado', 'Animadora']
-  for (const name of standing) checkStanding(scene.getObjectByName(name))
-  if (file === 'gente') checkRide(gltf)
+  await checkGrip(gltf)
+  checkRide(gltf)
+  for (const name of ['Operador', 'Publico', 'Aficionado', 'Animadora']) checkStanding(gltf, name)
   let triangles = 0
   scene.traverse((part) => {
     if (part.isMesh) triangles += part.geometry.index.count / 3

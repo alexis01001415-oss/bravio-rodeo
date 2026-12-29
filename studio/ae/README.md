@@ -26,16 +26,19 @@ Para renderizar el AEP existente y comprimir los 144 fotogramas, ejecuta estos d
 & $py studio/ae/encode.py web
 ```
 
-Si quieres cambiar la trayectoria de la cámara, edita la tabla `marks` de `camera.py`. Sus columnas corresponden al fotograma, radio de la órbita, azimut, altura, punto de interés, distancia focal, inclinación y apertura. Antes de renderizar en Blender, descarga los [avatares de Rocketbox](../gente/README.md) y genera la toma con `--cine`. La cámara importa `tmp/gente/rodaje.glb` con la animación del jinete. La inclinación del toro y las reacciones del cuerpo usan las mismas curvas de [monta.py](../gente/monta.py). El operador y los tres espectadores mantienen sus claves de forma `Gesto`. Usa Cycles con 21 muestras de forma predeterminada. Para repetir el pase de esta revisión usa `$env:SAMPLES='17'` en PowerShell. El teléfono, su visor y el reencuadre para pantallas verticales se controlan en [iphone.js](../../src/iphone.js). Este proceso usa la escena 3D en memoria y reemplaza los archivos generados. Conserva una copia de cualquier edición manual antes de reconstruir los proyectos.
+Si quieres cambiar la trayectoria de la cámara, edita la tabla `marks` de `camera.py`. Sus columnas corresponden al fotograma, radio de la órbita, azimut, altura, punto de interés, distancia focal, inclinación y apertura. Antes de renderizar en Blender, descarga los [avatares de Rocketbox](../gente/README.md) y genera la toma con `--cine`.
+
+La cámara importa `tmp/gente/rodaje.glb` y comprueba que los cinco esqueletos cubran la toma completa. La inclinación del toro y las reacciones del jinete usan las mismas curvas de [monta.py](../gente/monta.py). El operador y los tres espectadores llevan sus gestos en el archivo de rodaje. El primer cuadro de la toma corresponde al fotograma 1 de Blender y el último al 144. El teléfono, su visor y el reencuadre para pantallas verticales se controlan en [iphone.js](../../src/iphone.js).
+
+Cycles usa 21 muestras de forma predeterminada. Para repetir el pase de esta revisión usa 17. Si añades `-- 1 35 86 139` al comando de `camera.py`, Blender guarda solo esos cuatro cuadros en `tmp/ae/lookdev`. El rodaje completo usa la escena 3D en memoria y reemplaza los archivos generados. Si solo cambió la animación, puedes renderizar con el AEP existente. Ejecuta `bridge.py rodeo` y `portable.py` únicamente para reconstruir el proyecto a partir del JSX. Conserva una copia de cualquier edición manual antes de hacerlo.
 
 ```powershell
 & .\studio\gente\originales.ps1
 $blender = "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe"
+$env:SAMPLES = '17'
 & $blender -b --factory-startup --python-exit-code 1 -P studio/gente/actores.py -- --cine
 & $blender -b --factory-startup studio/blender/bravio.blend --python-exit-code 1 -P studio/ae/camera.py
 & $py studio/ae/encode.py source
-& $py studio/ae/bridge.py rodeo
-& $py studio/ae/portable.py
 & $py studio/ae/bridge.py render
 & $py studio/ae/encode.py web
 ```

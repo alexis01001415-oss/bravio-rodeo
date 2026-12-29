@@ -5,46 +5,36 @@ Los cinco adultos del ruedo, el niño y su acompañante proceden de [Microsoft R
 | Nodo | Avatar | Pivote en Three.js (m) | Gesto |
 | --- | --- | --- | --- |
 | `Jinete` | Male_Adult_07 | (0, 1.02, 0) | Alcanza la cuerda, cierra los dedos, absorbe los tirones con las piernas y recupera el equilibrio con el brazo libre. |
-| `Operador` | Male_Adult_08 | (2.973, 0, 1.59) | Mueve la cabeza entre la consola y la pista. |
-| `Publico` | Female_Adult_17 | (−3.055, 0, 0.63) | Levanta ambos brazos. |
-| `Aficionado` | Male_Adult_06 | (−3.13, 0, −0.59) | Celebra con el brazo derecho en alto. |
-| `Animadora` | Female_Adult_01 | (3.14, 0, 0.26) | Alterna los brazos al animar al jinete. |
-| `Peque` | Male_Child_01 | (−0.375, 0, 0) | Levanta las dos manos y choca la izquierda con su mamá. |
+| `Operador` | Male_Adult_08 | (2.973, 0, 1.59) | Mira la consola y la pista, sujeta la palanca con la derecha y ajusta dos reguladores con la izquierda. |
+| `Publico` | Female_Adult_17 | (−3.055, 0, 0.63) | Flexiona las rodillas, salta dos veces y amortigua los aterrizajes. |
+| `Aficionado` | Male_Adult_06 | (−3.13, 0, −0.59) | Levanta el puño cuatro veces y cambia el peso de pierna. |
+| `Animadora` | Female_Adult_01 | (3.14, 0, 0.26) | Aplaude en dos ráfagas y termina con los brazos abiertos. |
+| `Peque` | Male_Child_01 | (−0.375, 0, 0) | Toma impulso, choca la izquierda con su mamá y levanta el puño. |
 | `Mama` | Female_Adult_02 | (0.398, 0, −0.025) | Se inclina hacia el niño y acerca la palma derecha a la suya. |
 
-[El ruedo](../../public/3d/gente.glb) contiene 43 112 triángulos y pesa 3,13 MB. [La familia](../../public/3d/familia.glb) se carga por separado, contiene 17 328 triángulos y pesa 1,09 MB. En la toma familiar los dos personajes celebran a nivel de suelo.
+[El ruedo](../../public/3d/gente.glb) contiene 43 112 triángulos y pesa 3,71 MB. [La familia](../../public/3d/familia.glb) se carga por separado, contiene 17 328 triángulos y pesa 1,20 MB. En la toma familiar los dos personajes celebran a nivel de suelo.
 
 ## Cómo se mueve el jinete
 
 En [la entrada a la monta](https://alexis01001415-oss.github.io/bravio-rodeo/#jinete), baja lentamente para ver cómo la mano izquierda se cierra sobre el asa. En el primer cambio de rumbo fíjate en los hombros, la rodilla y el arco que traza la mano derecha. Vuelve hacia arriba para recorrer el mismo gesto en sentido contrario.
 
-En Mixamo consulté [Edge Slip](https://www.mixamo.com/#/?page=1&query=balance&type=Motion%2CMotionPack) y [Pulling A Rope](https://www.mixamo.com/#/?page=1&query=pulling+a+rope&type=Motion%2CMotionPack) como referencias visuales para recuperar el equilibrio y tensar el brazo. La búsqueda de rodeo no devolvió una monta. El clip `Monta` se creó para esta silla en Blender y no contiene archivos de animación de Adobe.
+### Referencias y adaptación
 
-- [monta.py](monta.py) calcula el giro, el cabeceo y el balanceo del toro. Para obtener la postura en un instante usa también el historial del movimiento en los 3, 6 y 9 fotogramas previos. Así la mirada, la cadera y el brazo libre corrigen la postura en momentos distintos. Se trata de una coreografía, sin simulación de fuerzas físicas.
-- [actores.py](actores.py) coloca la mano en el espacio local de la montura y resuelve el brazo con cinemática inversa. La muñeca queda en (−0.168, −0.039, 1.941) m en la escena de Blender en reposo. Los muslos cuelgan de `Spine`, por lo que el torso se flexiona desde `Spine1` y `Spine2`. El sombrero se enlaza a `Head`.
-- [esqueleto.py](esqueleto.py) usa una postura sentada como base de la piel. Conserva los pesos del avatar y exporta las rotaciones interpoladas de los huesos. Importa `gente.glb` en Blender a 24 fps y recorre los fotogramas del 0 al 168. En el archivo se ve la reacción del cuerpo relativa al asiento.
-- En la web, [bindRide](../../src/model.js) sitúa el clip y las 169 muestras del motor en el mismo instante. La curva del plato viaja en `extras.motor` en radianes, en el orden de componentes X, Y, Z de Three.js. El orden de rotación es YZX. El reloj lo determina el desplazamiento, incluso al saltar de un fotograma a otro.
-- Para [el video](../ae/README.md), la opción `--cine` aplica las mismas reglas al ritmo de la toma de seis segundos. El primer fotograma se duplica en cero para que la importación y la cámara coincidan del 1 al 144.
+Las búsquedas de [rodeo](https://www.mixamo.com/#/?page=1&query=rodeo&type=Motion%2CMotionPack) y [riding](https://www.mixamo.com/#/?page=1&query=riding&type=Motion%2CMotionPack) en Mixamo no ofrecieron una monta de toro mecánico. Usamos [Pulling A Rope](https://www.mixamo.com/#/?page=1&query=pulling+a+rope&type=Motion%2CMotionPack) y [Edge Slip](https://www.mixamo.com/#/?page=1&query=balance&type=Motion%2CMotionPack) para estudiar el gesto de recoger el brazo y recuperar el equilibrio. En [Cheering](https://www.mixamo.com/#/?page=1&query=cheering&type=Motion%2CMotionPack) separamos el aplauso del gesto de alzar el puño. Los movimientos se crearon en Blender para los avatares y las medidas del ruedo. No se incluyeron archivos de Adobe Mixamo.
+
+### Del eje al puño
+
+1. [monta.py](monta.py) toma muestras del giro, el cabeceo y el balanceo del plato. Calcula los cambios de velocidad a intervalos de tres cuadros. La cadera absorbe la sacudida, el pecho corrige el giro y la mano libre completa el arco. La vista anticipa el siguiente cambio de dirección. Los movimientos son una coreografía animada.
+2. En [actores.py](actores.py), `GRIP` coloca la muñeca en (−0.163, −0.012, 1.942) m en la escena de Blender, con la montura horizontal. `wrap_rope` dirige las articulaciones de cada dedo hacia las tangentes de la trenza y opone el pulgar. Si modificas la curva `grip` en [bravio.py](../blender/bravio.py), actualiza estos destinos y el punto de seguimiento de la cámara.
+3. [esqueleto.py](esqueleto.py) conserva la piel de los siete avatares sobre su pose inicial y asigna nombres únicos a los huesos. Las cinco acciones del ruedo se exportan en un clip glTF, `Monta`, con 169 cuadros a 24 fps. Las manos, las suelas y el sombrero acompañan los huesos de su personaje.
+4. [bindRide](../../src/model.js) busca en el clip y en `extras.motor` la misma fracción del recorrido, incluso en reversa. El pivote y las rotaciones de la montura se aplican al jinete. Los espectadores permanecen en el suelo. La cámara acompaña el asa durante la primera sacudida y abre el encuadre para seguir la reacción.
+5. El [video](../ae/README.md) usa la misma coreografía adaptada al motor de la toma de seis segundos. El cuadro 0 repite el primero para que el importador glTF y la cámara coincidan del 1 al 144.
 
 ## Los demás personajes
 
-En Blender, importa el GLB y ajusta la clave de forma `Gesto` entre 0 y 1 en el operador, el público o la familia. El cargador de Three.js crea una malla por material. Aplica a todas las mallas del personaje el mismo valor en cada fotograma.
+[porras.py](porras.py) asigna una reacción y una demora distinta a cada adulto de pie. Cada uno resuelve sus rodillas con los tobillos como objetivo. Al revisar la consola, la muñeca derecha casi no se mueve en relación con la palanca. Los dos saltos de la espectadora alcanzan aproximadamente 12 y 9 cm. La animadora aplaude ocho veces.
 
-```js
-function gesto(actor, valor) {
-  actor.traverse((part) => {
-    const index = part.morphTargetDictionary?.Gesto
-    if (index !== undefined) part.morphTargetInfluences[index] = valor
-  })
-}
-```
-
-Para la toma de familia, orienta la cámara desde Z positivo hacia (0, 0.87, 0). Aplica el mismo peso a ambos personajes. El encuentro de las palmas se produce al llegar a 1.
-
-```js
-gesto(familia.getObjectByName('Peque'), progreso)
-gesto(familia.getObjectByName('Mama'), progreso)
-```
+En [familia.py](familia.py), el clip `Fiesta` tiene 73 muestras. Los personajes se miran, anticipan el gesto y hacen contacto en los cuadros 56 y 57. [duet.js](../../src/duet.js) asigna el mismo tiempo a ambos esqueletos durante el avance y el retroceso.
 
 ## Editar y regenerar
 
@@ -59,4 +49,4 @@ $blender = 'C:\Program Files\Blender Foundation\Blender 5.1\blender.exe'
 node studio/gente/revisar.mjs
 ```
 
-[revisar.mjs](revisar.mjs) carga ambos GLB con Three.js y comprueba costuras, apoyos y recorridos. En el jinete evalúa las 169 claves y los 168 puntos medios, mide la deriva de los dedos ya cerrados respecto a la silla y repite posiciones en distinto orden. La prueba no mide presión de contacto ni descarta todas las intersecciones de la ropa.
+[revisar.mjs](revisar.mjs) evalúa las 169 claves y los 168 puntos medios del ruedo. Comprueba la posición de la muñeca respecto al asiento, la deriva de los dedos y la proximidad de cada uno a la geometría de la cuerda. También verifica la continuidad de las costuras, los dos saltos, el desplazamiento de las suelas y la vuelta a poses anteriores. [probarfamilia.mjs](probarfamilia.mjs) comprueba las palmas con rayos sobre la malla y recorre la celebración en 145 posiciones. Son mediciones discretas que no simulan presión ni descartan todas las intersecciones de la ropa.

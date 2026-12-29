@@ -90,8 +90,8 @@ export function Peques() {
   )
 }
 const feeds = [
-  ['Instagram', 'El primer turno es de quien dijo «yo ni loco».', './media/rodeo.jpg?v=7'],
-  ['TikTok', 'Subirse es fácil. Lo difícil es que no te graben.', './media/rodeo.jpg?v=7'],
+  ['Instagram', 'El primer turno es de quien dijo «yo ni loco».', './media/rodeo.jpg?v=9'],
+  ['TikTok', 'Subirse es fácil. Lo difícil es que no te graben.', './media/rodeo.jpg?v=9'],
   [
     'Facebook',
     '¿Quién organiza la próxima posada? Nosotros ponemos los cuernos.',
@@ -162,7 +162,7 @@ export function Redes() {
             ref={(node) => {
               if (node && pop.current?.open) node.play().catch(() => {})
             }}
-            src="./media/rodeo.mp4?v=7"
+            src="./media/rodeo.mp4?v=9"
           />
         ) : (
           <img alt="Bravío en el ruedo" loading="lazy" src={src} />

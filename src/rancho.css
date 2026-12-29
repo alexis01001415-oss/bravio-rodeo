@@ -214,14 +214,14 @@
 }
 /* El papel y las letras quedan detrás del mismo lienzo WebGL durante todo el giro. */
 .experience {
-  height: 1045svh;
+  height: 1245svh;
 }
 #toro {
   top: 200svh;
 }
 #jinete {
   position: absolute;
-  top: 775svh;
+  top: 813svh;
   pointer-events: none;
 }
 .stage {

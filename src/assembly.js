@@ -1,5 +1,5 @@
 import { gsap } from 'gsap'
-import { progressAt, albumPosition } from './camera-rail.mjs'
+import { progressAt, albumPosition, filmTime, filmSpan, scrollSpan } from './camera-rail.mjs'
 
 export function initAssembly(reduce, controller) {
   const { signal } = controller
@@ -66,15 +66,10 @@ export function initAssembly(reduce, controller) {
   const time = (n) => (n < 1 ? n * 2 : n + 1)
   const film = gsap.timeline({
     defaults: { ease: 'sine.inOut' },
-    scrollTrigger: {
-      trigger: sequence,
-      start: 'top top',
-      end: 'bottom bottom',
-      scrub: 0.32,
-    },
+    paused: true,
   })
   film
-    .to(playhead, { position: 9.45, duration: 9.45, ease: 'none', onUpdate: sync }, 0)
+    .to(playhead, { position: filmSpan, duration: filmSpan, ease: 'none', onUpdate: sync }, 0)
     .to('#cabecera', { '--veil': 1, duration: 0.3 }, 0.32)
     .to('#cabecera', { '--veil': 0, duration: 0.32 }, 8.7)
     .to('.opening', { yPercent: -105, autoAlpha: 0, duration: 0.275 }, 0.018)
@@ -120,6 +115,17 @@ export function initAssembly(reduce, controller) {
       )
       .from(note.querySelector('p'), { y: 12, opacity: 0, duration: 0.15 }, at + 0.05)
     if (next) film.to(note, { autoAlpha: 0, y: -17, duration: 0.15 }, time(+next.dataset.at) - 0.16)
+  })
+  // El mismo cambio de ritmo gobierna texto, cámara, luz y esqueletos.
+  gsap.to(film, {
+    time: filmSpan,
+    ease: (ratio) => filmTime(ratio * scrollSpan) / filmSpan,
+    scrollTrigger: {
+      trigger: sequence,
+      start: 'top top',
+      end: 'bottom bottom',
+      scrub: 0.32,
+    },
   })
   // El ruedo se convierte en la primera foto del álbum. El fondo ya es el
   // papel de eventos y el lente sigue orbitando hasta que sale el encuadre.

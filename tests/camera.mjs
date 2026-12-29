@@ -1,6 +1,14 @@
 // Pruebas de continuidad y reversibilidad sin GPU ni servidor.
 import assert from 'node:assert/strict'
-import { pose, stops, progressAt, albumPosition } from '../src/camera-rail.mjs'
+import {
+  pose,
+  stops,
+  progressAt,
+  albumPosition,
+  filmTime,
+  filmSpan,
+  scrollSpan,
+} from '../src/camera-rail.mjs'
 
 const initial = [-0.73, 0.174, 3.04, 3.99, 1.11, -0.17, 0, 26, 0]
 assert.equal(initial.length, pose(0).length)
@@ -8,19 +16,27 @@ initial.forEach((v, k) => assert(Math.abs(v - pose(0)[k]) < 1e-9))
 const delta = 1e-6
 const previous = []
 const out = []
+// La óptica se acerca a menos de un metro sólo en el plano de la cuerda.
+const cameraAt = (t) => progressAt(filmTime(t))
+const lastFrame = Math.round((scrollSpan + 0.49) * 1000)
+assert(Math.abs(filmTime(scrollSpan) - filmSpan) < 1e-10)
+assert(Math.abs(filmTime(8.13) - 7.79) < 0.01)
 let speed = 0
-for (let i = 0; i <= 9940; ++i) {
+for (let i = 0; i <= lastFrame; ++i) {
   const t = i / 1000
-  const p = progressAt(t)
+  const p = cameraAt(t)
   const v = pose(p, out)
   assert(v.every(Number.isFinite))
-  assert(v[2] > 1 && v[3] > 1 && v[7] > 18 && v[7] < 35)
+  if (i > 0) assert(p > cameraAt(t - 0.001))
+  const macro = p > 6.68 && p < 6.95
+  assert(v[2] > (macro ? 0.68 : 1) && v[3] > (macro ? 0.53 : 1))
+  assert(v[7] > 18 && v[7] < 35)
   assert(Math.abs(v[8]) < 3)
   if (i > 0) speed = Math.max(speed, Math.abs(v[0] - previous[i - 1][0]) * 1000)
   previous.push([...v])
 }
 assert(speed < 6, 'El giro supera el límite de desplazamiento angular')
-for (let i = 9940; i >= 0; i--) assert.deepEqual(pose(progressAt(i / 1000), out), previous[i])
+for (let i = lastFrame; i >= 0; i--) assert.deepEqual(pose(cameraAt(i / 1000), out), previous[i])
 // Ni el objetivo, ni la óptica, ni la velocidad angular saltan al cambiar de plano.
 for (const t of stops.slice(1, -1)) {
   const a = pose(t - delta),

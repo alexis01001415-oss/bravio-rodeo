@@ -156,10 +156,11 @@ try {
       [4.7, 'con ganas', 'montura'],
       [5.55, 'el ritmo', 'consola'],
       [6.24, 'todo volumen', 'audio'],
-      [7.3, 'valiente', 'jinete'],
-      [8.42, 'el relajo', 'armado'],
+      [7.13, 'valiente', 'agarre'],
+      [8.42, 'valiente', 'jinete'],
+      [10.42, 'el relajo', 'armado'],
     ]) {
-      await jump('.experience', (i + 1) / 9.45)
+      await jump('.experience', (i + 1) / 11.45)
       await page.waitForFunction(
         (t) =>
           [...document.querySelectorAll('.annotation')].some(

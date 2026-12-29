@@ -4,28 +4,9 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
 import { pose } from './camera-rail.mjs'
-import { blue, draftingFloor } from './drawing'
+import { blue, draftingFloor } from './drawing.js'
 
 const ease = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b)
-
-// El GLB tiene varias primitivas por persona. La misma influencia debe llegar a
-// todas las superficies de un actor antes de renderizar una sola imagen.
-export function bindActor(root, shadows = false) {
-  const targets = []
-  root.traverse((o) => {
-    if (!o.isMesh) return
-    o.castShadow = o.receiveShadow = shadows
-    if (o.morphTargetInfluences)
-      targets.push([o.morphTargetInfluences, o.morphTargetDictionary?.Gesto ?? 0])
-  })
-  return {
-    root,
-    home: root.position.clone(),
-    pose(v) {
-      for (const [weights, index] of targets) weights[index] = v
-    },
-  }
-}
 
 // La animación se evalúa en el tiempo absoluto de la cámara, incluso si se
 // invierte la rueda. El plato y el cuerpo usan exactamente las mismas muestras.
@@ -60,7 +41,7 @@ export async function createModel(holder, signal, firstFrame) {
     powerPreference: 'high-performance',
   })
   if (!context) throw new Error('WebGL 2 no disponible')
-  const getPeople = () => new GLTFLoader().loadAsync('./3d/gente.glb?v=7')
+  const getPeople = () => new GLTFLoader().loadAsync('./3d/gente.glb?v=9')
   // En el enlace de la monta deben entrar juntos el equipo y el jinete.
   const [{ scene: kit }, prefetched] = await Promise.all([
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./3d/bravio.glb?v=6'),
@@ -201,10 +182,15 @@ export async function createModel(holder, signal, firstFrame) {
     try {
       const { scene: people, animations, userData } = prefetched ?? (await getPeople())
       if (signal.aborted) return
+      people.traverse((part) => {
+        if (part.isMesh) part.castShadow = part.receiveShadow = true
+      })
       cast = {
         people,
+        rider: people.getObjectByName('Jinete'),
+        operator: people.getObjectByName('Operador'),
+        cheer: people.getObjectByName('Animadora'),
         ride: bindRide(people, THREE.AnimationClip.findByName(animations, 'Monta'), userData),
-        actors: people.children.map((actor) => bindActor(actor, true)),
       }
       scene.add(people)
       shadowStep = -1
@@ -229,6 +215,7 @@ export async function createModel(holder, signal, firstFrame) {
   function request() {
     if (visible && !document.hidden && !raf) raf = requestAnimationFrame(draw)
   }
+  const grip = new THREE.Vector3()
   function draw(now) {
     raf = 0
     if (!visible || w < 2 || h < 2) return
@@ -251,17 +238,32 @@ export async function createModel(holder, signal, firstFrame) {
     nod += (pitch - nod) * k * 0.46
     const yaw = a + turn + show * drift * 0.125
     const angle = b + show * nod * 0.043
+    if (p > 3.7 && !peopleRequested) loadPeople()
+    // Una vez impresa la foto, solo se mueve la cámara.
+    const action = Math.min(p, 8.45)
+    if (cast && p >= 6.42) cast.ride.sample(action, angles)
+    else angles.set(show * 0.038, 0, -show * 0.085, 'YZX')
+    joint.setFromEuler(angles)
     focus.set(x, y, z)
+    // La cámara acompaña a la cuerda hasta que el jinete carga su peso.
+    // En la primera sacudida la mano y su encuadre comparten pivote.
+    const follow = ease(p, 6.63, 6.783) * (1 - ease(p, 6.886, 7.08))
+    if (follow > 0 && cast) {
+      grip.set(-0.216, 1.054, 0.016).applyQuaternion(joint)
+      grip.x += 0.216
+      grip.y -= 1.054
+      grip.z -= 0.016
+      focus.addScaledVector(grip, follow)
+    }
     const margin = wide
       ? 1 +
         0.197 * (all - ease(p, 1.28, 1.89) + reveal) +
         overhead * (0.07 + 0.18 * ease(aspect, 1.46, 1.91))
       : 1.015
     cam.fov = fov
+    const viewWidth = wide ? sx : sx - 0.62 * show - 0.245 * follow
     const distance =
-      (Math.max((sx - (wide ? 0 : 0.62 * show)) / aspect, sy * (wide ? 1 : 1 + 0.2 * show)) *
-        0.5 *
-        margin) /
+      (Math.max(viewWidth / aspect, sy * (wide ? 1 : 1 + 0.2 * show)) * 0.5 * margin) /
       Math.tan(degrees * fov * 0.5)
     // En vertical el encuadre del equipo completo puede alejarse más de 60 m.
     cam.far = Math.max(60, distance + 18)
@@ -299,12 +301,6 @@ export async function createModel(holder, signal, firstFrame) {
       seat = ease(p, 4.08, 4.54)
     const external = ease(p, 4.76, 5.25)
     const unfold = ease(p, 0.575, 0.995)
-    if (p > 3.7 && !peopleRequested) loadPeople()
-    // Una vez impresa la foto, solo se mueve la cámara.
-    const action = Math.min(p, 8.45)
-    if (cast && p >= 6.42) cast.ride.sample(action, angles)
-    else angles.set(show * 0.038, 0, -show * 0.085, 'YZX')
-    joint.setFromEuler(angles)
     if (rotor) rotor.rotation.y = angles.y
     if (head) head.quaternion.copy(joint)
     deck.set(0, 0.2, 0).applyQuaternion(joint).add(pivot)
@@ -341,34 +337,12 @@ export async function createModel(holder, signal, firstFrame) {
       )
     })
     if (cast) {
-      const { people, actors } = cast
-      people.visible = p > 6.42
-      if (people.visible) {
-        const t = Math.max(0, action - 6.28)
-        for (const actor of actors) {
-          const { root, home } = actor
-          root.visible = p > (root.name === 'Animadora' || root.name === 'Operador' ? 6.76 : 6.42)
-          root.position.copy(home)
-          if (root.name === 'Jinete') {
-            root.position.copy(deck)
-            root.quaternion.copy(joint)
-          } else if (root.name === 'Operador') {
-            actor.pose(0.48 + 0.48 * Math.sin(t * 6.7))
-          } else {
-            const beat =
-              root.name === 'Publico'
-                ? t * 12.4
-                : root.name === 'Aficionado'
-                  ? t * 7.7 + 2
-                  : t * 10.8 - 1
-            actor.pose(0.5 - 0.48 * Math.cos(beat))
-            const impulse = (beat / (Math.PI * 2) + 3) % 1
-            const jump = Math.max(0, 1 - ((impulse - 0.48) / 0.245) ** 2)
-            root.position.y +=
-              jump * (root.name === 'Publico' ? 0.12 : root.name === 'Animadora' ? 0.078 : 0)
-          }
-        }
-      }
+      // Cada esqueleto resuelve sus propios apoyos. Sólo el jinete hereda
+      // el giro del cabezal, con su puño anclado en el espacio de la silla.
+      cast.people.visible = p > 6.42
+      cast.operator.visible = cast.cheer.visible = p > 6.76
+      cast.rider.position.copy(deck)
+      cast.rider.quaternion.copy(joint)
     }
     // La sombra solo debe recalcularse cuando cambie la geometría.
     renderer.shadowMap.autoUpdate = false

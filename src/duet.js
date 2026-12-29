@@ -1,9 +1,27 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { bindActor } from './model'
+
+export function bindFamily(duo, clips) {
+  const clip = THREE.AnimationClip.findByName(clips, 'Fiesta')
+  const mixer = new THREE.AnimationMixer(duo)
+  const action = mixer.clipAction(clip).play()
+  action.paused = true
+  return {
+    pose(t) {
+      // Un solo tiempo absoluto para los dos esqueletos, también al rebobinar.
+      // El choque de palmas de los cuadros 56–57 coincide con el confeti.
+      action.time = THREE.MathUtils.clamp(t, 0, 1) * clip.duration
+      mixer.update(0)
+    },
+    dispose() {
+      mixer.stopAllAction()
+      mixer.uncacheRoot(duo)
+    },
+  }
+}
 
 export async function createFamily(holder, signal) {
-  const { scene: duo } = await new GLTFLoader().loadAsync('./3d/familia.glb?v=6')
+  const { scene: duo, animations } = await new GLTFLoader().loadAsync('./3d/familia.glb?v=9')
   if (signal.aborted) return
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('webgl2', { antialias: true, alpha: true })
@@ -15,7 +33,7 @@ export async function createFamily(holder, signal) {
   renderer.toneMappingExposure = 1.15
   const scene = new THREE.Scene(),
     camera = new THREE.PerspectiveCamera(29, 1, 0.05, 20)
-  const actors = duo.children.map((item) => bindActor(item))
+  const celebration = bindFamily(duo, animations)
   const key = new THREE.DirectionalLight(0xffead7, 2.52)
   key.position.set(3, 6, 4)
   const rim = new THREE.DirectionalLight(0xffdb8c, 3.7)
@@ -33,12 +51,12 @@ export async function createFamily(holder, signal) {
   ctx.fillStyle = g
   ctx.fillRect(0, 0, 128, 128)
   const map = new THREE.CanvasTexture(paint)
-  for (const a of actors) {
+  for (const actor of duo.children) {
     const plane = new THREE.Mesh(
       new THREE.PlaneGeometry(1.16, 0.91),
       new THREE.MeshBasicMaterial({ transparent: true, map, depthWrite: false, toneMapped: false }),
     )
-    plane.position.copy(a.home)
+    plane.position.copy(actor.position)
     plane.position.y = -0.004
     plane.rotation.x = -Math.PI / 2
     scene.add(plane)
@@ -51,22 +69,16 @@ export async function createFamily(holder, signal) {
   function render() {
     frame = 0
     if (!visible || signal.aborted) return
-    const phase =
-      0.11 +
-      0.24 * smooth(0.02, 0.27) -
-      0.19 * smooth(0.3, 0.49) +
-      0.84 * smooth(0.53, 0.788) -
-      0.14 * smooth(0.89, 0.99)
-    actors.forEach((a) => a.pose(phase))
+    celebration.pose(progress)
     // Nos agachamos a la altura del niño y cambiamos de lado antes de las
     // palmas. La lente usa el círculo impreso como borde del primer plano.
     const close = smooth(0.17, 0.43) - smooth(0.5, 0.71)
     const iris = smooth(0.1, 0.21) - smooth(0.68, 0.76)
     const impact = smooth(0.69, 0.785) - smooth(0.785, 0.88)
     const yaw =
-      -0.46 + 0.95 * smooth(0, 0.465) - 0.49 * smooth(0.475, 0.785) - 0.21 * smooth(0.8, 1)
+      -0.46 + 0.63 * smooth(0, 0.395) - 0.17 * smooth(0.415, 0.785) - 0.21 * smooth(0.8, 1)
     const distance = 4.02 - 0.88 * close + 0.17 * impact
-    const focus = 0.86 + 0.44 * close
+    const focus = 0.86 + 0.32 * close
     camera.position.set(
       Math.sin(yaw) * distance,
       1.28 - 0.31 * smooth(0.045, 0.39) + 0.24 * smooth(0.51, 0.805),
@@ -106,13 +118,17 @@ export async function createFamily(holder, signal) {
       resize.disconnect()
       watch.disconnect()
       cancelAnimationFrame(frame)
+      celebration.dispose()
+      const skeletons = new Set()
       scene.traverse((o) => {
+        if (o.isSkinnedMesh) skeletons.add(o.skeleton)
         if (o.isMesh) {
           o.geometry.dispose()
           o.material.map?.dispose()
           o.material.dispose()
         }
       })
+      skeletons.forEach((skeleton) => skeleton.dispose())
       renderer.dispose()
       canvas.remove()
     },

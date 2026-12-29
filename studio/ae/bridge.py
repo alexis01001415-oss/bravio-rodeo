@@ -7,6 +7,7 @@ import asyncio
 import os
 import subprocess
 import sys
+import time
 
 from mcp import Client, StdioServerParameters
 from mcp.server import MCPServer
@@ -48,12 +49,15 @@ def ae_render() -> str:
     """Render the Rodeo composition, using the local project only."""
     out = TMP / "finish"
     out.mkdir(exist_ok=True, parents=True)
+    started = time.time_ns()
     with (TMP / "aerender.txt").open("w") as log:
         subprocess.run([BIN / "aerender.exe", "-project", ROOT / "Bravio-rodeo.aep",
-                        "-v", "ERRORS_AND_PROGRESS", "-output", out / "master-[####].tif"],
+                        "-rqindex", "1", "-v", "ERRORS_AND_PROGRESS",
+                        "-output", out / "master-[####].tif"],
                        stdout=log, stderr=subprocess.STDOUT,
                        creationflags=subprocess.CREATE_NO_WINDOW, check=True)
-    count = len(list(out.glob("master-*.tif")))
+    # Una toma anterior puede tener los mismos 144 nombres en el directorio.
+    count = sum(f.stat().st_mtime_ns >= started for f in out.glob("master-*.tif"))
     if count != 144:
         raise RuntimeError(f"{count}/144 frames. See tmp/ae/aerender.txt")
     return f"After Effects: {count} frames"

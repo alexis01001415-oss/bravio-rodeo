@@ -37,12 +37,12 @@ Los intervalos siguientes son una lectura propia de las capturas. El orden de la
 
 1. Abre [camera-rail.mjs](../src/camera-rail.mjs). La fila `1.93` encuadra el eje. Cambia su segundo valor, el azimut, de `-0.724` a `-0.60` para ver el motor desde un costado ligeramente distinto.
 2. El azimut y la elevación se expresan en radianes. Siguen el ancho y el alto mínimos en metros, el centro de interés en orden **Y, X, Z**, el ángulo de visión vertical y el giro del horizonte en grados. La interpolación cúbica de Hermite suaviza las uniones. Ancho y alto se interpolan en escala logarítmica para que el acercamiento se perciba regular.
-3. El reloj de [assembly.js](../src/assembly.js) tarda dos alturas de pantalla en completar la primera vuelta. `progressAt` convierte ese reloj en posición de cámara. El valor 8.45 cierra la monta y `albumPosition` añade hasta 0.49 durante la salida al álbum.
+3. El reloj de [assembly.js](../src/assembly.js) tarda dos alturas de pantalla en completar la primera vuelta. `progressAt` convierte ese reloj en posición de cámara. La función `filmTime` reserva dos alturas de pantalla adicionales para el acercamiento a la cuerda y la monta. El valor 8.45 cierra la monta y `albumPosition` añade hasta 0.49 durante la salida al álbum.
 4. En [model.js](../src/model.js) se adapta el encuadre al ancho disponible y se desplaza el centro óptico para dejar hueco al texto. [drawing.js](../src/drawing.js) controla el suelo y el paso del dibujo al material. La proyección usa la misma cámara que las piezas.
 5. Comprueba [eventos](../src/motion.js), [familias](../src/family.js) y [teléfono](../src/iphone.js) al cambiar de dirección justo en el centro de cada transición. En el teléfono, el gesto de entrada y el video dependen de la misma posición de scroll. El navegador puede tardar en decodificar el último cuadro solicitado.
 
 ## Verificación
 
-`npm run test:camara` comprueba la trayectoria en ambos sentidos, la continuidad de los 33 puntos y la salida al álbum con tres grados de avance. Esta prueba calcula los encuadres sin iniciar WebGL. Para verificar lo que se ve en pantalla, genera la exportación con `npm run build`, sirve el resultado con `npm run preview` y ejecuta `npm run test:portada` y `npm test` en otra terminal.
+`npm run test:camara` comprueba la trayectoria en ambos sentidos, la continuidad de los 36 puntos y la salida al álbum con tres grados de avance. Esta prueba calcula los encuadres sin iniciar WebGL. Para verificar lo que se ve en pantalla, genera la exportación con `npm run build`, sirve el resultado con `npm run preview` y ejecuta `npm run test:portada` y `npm test` en otra terminal.
 
 La escena se ejecuta en Three.js con modelos, animación de personajes y video propios del proyecto. Los carteles usan Lottie. El teléfono simula una grabación y la página permanece en silencio. Con movimiento reducido, el equipo está montado desde el inicio y la reproducción del video es voluntaria.

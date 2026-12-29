@@ -1,5 +1,5 @@
 """Bravío / Recorrido nocturno. No se guarda ningún cambio en el .blend de producto."""
-from math import pi, tau, sin, cos, radians, exp, sqrt
+from math import tau, sin, cos, radians
 from pathlib import Path
 import bpy, os, sys, random
 from mathutils import Vector, Quaternion, Matrix
@@ -247,19 +247,27 @@ cam=scene.camera=bpy.context.object
 cam.rotation_mode='QUATERNION'
 cam.data.dof.use_dof=True
 cam.data.dof.aperture_blades=9
-# Fotograma, radio, azimut, altura, objeto de interés, focal, inclinación, diafragma
-# Actores de Rocketbox en espacio de Blender. Todos conservan su pivote local.
+# El importador de glTF activa el primer clip. Si cada actor llega en un
+# clip propio, su acción y su ranura permanecen en una pista NLA silenciada.
 bpy.ops.import_scene.gltf(filepath=str(root / 'tmp' / 'gente' / 'rodaje.glb'))
-rider=bpy.data.objects['Jinete']
-rider.rotation_mode='XYZ'
-actor_keys=[]
-assert any(o.type == 'ARMATURE' and o.animation_data and o.animation_data.action
-           for o in rider.children_recursive), 'Falta la animación del jinete'
-for actor in [bpy.data.objects[n] for n in ('Operador','Publico','Aficionado','Animadora')]:
-    for part in (actor,*actor.children_recursive):
-        if part.type=='MESH' and part.data.shape_keys and part.data.shape_keys.key_blocks.get('Gesto'):
-            actor_keys.append((actor.name,part.data.shape_keys.key_blocks['Gesto']))
-print('Actores y gestos',[(n,key.name) for n,key in actor_keys])
+for name in ('Jinete', 'Operador', 'Publico', 'Aficionado', 'Animadora'):
+    actor = bpy.data.objects[name]
+    rig = next((obj for obj in actor.children_recursive if obj.type == 'ARMATURE'), None)
+    if not rig or not rig.animation_data:
+        raise RuntimeError(f'{name} sin esqueleto animado. Regenera rodaje.glb con --cine.')
+    anim = rig.animation_data
+    if not anim.action:
+        clips = [s for track in anim.nla_tracks for s in track.strips if s.action]
+        if len(clips) != 1:
+            raise RuntimeError(f'{name} necesita una acción de rodaje y tiene {len(clips)}.')
+        anim.action = clips[0].action
+        anim.action_slot = clips[0].action_slot
+    start, end = anim.action.frame_range
+    if start > 1.01 or abs(end - 144) > 0.01:
+        raise RuntimeError(f'{name} no sigue el reloj de rodaje a 24 fps ({start}–{end}).')
+    print('Rodaje', name, anim.action.name, start, end, flush=True)
+
+# Fotograma, radio, azimut, altura, objeto de interés, focal, inclinación, diafragma
 marks=[
     (1,2.78,81,1.57,(-.21,-.08,1.94),30,-2,1.85),
     (18,3.85,58,1.74,(-.21,-.15,1.9),30,2,1.95),
@@ -294,10 +302,6 @@ for frame in range(1,145):
         obj.keyframe_insert(data_path=key,frame=frame)
     # Oscilación vertical y giro sobre el pivote del motor, con entrada y frenado progresivos.
     roll,rocking,yaw = motor(t, True)
-    for name,key in actor_keys:
-        cycle = {'Publico':t*11.2,'Operador':t*4.55,'Aficionado':t*8+.55,'Animadora':t*14.5+.8}[name]
-        key.value = .5+.46*sin(cycle*pi)
-        key.keyframe_insert(data_path='value',frame=frame)
     base=bpy.data.objects['Rotor']
     base.rotation_mode='XYZ'
     base.rotation_euler.z=radians(yaw)

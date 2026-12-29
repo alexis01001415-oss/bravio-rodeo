@@ -35,7 +35,7 @@ La [acción de GitHub](.github/workflows/pages.yml) establece `NEXT_PUBLIC_BASE_
 | [intro.js](src/intro.js), [Motion.jsx](app/Motion.jsx) y [rancho.css](src/rancho.css) | Firma animada, ojos y llamas del toro, cartel y botones de cuero con costuras. |
 | [Telefono.jsx](app/Telefono.jsx), [iphone.js](src/iphone.js) y [hand.js](src/hand.js) | Gesto de desbloqueo, verificación simulada, cámara, giro y reencuadre de video. |
 | [assembly.js](src/assembly.js) | Secuencia de GSAP que sincroniza el cartel, la cámara, los materiales y las explicaciones. |
-| [camera-rail.mjs](src/camera-rail.mjs) | Los 33 encuadres y la curva que enlaza sus posiciones, óptica e inclinación. |
+| [camera-rail.mjs](src/camera-rail.mjs) | Los 36 encuadres y la curva que enlaza sus posiciones, óptica e inclinación. |
 | [drawing.js](src/drawing.js) | Retícula del suelo y transición entre el dibujo y el material de cada pieza. |
 | [model.js](src/model.js) | Iluminación, cámara de perspectiva, sombreado del plano, piezas y giro. |
 | [motion.js](src/motion.js) y [polvo.js](src/polvo.js) | Álbum de carteles, ilustraciones Lottie y partículas interactivas del paisaje. |
@@ -54,7 +54,7 @@ Al interactuar en la portada se inicia el visor. El cartel y el lienzo ascienden
 
 El escenario permanece fijo con CSS `sticky`. ScrollTrigger controla los primeros 8.45 pasos del montaje. La salida hacia el álbum lleva la cámara hasta 8.94. En [camera-rail.mjs](src/camera-rail.mjs) cada fila de `path` describe un encuadre. Prueba cambiar el azimut de la fila 1.93 para ver el motor desde otro ángulo.
 
-La función `blue` modifica el sombreado de los materiales de Three.js. Combina una cuadrícula sobre el objeto, la luz del contorno y un corte ascendente. Al cruzar el corte aparece el material de cada pieza. El inflable aparece desde el eje hacia los bordes, el toro y la montura bajan hasta el eje y los controles y las bocinas entran por los lados. La palanca y las bocinas tienen su propio plano. La escena carga a los [cinco adultos](studio/gente/README.md) por separado. El jinete tiene un esqueleto animado y los demás personajes interpolan gestos. El jinete y la montura comparten el pivote del toro. El arrastre modifica el ángulo de cámara. Las flechas del teclado funcionan con el visor enfocado.
+La función `blue` modifica el sombreado de los materiales de Three.js. Combina una cuadrícula sobre el objeto, la luz del contorno y un corte ascendente. Al cruzar el corte aparece el material de cada pieza. El inflable aparece desde el eje hacia los bordes, el toro y la montura bajan hasta el eje y los controles y las bocinas entran por los lados. La palanca y las bocinas tienen su propio plano. La escena carga a los [cinco adultos](studio/gente/README.md) por separado. Cada adulto tiene un esqueleto animado. Los cinco comparten la pista de tiempo del motor. El jinete y la montura comparten el pivote del toro. El arrastre modifica el ángulo de cámara. Las flechas del teclado funcionan con el visor enfocado.
 
 ![Montaje del equipo](public/3d/bravio.webp)
 
@@ -64,7 +64,7 @@ El archivo GLB del equipo pesa 2,30 MB y usa Meshopt. Las cuatro patas, el motor
 
 El nodo Motor se queda en el suelo. Rotor gira y Cabezal dirige el apoyo de la montura. El desplazamiento de la montura se calcula en el espacio local de la articulación y después se transforma al espacio de la escena. El mismo cálculo se usa para animar el [video en Blender](studio/ae/camera.py). Consulta la [guía del equipo](studio/blender/README.md) para ver las fuentes y los límites de este modelo.
 
-La [coreografía de la monta](studio/gente/monta.py) calcula la reacción del jinete a los cambios de dirección y de inclinación. `bindRide` sincroniza el motor y la animación de los huesos con el scroll. Para el público y el operador, `bindActor` aplica a la vez el mismo peso a todas las primitivas de una persona. Comprueba las costuras y apoyos con `node studio/gente/revisar.mjs`. En la escena infantil dos personajes comparten el mismo reloj. Las palmas se encuentran cuando la influencia de Gesto llega a 1.
+La [coreografía de la monta](studio/gente/monta.py) calcula la reacción del jinete a los cambios de dirección e inclinación. En [el primer plano de la cuerda](https://alexis01001415-oss.github.io/bravio-rodeo/#jinete), avanza poco a poco y observa los dedos de la mano izquierda. La cámara sigue la trenza mientras la mano derecha recupera el equilibrio. El operador, las palmas y los saltos del público siguen la misma línea de tiempo con retardos distintos. En la escena familiar el niño flexiona las rodillas antes de encontrarse con la palma de su mamá. Ejecuta `npm run test:personajes` para comprobar apoyos, costuras y contactos en las mallas de producción.
 
 Los [carteles de eventos](studio/ae/carteles.py) se separan en papel, rayos, destellos y motivos. La posición de cada cartel en pantalla determina el fotograma de Lottie. En el cierre, el formulario usa `position: sticky` y el pie sube por encima. El límite de desplazamiento de la sección tiene en cuenta los formularios más altos que la ventana.
 
