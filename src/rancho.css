@@ -219,6 +219,11 @@
 #toro {
   top: 200svh;
 }
+#jinete {
+  position: absolute;
+  top: 775svh;
+  pointer-events: none;
+}
 .stage {
   background: var(--papel);
 }
@@ -533,6 +538,7 @@ html:not(.loading) .is-live .model canvas {
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  #jinete,
   #toro {
     top: 100svh;
   }

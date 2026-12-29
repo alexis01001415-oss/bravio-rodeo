@@ -26,10 +26,13 @@ Para renderizar el AEP existente y comprimir los 144 fotogramas, ejecuta estos d
 & $py studio/ae/encode.py web
 ```
 
-Si quieres cambiar la trayectoria de la cámara, edita la tabla `marks` de `camera.py`. Sus columnas corresponden al fotograma, radio de la órbita, azimut, altura, punto de interés, distancia focal, inclinación y apertura. El script importa `public/3d/gente.glb` y anima las claves de forma `Gesto` de los cinco personajes. Usa Cycles con 21 muestras de forma predeterminada. Para repetir el pase de esta revisión usa `$env:SAMPLES='17'` en PowerShell. El teléfono, su visor y el reencuadre para pantallas verticales se controlan en [iphone.js](../../src/iphone.js). Este proceso usa la escena 3D en memoria y reemplaza los archivos generados. Conserva una copia de cualquier edición manual antes de reconstruir los proyectos.
+Si quieres cambiar la trayectoria de la cámara, edita la tabla `marks` de `camera.py`. Sus columnas corresponden al fotograma, radio de la órbita, azimut, altura, punto de interés, distancia focal, inclinación y apertura. Antes de renderizar en Blender, descarga los [avatares de Rocketbox](../gente/README.md) y genera la toma con `--cine`. La cámara importa `tmp/gente/rodaje.glb` con la animación del jinete. La inclinación del toro y las reacciones del cuerpo usan las mismas curvas de [monta.py](../gente/monta.py). El operador y los tres espectadores mantienen sus claves de forma `Gesto`. Usa Cycles con 21 muestras de forma predeterminada. Para repetir el pase de esta revisión usa `$env:SAMPLES='17'` en PowerShell. El teléfono, su visor y el reencuadre para pantallas verticales se controlan en [iphone.js](../../src/iphone.js). Este proceso usa la escena 3D en memoria y reemplaza los archivos generados. Conserva una copia de cualquier edición manual antes de reconstruir los proyectos.
 
 ```powershell
-& "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe" -b --factory-startup studio/blender/bravio.blend -P studio/ae/camera.py
+& .\studio\gente\originales.ps1
+$blender = "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe"
+& $blender -b --factory-startup --python-exit-code 1 -P studio/gente/actores.py -- --cine
+& $blender -b --factory-startup studio/blender/bravio.blend --python-exit-code 1 -P studio/ae/camera.py
 & $py studio/ae/encode.py source
 & $py studio/ae/bridge.py rodeo
 & $py studio/ae/portable.py

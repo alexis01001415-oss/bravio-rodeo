@@ -24,8 +24,12 @@ const keys = [
   [5.67, -0.29, 0.67, 1.46, 1.22, 1.06, 2.973],
   [6.13, 0.27, 0.21, 1.49, 2.4, 1.13, 2.969],
   [6.39, 0.45, 0.15, 1.46, 2.37, 1.15, 2.969],
-  [7.05, -0.82, 0.195, 4.02, 4.39, 1.65, 0],
-  [7.7, -1.19, 0.14, 3.85, 4.25, 1.66, -0.08],
+  // Al cerrar los dedos vemos la cuerda de perfil. Después abrimos el
+  // encuadre para incluir el arco del brazo y el contrapeso de las botas.
+  [6.78, -0.54, 0.178, 2.64, 2.86, 1.86, -0.22],
+  [7.064, -1.655, 0.16, 3.39, 3.62, 1.8, -0.08],
+  [7.39, -1.49, 0.106, 3.18, 3.45, 1.89, -0.03],
+  [7.7, -1.03, 0.171, 3.55, 3.82, 1.76, -0.08],
   [8.23, -0.25, 0.48, 9.27, 6.52, 1.17, 0],
   [8.45, -0.39, 0.405, 9.38, 6.6, 1.2, 0],
 ]
@@ -110,6 +114,31 @@ export function bindActor(root, shadows = false) {
   }
 }
 
+// La animación se evalúa en el tiempo absoluto de la cámara, incluso si se
+// invierte la rueda. El plato y el cuerpo usan exactamente las mismas muestras.
+export function bindRide(people, clip, { start, end, motor }) {
+  const mixer = new THREE.AnimationMixer(people)
+  const action = mixer.clipAction(clip).play()
+  action.paused = true
+  action.setLoop(THREE.LoopOnce, 1)
+  action.clampWhenFinished = true
+  return {
+    sample(p, angles) {
+      const t = THREE.MathUtils.clamp((p - start) / (end - start), 0, 1)
+      action.time = t * clip.duration
+      mixer.update(0)
+      const sample = t * (motor.length - 1)
+      const i = Math.min(Math.floor(sample), motor.length - 2)
+      const axis = (k) => THREE.MathUtils.lerp(motor[i][k], motor[i + 1][k], sample - i)
+      angles.set(axis(0), axis(1), axis(2), 'YZX')
+    },
+    dispose() {
+      mixer.stopAllAction()
+      mixer.uncacheRoot(people)
+    },
+  }
+}
+
 export async function createModel(holder, signal, firstFrame) {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('webgl2', {
@@ -118,9 +147,12 @@ export async function createModel(holder, signal, firstFrame) {
     powerPreference: 'high-performance',
   })
   if (!context) throw new Error('WebGL 2 no disponible')
-  const { scene: kit } = await new GLTFLoader()
-    .setMeshoptDecoder(MeshoptDecoder)
-    .loadAsync('./3d/bravio.glb?v=6')
+  const getPeople = () => new GLTFLoader().loadAsync('./3d/gente.glb?v=7')
+  // En el enlace de la monta deben entrar juntos el equipo y el jinete.
+  const [{ scene: kit }, prefetched] = await Promise.all([
+    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./3d/bravio.glb?v=6'),
+    location.hash === '#jinete' ? getPeople().catch(() => null) : null,
+  ])
   if (signal.aborted) return
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -244,9 +276,13 @@ export async function createModel(holder, signal, firstFrame) {
     if (peopleRequested) return
     peopleRequested = true
     try {
-      const { scene: people } = await new GLTFLoader().loadAsync('./3d/gente.glb?v=6')
+      const { scene: people, animations, userData } = prefetched ?? (await getPeople())
       if (signal.aborted) return
-      cast = { people, actors: people.children.map((actor) => bindActor(actor, true)) }
+      cast = {
+        people,
+        ride: bindRide(people, THREE.AnimationClip.findByName(animations, 'Monta'), userData),
+        actors: people.children.map((actor) => bindActor(actor, true)),
+      }
       scene.add(people)
       shadowStep = -1
       holder.dataset.people = 'ready'
@@ -320,17 +356,11 @@ export async function createModel(holder, signal, firstFrame) {
       seat = ease(p, 4.08, 4.54)
     const external = ease(p, 4.76, 5.25)
     const unfold = ease(p, 0.535, 0.955)
-    // Dos movimientos con un pivote común. El asiento no se comprime al aterrizar.
-    const ride = ease(p, 6.58, 6.99) * (1 - 0.71 * ease(p, 7.97, 8.45))
-    const phase = (p - 6.62) * Math.PI
-    const swing = phase * 3.14 - 0.59 * Math.sin(phase * 2.2)
-    const yawRide = ride * (0.94 * Math.sin(swing) - 0.17 * Math.sin(phase * 5.1) - 0.22)
-    const tilt =
-      ride * (0.24 * Math.sin(phase * 4.86 + 0.44) + 0.063 * Math.sin(phase * 9.72)) - show * 0.085
-    const roll = show * 0.038 + ride * 0.109 * Math.sin(phase * 3.2 + 0.72)
-    angles.set(roll, yawRide, tilt, 'YZX')
+    if (p > 3.7 && !peopleRequested) loadPeople()
+    if (cast && p >= 6.42) cast.ride.sample(p, angles)
+    else angles.set(show * 0.038, 0, -show * 0.085, 'YZX')
     joint.setFromEuler(angles)
-    if (rotor) rotor.rotation.y = yawRide
+    if (rotor) rotor.rotation.y = angles.y
     if (head) head.quaternion.copy(joint)
     deck.set(0, 0.2, 0).applyQuaternion(joint).add(pivot)
     shadow.material.opacity = 1 - ease(p, 0.26, 0.62)
@@ -360,7 +390,6 @@ export async function createModel(holder, signal, firstFrame) {
         ease(p, at, at + (i === 1 ? 0.56 : 0.35)),
       )
     })
-    if (p > 3.7 && !peopleRequested) loadPeople()
     if (cast) {
       const { people, actors } = cast
       people.visible = p > 6.42
@@ -373,7 +402,6 @@ export async function createModel(holder, signal, firstFrame) {
           if (root.name === 'Jinete') {
             root.position.copy(deck)
             root.quaternion.copy(joint)
-            actor.pose(0.49 + 0.465 * Math.sin(phase * 4.86 - 0.38))
           } else if (root.name === 'Operador') {
             actor.pose(0.48 + 0.48 * Math.sin(t * 6.7))
           } else {
@@ -458,12 +486,16 @@ export async function createModel(holder, signal, firstFrame) {
       cancelAnimationFrame(raf)
       sizing.disconnect()
       watching.disconnect()
+      cast?.ride.dispose()
+      const skeletons = new Set()
       scene.traverse((node) => {
+        if (node.isSkinnedMesh) skeletons.add(node.skeleton)
         if (!node.isMesh) return
         node.geometry.dispose()
         for (const value of Object.values(node.material)) if (value?.isTexture) value.dispose()
         node.material.dispose()
       })
+      skeletons.forEach((skeleton) => skeleton.dispose())
       envMap.dispose()
       key.shadow.dispose()
       renderer.dispose()

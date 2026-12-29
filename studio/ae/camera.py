@@ -5,6 +5,9 @@ import bpy, os, sys, random
 from mathutils import Vector, Quaternion, Matrix
 
 root = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(root / "studio" / "gente"))
+from monta import motor
+
 out = root / 'tmp' / 'ae' / 'frames'
 out.mkdir(exist_ok=True, parents=True)
 scene = bpy.context.scene
@@ -246,19 +249,21 @@ cam.data.dof.use_dof=True
 cam.data.dof.aperture_blades=9
 # Fotograma, radio, azimut, altura, objeto de interés, focal, inclinación, diafragma
 # Actores de Rocketbox en espacio de Blender. Todos conservan su pivote local.
-bpy.ops.import_scene.gltf(filepath=str(root / 'public' / '3d' / 'gente.glb'))
+bpy.ops.import_scene.gltf(filepath=str(root / 'tmp' / 'gente' / 'rodaje.glb'))
 rider=bpy.data.objects['Jinete']
 rider.rotation_mode='XYZ'
 actor_keys=[]
-for actor in [rider]+[bpy.data.objects[n] for n in ('Operador','Publico','Aficionado','Animadora')]:
+assert any(o.type == 'ARMATURE' and o.animation_data and o.animation_data.action
+           for o in rider.children_recursive), 'Falta la animación del jinete'
+for actor in [bpy.data.objects[n] for n in ('Operador','Publico','Aficionado','Animadora')]:
     for part in (actor,*actor.children_recursive):
         if part.type=='MESH' and part.data.shape_keys and part.data.shape_keys.key_blocks.get('Gesto'):
             actor_keys.append((actor.name,part.data.shape_keys.key_blocks['Gesto']))
 print('Actores y gestos',[(n,key.name) for n,key in actor_keys])
 marks=[
-    (1,4.53,81,1.24,(-.23,-.23,1.72),28,-2,1.5),
-    (18,4.04,58,1.74,(-.28,-.17,1.8),30,2,1.8),
-    (34,3.89,45,2.15,(-.22,0,1.76),32,3.2,2.45),
+    (1,2.78,81,1.57,(-.21,-.08,1.94),30,-2,1.85),
+    (18,3.85,58,1.74,(-.21,-.15,1.9),30,2,1.95),
+    (34,3.89,45,2.15,(-.22,0,1.87),32,3.2,2.45),
     (48,5.12,67,2.99,(-.11,0,1.64),31,3,3.3),
     (67,4.68,106,5.62,(0,0,.92),29,4,4.6),
     (86,1.8,98,10.5,(0,0,.47),28,1,5.6),
@@ -288,12 +293,9 @@ for frame in range(1,145):
     for obj,key in [(cam,'location'),(cam,'rotation_quaternion'),(cam.data,'lens'),(cam.data.dof,'focus_distance'),(cam.data.dof,'aperture_fstop')]:
         obj.keyframe_insert(data_path=key,frame=frame)
     # Oscilación vertical y giro sobre el pivote del motor, con entrada y frenado progresivos.
-    w=sin(pi*t)**1.3
-    rocking=w*(13.6*sin(12*pi*t)+3.3*sin(24*pi*t))+.8
-    yaw=48*exp(-((frame-1)/20)**2)+w*(56*sin(5*pi*t)-10*sin(10*pi*t))
-    roll=w*(6.9*sin(9*pi*t))
+    roll,rocking,yaw = motor(t, True)
     for name,key in actor_keys:
-        cycle = {'Jinete':t*12-.22,'Publico':t*11.2,'Operador':t*4.55,'Aficionado':t*8+.55,'Animadora':t*14.5+.8}[name]
+        cycle = {'Publico':t*11.2,'Operador':t*4.55,'Aficionado':t*8+.55,'Animadora':t*14.5+.8}[name]
         key.value = .5+.46*sin(cycle*pi)
         key.keyframe_insert(data_path='value',frame=frame)
     base=bpy.data.objects['Rotor']

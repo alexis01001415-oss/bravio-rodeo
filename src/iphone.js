@@ -141,8 +141,8 @@ export function initPhone(reduce, signal) {
   function prepare() {
     if (video.hasAttribute('src')) return
     video.preload = 'auto'
-    video.poster = './media/rodeo.jpg?v=6'
-    video.src = './media/rodeo.mp4?v=6'
+    video.poster = './media/rodeo.jpg?v=7'
+    video.src = './media/rodeo.mp4?v=7'
     video.load()
   }
   // Durante un desplazamiento rápido, se conserva el fotograma solicitado más reciente.

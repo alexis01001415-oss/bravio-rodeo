@@ -1,6 +1,6 @@
 # Bravío · Renta de toro mecánico
 
-[Visitar la web](https://alexis01001415-oss.github.io/bravio-rodeo/) · [Montaje 3D](https://alexis01001415-oss.github.io/bravio-rodeo/#toro) · [Cámara](https://alexis01001415-oss.github.io/bravio-rodeo/#accion) · [Cotizador](https://alexis01001415-oss.github.io/bravio-rodeo/#cotizar) · [Preguntas](https://alexis01001415-oss.github.io/bravio-rodeo/#preguntas)
+[Visitar la web](https://alexis01001415-oss.github.io/bravio-rodeo/) · [Montaje 3D](https://alexis01001415-oss.github.io/bravio-rodeo/#toro) · [Jinete](https://alexis01001415-oss.github.io/bravio-rodeo/#jinete) · [Cámara](https://alexis01001415-oss.github.io/bravio-rodeo/#accion) · [Cotizador](https://alexis01001415-oss.github.io/bravio-rodeo/#cotizar) · [Preguntas](https://alexis01001415-oss.github.io/bravio-rodeo/#preguntas)
 
 Bravío es una marca ficticia de Ciudad de México. El sitio funciona sin sonido. Pasa el puntero por el toro del encabezado y baja lentamente hasta el plano azul. Puedes arrastrar el modelo para verlo desde otro ángulo. Al llegar al teléfono, prueba invertir el desplazamiento a mitad de la toma. En [el turno de los peques](https://alexis01001415-oss.github.io/bravio-rodeo/#peques) acompaña al niño y a su mamá hasta que chocan las palmas. La [pregunta sobre el espacio](https://alexis01001415-oss.github.io/bravio-rodeo/#lugar) conserva las medidas de la cama.
 
@@ -50,7 +50,7 @@ Al interactuar en la portada se inicia el visor. El cartel y el lienzo ascienden
 
 La sección combina un escenario fijo con CSS `sticky` y una trayectoria que ScrollTrigger convierte en valores entre 0 y 8.45. En [model.js](src/model.js) cada fila de `keys` describe un encuadre. Prueba cambiar el azimut de la fila 1.96 para ver el motor desde otro ángulo.
 
-La función `blue` modifica el sombreado de los materiales de Three.js. Combina una cuadrícula sobre el objeto, la luz del contorno y un corte ascendente. Al cruzar el corte aparece el material de cada pieza. El inflable crece, el toro y la montura bajan hasta el eje y los controles y las bocinas entran por los lados. La palanca y las bocinas tienen su propio plano. La escena carga a los [cinco adultos](studio/gente/README.md) por separado y anima sus gestos mediante interpolación de poses. El jinete y la montura comparten el pivote del toro. El arrastre modifica el ángulo de cámara. Las flechas del teclado funcionan con el visor enfocado.
+La función `blue` modifica el sombreado de los materiales de Three.js. Combina una cuadrícula sobre el objeto, la luz del contorno y un corte ascendente. Al cruzar el corte aparece el material de cada pieza. El inflable crece, el toro y la montura bajan hasta el eje y los controles y las bocinas entran por los lados. La palanca y las bocinas tienen su propio plano. La escena carga a los [cinco adultos](studio/gente/README.md) por separado. El jinete tiene un esqueleto animado y los demás personajes interpolan gestos. El jinete y la montura comparten el pivote del toro. El arrastre modifica el ángulo de cámara. Las flechas del teclado funcionan con el visor enfocado.
 
 ![Montaje del equipo](public/3d/bravio.webp)
 
@@ -60,7 +60,7 @@ El archivo GLB del equipo pesa 2,30 MB y usa Meshopt. Las cuatro patas, el motor
 
 El nodo Motor se queda en el suelo. Rotor gira y Cabezal dirige el apoyo de la montura. El desplazamiento de la montura se calcula en el espacio local de la articulación y después se transforma al espacio de la escena. El mismo cálculo se usa para animar el [video en Blender](studio/ae/camera.py). Consulta la [guía del equipo](studio/blender/README.md) para ver las fuentes y los límites de este modelo.
 
-En la versión anterior cada material de los personajes recibía una fase de movimiento distinta. Ahora `bindActor` aplica a la vez el mismo peso a todas las primitivas de una persona. Comprueba las costuras y apoyos con `node studio/gente/revisar.mjs`. En la escena infantil dos personajes comparten el mismo reloj. Las palmas se encuentran cuando la influencia de Gesto llega a 1.
+La [coreografía de la monta](studio/gente/monta.py) calcula la reacción del jinete a los cambios de dirección y de inclinación. `bindRide` sincroniza el motor y la animación de los huesos con el scroll. Para el público y el operador, `bindActor` aplica a la vez el mismo peso a todas las primitivas de una persona. Comprueba las costuras y apoyos con `node studio/gente/revisar.mjs`. En la escena infantil dos personajes comparten el mismo reloj. Las palmas se encuentran cuando la influencia de Gesto llega a 1.
 
 Los [carteles de eventos](studio/ae/carteles.py) se separan en papel, rayos, destellos y motivos. La posición de cada cartel en pantalla determina el fotograma de Lottie. En el cierre, el formulario usa `position: sticky` y el pie sube por encima. El límite de desplazamiento de la sección tiene en cuenta los formularios más altos que la ventana.
 

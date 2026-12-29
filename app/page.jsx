@@ -45,7 +45,7 @@ const chapters = [
     'Dos bocinas sobre tripié para la música y el llamado a pista. Tus cuates se encargan de los gritos.',
   ],
   [
-    6.63,
+    6.47,
     'Se busca',
     'valiente',
     'Una mano en la cuerda, la otra arriba. A ver si te dura esa sonrisita cuando el toro cambie de rumbo.',
@@ -63,6 +63,7 @@ function Ruedo() {
     <>
       <div className="experience">
         <div id="toro"></div>
+        <div id="jinete" aria-hidden="true"></div>
         <div className="stage">
           <section className="cover" aria-label="Bravío, renta de toro mecánico">
             <div className="playbill">

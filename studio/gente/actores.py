@@ -14,6 +14,11 @@ from mathutils import Quaternion as Q
 from mathutils import Vector as V
 
 root = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from esqueleto import animate, snapshot
+from monta import END, FILM_FRAMES, START, WEB_FRAMES, motor, reaction
+
+film = "--cine" in sys.argv
 work = root / "tmp" / "gente"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.context.scene.render.image_settings.quality = 88
@@ -76,14 +81,12 @@ def arm(side, target, pole, fingers, roll, curl=0):
     rotate(s + "Hand", q(V(fingers).normalized(), roll))
     if curl:
         normal = (pos(s + "Finger4") - pos(s + "Finger1")).normalized()
-        if side == "L" and curl > 0.6:
+        if side == "L" and (name == "Jinete" or curl > 0.6):
             axis = V(fingers).normalized()
             right = V((0.968, 0.239, 0))
             target = (right - axis * axis.dot(right)).normalized()
             current = (normal - axis * axis.dot(normal)).normalized()
-            rotate(
-                s + "Hand", Q(axis, atan2(axis.dot(current.cross(target)), current.dot(target)))
-            )
+            rotate(s + "Hand", Q(axis, atan2(axis.dot(current.cross(target)), current.dot(target))))
             normal = -target
         for i in range(1, 5):
             digit = s + "Finger" + str(i)
@@ -97,43 +100,84 @@ def stand():
         aim(s + "Calf", s + "Foot", (0.035 * d, 0.015, -0.385))
 
 
-# Posar en el eje local del FBX y convertir después al espacio del ruedo.
-# El agarre se resuelve en ambas posturas con el mismo punto de la cuerda.
-def rider(t):
-    pelvis = pos("Pelvis")
-    # El muslo cuelga de Spine en el FBX original. El gesto debe partir de Spine1.
-    rotate("Spine", rot(13, 4, 5))
-    rotate("Spine1", rot(11 - 15 * t, -2 + 8 * t, -5 + 5 * t))
-    for s, d in [("L ", 1), ("R ", -1)]:
-        aim(s + "Thigh", s + "Calf", (0.306 * d, -0.224, -0.102))
-        aim(s + "Calf", s + "Foot", (0.022 * d, 0.157, -0.39))
-        # Mantener las botas apuntando hacia el morro y los talones bajos.
-        rotate(s + "Foot", rest[s + "Foot"] @ get(s + "Foot").matrix.to_quaternion().inverted())
-        rotate(s + "Foot", rot(9, 0, d * 8))
-    rotate("Head", rot(-19 + 8 * t, -6 * t, 12 + 11 * t))
-    rotate("MJaw", rot(4 + 4 * t, 0, 0))
-    for side in ["L", "R"]:
-        get(side + "MouthCorner").location += (
-            rig.matrix_world.to_quaternion() @ get(side + "MouthCorner").matrix.to_quaternion()
-        ).inverted() @ V((0.48 if side == "L" else -0.48, 0.36, 0.62 + 0.21 * t))
+def rider(m):
+    # El centro usado por world() es siempre el de reposo. El desplazamiento
+    # del jinete no arrastra el punto de contacto sobre la cuerda.
+    pelvis = get("Pelvis")
+    mat = pelvis.matrix.copy()
+    mat.translation += rig.matrix_world.inverted().to_3x3() @ V((m.hips, m.slide, m.lift))
+    pelvis.matrix = mat
     update()
-    leftw = V((-0.168, -0.039, 1.941)) - V(seat)
+    rotate("Spine", rot(12 + 3 * m.kick, m.side * 0.16, m.twist * 0.12))
+    for s, d in [("L ", 1), ("R ", -1)]:
+        aim(
+            s + "Thigh",
+            s + "Calf",
+            (0.309 * d - m.hips, -0.224 - 0.033 * m.kick, -0.102 - m.lift + d * 0.021 * m.turn),
+        )
+        aim(
+            s + "Calf",
+            s + "Foot",
+            (0.023 * d + 0.018 * m.sway, 0.127 + 0.142 * m.kick + d * 0.054 * m.turn, -0.39),
+        )
+        rotate(s + "Foot", rest[s + "Foot"] @ get(s + "Foot").matrix.to_quaternion().inverted())
+        rotate(s + "Foot", rot(8 - m.kick * 12, 0, d * 9 + 5 * m.turn))
+
+    # Los muslos nacen de Spine y las clavículas de Neck en este avatar.
+    # Repartir la flexión entre dos vértebras permite estabilizar la mirada.
+    for joint, fraction in (("Spine1", 0.57), ("Spine2", 0.43)):
+        rotate(
+            joint,
+            rot(
+                (m.lean - 12 - 3 * m.kick) * fraction,
+                m.side * 0.84 * fraction,
+                m.twist * 0.88 * fraction,
+            ),
+        )
+    rotate("Head", rot(m.nod - m.lean, m.bank - m.side, m.glance - m.twist))
+    smile(0.22 + m.effort * 0.7 + m.release * 0.35)
+
+    # Primero alcanzar, luego cerrar los dedos. Mientras dura la monta el
+    # pulgar se opone a la palma y la muñeca queda fija en el espacio de la silla.
+    goal = V((-0.168, -0.039, 1.941)) + V((0.092, -0.054, 0.129)) * m.reach
+    wrist = center + turn.inverted() @ (goal - base)
+    rotate("L Clavicle", rot(0, 7 + m.effort * 4, -9))
+    span = (wrist - pos("L UpperArm")).length
+    if span > 0.53:
+        # Protracción del hombro en el extremo del giro.
+        rotate("L Clavicle", rot(0, (span - 0.53) * 280, -(span - 0.53) * 140))
     arm(
         "L",
-        pelvis + V((-leftw.y, leftw.x, leftw.z)),
-        (0.85, 0.32, -0.43),
+        wrist,
+        (0.86, 0.47 + 0.2 * m.kick, -0.34),
         (0.004, -0.076, -0.04),
         -51,
-        0.92,
+        0.92 - 0.78 * m.loose,
     )
-    rotate("R Clavicle", rot(0, 18 + 7 * t, -5))
+    rotate("L Finger0", rot(0, 9 * m.loose, 10 * m.loose))
+    err = (wrist - pos("L Hand")).length
+    assert err < 0.0001, ("Fuera de alcance", span, err, m)
+
+    # Se conserva una flexión real del codo en todo el arco de contrapeso.
+    lift = m.high
+    rotate("R Clavicle", rot(-4, 5 + lift * 17, -6 + m.sweep * 7))
+    az = radians(-12 + 26 * lift + 40 * m.sweep)
+    el = radians(-40 + 96 * lift + 43 * m.flare - 49 * m.brace - 16 * m.release)
+    direction = V((-cos(el) * cos(az), cos(el) * sin(az), sin(el)))
+    target = pos("R UpperArm") + direction * (
+        0.435 + 0.068 * lift + 0.026 * m.effort - 0.068 * m.brace
+    )
     arm(
         "R",
-        pelvis + V((-0.645 + 0.188 * t, 0.16 - 0.245 * t, 0.856 + 0.255 * t)),
-        (-0.62, 0.75, -0.26),
-        (-0.034 + 0.071 * t, 0.048 - 0.112 * t, 0.151),
-        21,
-        0.11,
+        target,
+        (-0.48, 0.89, -0.71),
+        (
+            -0.064 + lift * 0.066 + 0.045 * m.flare - 0.101 * m.brace,
+            -0.075 + m.sweep * 0.031,
+            0.039 + 0.105 * lift - 0.068 * m.brace,
+        ),
+        11 + 26 * m.sweep,
+        0.34 - 0.19 * lift + 0.24 * m.brace + 0.65 * m.release,
     )
 
 
@@ -391,9 +435,7 @@ for name, char, angle, pivot, pose in roster:
     rig = next(o for o in new if o.type == "ARMATURE")
     model = next(o for o in new if o.type == "MESH")
     prefix = next(b.name[:6] for b in rig.pose.bones if b.name.endswith(" Pelvis"))
-    next(
-        mod for mod in model.modifiers if mod.type == "ARMATURE"
-    ).use_deform_preserve_volume = True
+    next(mod for mod in model.modifiers if mod.type == "ARMATURE").use_deform_preserve_volume = True
     rest = {b.name[6:]: b.matrix.to_quaternion() for b in rig.pose.bones}
     print("Actor", name, "Pies", min(v.z for v in coordinates(model)), "Ojos", pos("LEye"))
     base = V(seat) if name == "Jinete" else V(pivot)
@@ -410,9 +452,9 @@ for name, char, angle, pivot, pose in roster:
             mat(name + "_" + label, (1, 1, 1), 0.64, next(src.glob("*_" + label + "_color.tga")))
         )
 
-    # Muestrear los dos gestos en la misma topología para interpolarlos en la web.
+    # El jinete conserva su esqueleto. Los espectadores usan un solo gesto.
     shapes = []
-    for t in [0, 1]:
+    for t in [reaction(0.97)] if name == "Jinete" else [0, 1]:
         for b in rig.pose.bones:
             b.matrix_basis = M.Identity(4)
         update()
@@ -470,7 +512,7 @@ for name, char, angle, pivot, pose in roster:
             ]
         )
     geom.from_pydata(shapes[0], [], facets)
-    obj = bpy.data.objects.new(name, geom)
+    obj = bpy.data.objects.new("Vaquero" if name == "Jinete" else name, geom)
     bpy.context.collection.objects.link(obj)
     obj.location = V(pivot)
     for m in materials:
@@ -482,20 +524,48 @@ for name, char, angle, pivot, pose in roster:
     for i, l in enumerate(model.data.uv_layers.active.data):
         uv.data[i].uv = l.uv
     geom.update()
-    obj.shape_key_add(name="Base")
-    key = obj.shape_key_add(name="Gesto")
-    for v, co in zip(key.data, shapes[1]):
-        v.co = co
+    if name == "Jinete":
+        transform = (
+            M.Translation(base - V(pivot))
+            @ turn.to_matrix().to_4x4()
+            @ M.Translation(-center)
+            @ rig.matrix_world
+        )
+        bind = snapshot(rig, transform)
+        count = FILM_FRAMES + 1 if film else WEB_FRAMES
+        frames = []
+        for frame in range(count):
+            for bone in rig.pose.bones:
+                bone.matrix_basis = M.Identity(4)
+            update()
+            # El importador glTF arranca en 0 y el rodaje de cámara en 1.
+            t = max(0, frame - 1) / (FILM_FRAMES - 1) if film else frame / (count - 1)
+            rider(reaction(t, film))
+            frames.append(snapshot(rig, transform))
+            if frame % 24 == 0:
+                print("Monta", frame, "de", count, flush=True)
+        animate(obj, rig, model, bind, frames, prefix)
+    else:
+        obj.shape_key_add(name="Base")
+        key = obj.shape_key_add(name="Gesto")
+        for v, co in zip(key.data, shapes[1]):
+            v.co = co
 
     for o in new:
         bpy.data.objects.remove(o, do_unlink=True)
 update()
-path = work / ("familia.glb" if familia else "actores.glb")
+path = work / ("familia.glb" if familia else "cine.glb" if film else "actores.glb")
+# Cada FBX importado puede cambiar el reloj de la escena.
+bpy.context.scene.render.fps = 24
+bpy.context.scene.render.fps_base = 1.0
 bpy.ops.export_scene.gltf(
     filepath=str(path),
     export_format="GLB",
     export_yup=True,
-    export_animations=False,
+    export_animations=not familia,
+    export_frame_range=True,
+    export_force_sampling=True,
+    export_animation_mode="ACTIONS",
     export_morph=True,
     export_morph_normal=True,
     export_image_format="AUTO",
@@ -506,12 +576,22 @@ raw = path.read_bytes()
 header = json.loads(raw[20 : 20 + struct.unpack_from("<I", raw, 12)[0]])
 rest = raw[20 + struct.unpack_from("<I", raw, 12)[0] :]
 header["asset"]["copyright"] = (root / "studio/gente/LICENSE-ROCKETBOX.md").read_text()
+if not familia and not film:
+    # Las muestras del plato y las del cuerpo se generan con el mismo reloj.
+    # Orden YZX de Three.js, con el cambio Z vertical → Y vertical de glTF.
+    def drive(i):
+        roll, pitch, yaw = motor(i / (WEB_FRAMES - 1), False)
+        return [round(radians(a), 7) for a in (roll, yaw, -pitch)]
+
+    header["extras"] = {"start": START, "end": END, "motor": [drive(i) for i in range(WEB_FRAMES)]}
 for m in header["materials"]:
     if "opacity" in m["name"]:
         m.update(alphaMode="MASK", alphaCutoff=0.43, doubleSided=True)
 payload = json.dumps(header, separators=(",", ":")).encode()
 payload += b" " * ((-len(payload)) % 4)
 dest = root / "public/3d" / ("familia.glb" if familia else "gente.glb")
+if film:
+    dest = work / "rodaje.glb"
 dest.write_bytes(
     struct.pack("<4sIII4s", b"glTF", 2, 20 + len(payload) + len(rest), len(payload), b"JSON")
     + payload
