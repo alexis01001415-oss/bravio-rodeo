@@ -18,5 +18,5 @@ else:
     assert len(frames)==144, f'Faltan fotogramas del máster ({len(frames)}/144)'
     transcode('-framerate','24','-start_number',str(int(frames[0].stem[-4:])),
               '-i',tmp/'finish'/'master-%04d.tif','-an','-c:v','libx264','-g','5',
-              '-bf','0','-preset','slow','-crf','19','-pix_fmt','yuv420p','-movflags','+faststart',video/'rodeo.mp4')
+              '-bf','0','-preset','slow','-crf','22','-pix_fmt','yuv420p','-movflags','+faststart',video/'rodeo.mp4')
     transcode('-i',video/'rodeo.mp4','-frames:v','1','-q:v','2',video/'rodeo.jpg')

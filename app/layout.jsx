@@ -6,6 +6,7 @@ import '../src/rancho.css'
 import '../src/iphone.css'
 import '../src/verbena.css'
 import '../src/camara.css'
+import '../src/ocaso.css'
 
 const url = 'https://alexis01001415-oss.github.io/bravio-rodeo/'
 const title = 'Bravío — Renta de toro mecánico en CDMX'
@@ -25,7 +26,7 @@ export const metadata = {
     images: [url + 'media/rodeo.jpg'],
   },
 }
-export const viewport = { themeColor: '#f8edda' }
+export const viewport = { themeColor: '#231116' }
 export default function RootLayout({ children }) {
   return (
     <html lang="es-MX" suppressHydrationWarning>

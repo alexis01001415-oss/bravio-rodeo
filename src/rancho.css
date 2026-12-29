@@ -219,11 +219,6 @@
 #toro {
   top: 200svh;
 }
-#jinete {
-  position: absolute;
-  top: 813svh;
-  pointer-events: none;
-}
 .stage {
   background: var(--papel);
 }
@@ -231,133 +226,18 @@
   position: absolute;
   inset: 0;
   background: radial-gradient(ellipse at center, #fff8e8 0, #f8edda 82%);
-  opacity: var(--paper-light, 1);
+  opacity: 0;
 }
 .cover {
   pointer-events: none;
   z-index: 2;
   color: var(--ink);
 }
-.playbill,
-.playbill h1 {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  font-weight: 500;
-}
-.opening,
-.punchline {
-  position: absolute;
-  left: 0;
-  right: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  white-space: nowrap;
-}
-.opening {
-  top: 12.6svh;
-  gap: 0.59em;
-  font: 400 min(2.42vw, 4.1svh)/1.1 var(--display);
-  letter-spacing: 0.075em;
-  text-transform: uppercase;
-}
-.opening i {
-  display: block;
-  position: relative;
-  height: 2px;
-  width: 2.3em;
-  background: currentColor;
-}
-.opening i:before {
-  content: '';
-  position: absolute;
-  width: 0.31em;
-  height: 0.31em;
-  background: currentColor;
-  transform: translate(-50%, -50%) rotate(45deg);
-  top: 50%;
-}
-.opening i:last-child {
-  transform: rotate(180deg);
-}
-.horn-type {
-  position: absolute;
-  top: 20svh;
-  left: 50%;
-  margin-left: calc(min(84vw, 147svh) * -0.5);
-  width: min(84vw, 147svh);
-  height: min(30svh, 19vw);
-  mix-blend-mode: multiply;
-}
-.punchline {
-  top: 84svh;
-  font: 400 min(5.1vw, 8.3svh)/1.04 var(--display);
-  text-transform: uppercase;
-  letter-spacing: 0;
-}
-.punchline em {
-  position: relative;
-  margin: 0 0.19em;
-  color: var(--arcilla);
-}
-.punchline svg {
-  position: absolute;
-  inset: 100% -12% auto;
-  width: 124%;
-  height: 0.17em;
-  overflow: visible;
-  stroke: currentColor;
-  fill: none;
-  stroke-width: 3.6;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-}
-.playbill p {
-  position: absolute;
-  top: 65.5svh;
-  text-align: left;
-  font: 700 clamp(15px, 1.32vw, 27px)/1.24 var(--body);
-  letter-spacing: -0.016em;
-}
-.playbill strong {
-  font-weight: 800;
-}
-.playbill .service {
-  left: max(8vw, 50vw - 70svh);
-}
-.playbill .location {
-  right: max(8vw, 50vw - 70svh);
-  text-align: right;
-}
-.playbill p:before {
-  content: '✦';
-  display: block;
-  font-size: 1.45em;
-  line-height: 1;
-  margin-bottom: 0.3em;
-  color: var(--arcilla);
-}
 .model {
   z-index: 3;
   inset: 0;
 }
-.hero-print {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(145.835vw, 111.112svh);
-  z-index: 1;
-  pointer-events: none;
-}
-@media (max-width: 900px) and (orientation: portrait) {
-  .hero-print {
-    width: min(180.5vw, 91.22svh);
-    top: calc(44.5% - min(1.625vw, 0.821svh));
-  }
-}
-html:not(.loading) .is-live .hero-print {
+html .is-live .hero-print {
   opacity: 0;
 }
 .print-entry {
@@ -373,7 +253,7 @@ html:not(.loading) .is-live .hero-print {
 .model canvas {
   opacity: 0;
 }
-html:not(.loading) .is-live .model canvas {
+html .is-live .model canvas {
   opacity: 1;
 }
 .model:not(.flat) .kit-view {
@@ -455,35 +335,6 @@ html:not(.loading) .is-live .model canvas {
   #cabecera .emblem {
     width: 59px;
   }
-  .opening {
-    top: 15svh;
-    font-size: min(5.8vw, 4svh);
-    gap: 0.65em;
-    padding-left: 0.075em;
-  }
-  .horn-type {
-    top: 22svh;
-    width: 94vw;
-    margin-left: -47vw;
-    height: min(18svh, 31vw);
-  }
-  .punchline {
-    top: 71.5svh;
-    font-size: min(9.7vw, 7.4svh);
-  }
-  .playbill p {
-    font-size: max(14px, min(3.6vw, 2.3svh));
-    top: 84svh;
-  }
-  .playbill .service {
-    left: 6vw;
-  }
-  .playbill .location {
-    right: 6vw;
-  }
-  .playbill p:before {
-    display: none;
-  }
   .model.flat .kit-view {
     width: 94%;
     right: 3%;
@@ -524,29 +375,16 @@ html:not(.loading) .is-live .model canvas {
     font-size: 0.87rem;
     min-height: 39px;
   }
-  .opening {
-    top: 15.5svh;
-  }
-  .horn-type {
-    top: 22svh;
-  }
-  .playbill p {
-    font-size: max(14px, 3svh);
-  }
-  .punchline {
-    top: 85svh;
-  }
 }
 @media (prefers-reduced-motion: reduce) {
-  #jinete,
   #toro {
     top: 100svh;
   }
   .experience {
     height: auto;
   }
-  .cover {
-    background: var(--papel);
+  .arena-paper {
+    opacity: 1;
   }
 
   .emblem:is(:hover, :focus-visible) .flares {
@@ -646,16 +484,6 @@ main {
 .credits {
   font-size: clamp(0.75rem, 1vw, 1rem);
 }
-@media (max-width: 360px) and (orientation: portrait) {
-  .playbill .location {
-    right: 4vw;
-    max-width: 52vw;
-  }
-  .playbill .service {
-    left: 4vw;
-    max-width: 39vw;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .assembly-notes {
     display: grid;
@@ -686,17 +514,6 @@ main {
   .annotation p {
     font-size: 0.9rem;
     line-height: 1.35;
-  }
-}
-@media (min-width: 901px) and (orientation: portrait) {
-  .playbill .service {
-    left: 4vw;
-  }
-  .playbill .location {
-    right: 4vw;
-  }
-  .playbill p {
-    top: 74svh;
   }
 }
 .print-entry {

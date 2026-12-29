@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="-256 -256 512 512" role="img" aria-label="Placa de sheriff de Bravío">
+  <defs>
+    <linearGradient id="oro" x1="0.1" y1="0" x2=".85" y2="1">
+      <stop stop-color="#b75c17"/><stop offset=".19" stop-color="#ffefae"/><stop offset=".34" stop-color="#e49d30"/><stop offset=".49" stop-color="#fff1b0"/><stop offset=".6" stop-color="#edac39"/><stop offset=".74" stop-color="#c17a21"/><stop offset=".92" stop-color="#ffdc84"/><stop offset="1" stop-color="#85461f"/>
+    </linearGradient>
+    <linearGradient id="ribete" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#fff2b3"/><stop offset=".44" stop-color="#e8a131"/><stop offset=".59" stop-color="#ffdc72"/><stop offset="1" stop-color="#a65c14"/>
+    </linearGradient>
+    <radialGradient id="pomo" cx=".34" cy=".25" r=".85">
+      <stop stop-color="#fffde7"/><stop offset=".22" stop-color="#ffdc78"/><stop offset=".62" stop-color="#dd8b24"/><stop offset=".83" stop-color="#83400e"/><stop offset="1" stop-color="#ffc861"/>
+    </radialGradient>
+    <radialGradient id="esmalte" cx=".3" cy=".15" r=".9">
+      <stop stop-color="#219188"/><stop offset=".6" stop-color="#0e534c"/><stop offset="1" stop-color="#062c2e"/>
+    </radialGradient>
+    <path id="blank" d="M0-213 67-116 184.46-106.5 134 0 184.46 106.5 67 116 0 213-67 116-184.46 106.5-134 0-184.46-106.5-67-116Z"/>
+    <path id="spire" d="M0-184 35-122 Q0-132-35-122Z"/>
+    <path id="edge" d="M0-184 35-122 Q18-127 0-127Z"/>
+    <path id="lozenge" d="M0-171 10-145 0-134-10-145Z"/>
+    <path id="spark" d="M0-11 3.2-3.8 10.6-3.3 5 2 6.6 9 0 5.4-6.6 9-5 2-10.6-3.3-3.2-3.8Z"/>
+    <path id="bull" fill-rule="evenodd" d="M0 0Q13 23 40 16L43 10L53 14L58 7L64 14L74 10L77 16Q103 23 116 0Q113 28 82 30L97 33Q90 41 78 39L70 55L73 61L65 71H51L43 61L46 55L38 39Q26 41 19 33L34 30Q3 28 0 0ZM37 28L54 37L45 37ZM79 28L62 37L71 37ZM49 57L48 61L55 62ZM67 57L68 61L61 62Z"/>
+    <g id="brand" fill-rule="evenodd">
+      <path transform="rotate(-42) translate(0 -77)" d="M-7-11H0Q7-11 7-5Q7-2 4 0Q8 1 8 5Q8 11 1 11H-7ZM-2-7V-2H0Q2-2 2-4V-5Q2-7 0-7ZM-2 2V7H0Q3 7 3 5Q3 2 0 2Z"/>
+      <path transform="rotate(-24) translate(0 -77)" d="M-7-11H0Q7-11 7-4Q7 0 4 2L8 11H2L-1 3H-2V11H-7ZM-2-7V-1H0Q2-1 2-4Q2-7 0-7Z"/>
+      <path transform="rotate(-6) translate(0 -77)" d="M-8 11-4-11H4L8 11H3L2 7H-2L-3 11ZM-1.5 3H1.5L0-7Z"/>
+      <path transform="rotate(11) translate(0 -77)" d="M-8-11H-2.5L0 5 2.5-11H8L4 11H-4Z"/>
+      <path transform="rotate(25) translate(0 -77)" d="M-2.6-11H2.6V11H-2.6ZM-2-13 0-17H6L2-13Z"/>
+      <path transform="rotate(40) translate(0 -77)" d="M-7-4Q-7-11 0-11Q7-11 7-4V4Q7 11 0 11Q-7 11-7 4ZM-2-4V4Q-2 7 0 7Q2 7 2 4V-4Q2-7 0-7Q-2-7-2-4Z"/>
+    </g>
+    <g id="point">
+      <use xlink:href="#spire" fill="#f6c259" stroke="#a65c14" stroke-width="2"/>
+      <use xlink:href="#edge" fill="#cf7a17"/>
+      <use xlink:href="#lozenge" fill="#0c534e" stroke="#ffdc82" stroke-width="2"/>
+      <circle cy="-213" r="20" fill="url(#pomo)" stroke="#914815" stroke-width="1.5"/>
+    </g>
+    <g id="gleams">
+      <use xlink:href="#spark" transform="translate(0 75) scale(1.25)"/>
+      <use xlink:href="#spark" transform="translate(-35 66) scale(.78)"/>
+      <use xlink:href="#spark" transform="translate(35 66) scale(.78)"/>
+      <use xlink:href="#spark" transform="translate(-61 43) scale(.55)"/>
+      <use xlink:href="#spark" transform="translate(61 43) scale(.55)"/>
+    </g>
+  </defs>
+  <use xlink:href="#blank" fill="#7e3b10" stroke="#7e3b10" stroke-width="11" transform="translate(0 5)"/>
+  <use xlink:href="#blank" fill="url(#oro)" stroke="url(#ribete)" stroke-width="8"/>
+  <use xlink:href="#blank" transform="scale(.952)" fill="none" stroke="#af6419" stroke-width="4"/>
+  <use xlink:href="#blank" transform="scale(.929)" fill="none" stroke="#ffeb98" stroke-width="3"/>
+  <use xlink:href="#point"/>
+  <use xlink:href="#point" transform="rotate(60)"/>
+  <use xlink:href="#point" transform="rotate(120)"/>
+  <use xlink:href="#point" transform="rotate(180)"/>
+  <use xlink:href="#point" transform="rotate(240)"/>
+  <use xlink:href="#point" transform="rotate(300)"/>
+  <circle cy="3" r="122" fill="#82451e"/>
+  <circle r="121" fill="url(#oro)" stroke="#d88c2f" stroke-width="3"/>
+  <circle r="110" fill="none" stroke="#9e5e23" stroke-width="7" stroke-dasharray="7.2 7.2"/>
+  <circle r="98" fill="url(#esmalte)" stroke="url(#ribete)" stroke-width="6"/>
+  <use xlink:href="#brand" fill="#ffdb84"/>
+  <use xlink:href="#gleams" fill="#ffdb84"/>
+  <use xlink:href="#bull" transform="translate(-77.14 -42) scale(1.33)" fill="#062422"/>
+  <use xlink:href="#bull" transform="translate(-77.14 -45) scale(1.33)" fill="url(#ribete)" stroke="#fff0a6" stroke-width="1"/>
+</svg>

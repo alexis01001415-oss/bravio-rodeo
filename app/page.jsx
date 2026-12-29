@@ -1,4 +1,4 @@
-import { MoveHorizontal, ArrowUpRight, ArrowUp } from 'lucide-react'
+import { MoveHorizontal, ArrowUpRight, ArrowUp, MapPin } from 'lucide-react'
 import { QuoteProvider, Cotizador } from '../src/cotizador'
 import { Contacto } from '../src/contacto'
 import { Peques, Redes } from './Fiesta'
@@ -49,9 +49,9 @@ const chapters = [
   ],
   [
     6.572,
-    'Se busca',
-    'valiente',
-    'Una mano en la cuerda, la otra arriba. A ver si te dura esa sonrisita cuando el toro cambie de rumbo.',
+    'Pura',
+    'bravura',
+    'Primero cabecea, después se ladea y, cuando ya le agarraste el modo, da la vuelta. ¿Todavía muy gallito?',
   ],
   [
     7.995,
@@ -66,22 +66,29 @@ function Ruedo() {
     <>
       <div className="experience">
         <div id="toro"></div>
-        <div id="jinete" aria-hidden="true"></div>
         <div className="stage">
           <section className="cover" aria-label="Bravío, renta de toro mecánico">
+            <div className="valley" aria-hidden="true">
+              <div className="weather" />
+              <div className="daystar" />
+              <div className="mesas" />
+              <div className="land" />
+              <div className="dusk" />
+            </div>
             <div className="playbill">
+              <p className="service">
+                <i aria-hidden="true" /> Renta de toro mecánico <i aria-hidden="true" />
+              </p>
               <h1>
-                <span className="opening">
-                  <i></i>Los únicos<i></i>
-                </span>
+                <span className="opening">Los únicos</span>{' '}
                 <img
                   className="horn-type"
                   fetchPriority="high"
                   src="./art/cuernos.svg"
                   alt="cuernos"
-                  width="1250"
-                  height="235"
-                />
+                  width="1210"
+                  height="228"
+                />{' '}
                 <span className="punchline">
                   que{' '}
                   <em>
@@ -93,15 +100,8 @@ function Ruedo() {
                   vas a pedir.
                 </span>
               </h1>
-              <p className="service">
-                Renta de
-                <br />
-                <strong>toro mecánico</strong>
-              </p>
               <p className="location">
-                Ciudad de México
-                <br />
-                <strong>y área metropolitana</strong>
+                <MapPin size={18} aria-hidden="true" /> Ciudad de México y área metropolitana
               </p>
             </div>
           </section>
@@ -109,9 +109,9 @@ function Ruedo() {
             <img
               className="hero-print"
               fetchPriority="high"
-              src="./3d/portada.webp?v=6"
-              srcSet="./3d/portada-m.webp?v=6 960w, ./3d/portada.webp?v=6 1700w"
-              sizes="(max-width: 680px) 108vw, 105vh"
+              src="./3d/portada.webp?v=10"
+              srcSet="./3d/portada-m.webp?v=10 960w, ./3d/portada.webp?v=10 1700w"
+              sizes="(max-width: 680px) 170vw, 140vh"
               width="1700"
               height="1530"
               alt=""
@@ -120,7 +120,7 @@ function Ruedo() {
           <section className="assembly" aria-label="Cómo se monta el toro">
             <div className="grid"></div>
             <div className="blue-glow"></div>
-            <div className="arena-paper"></div>
+            <div className="arena-paper" />
             <div className="album-mount" aria-hidden="true" />
             <div
               className="model"
@@ -171,9 +171,10 @@ function Eventos() {
   return (
     <section id="eventos" className="events" aria-labelledby="fiestas-title">
       <div className="gallery">
+        <div className="festival-rings" aria-hidden="true" />
         <div className="track">
           <div className="lead">
-            <div className="kicker">Un toro para cada fiesta</div>
+            <div className="kicker">Un toro, cinco pretextos</div>
             <h2 id="fiestas-title">
               A ver quién
               <br />
@@ -253,6 +254,9 @@ function Montaje() {
         Tú pon la <em>fecha.</em>
       </h2>
       <div className="illustrations">
+        <svg className="trail" viewBox="0 0 1200 250" preserveAspectRatio="none" aria-hidden="true">
+          <path pathLength="1" d="M82 192C222 -103 459 312 598 135S854 28 1107 145" />
+        </svg>
         <article>
           <div className="lottie" data-name="sombrero" aria-hidden="true"></div>
           <h3>Llegamos</h3>
@@ -289,6 +293,9 @@ function Preguntas() {
         <h2 id="faq-title">
           Sin rodeos<span>.</span>
         </h2>
+        <div className="faq-stamp" aria-hidden="true">
+          <img src="./art/dudas.svg" width="330" height="277" alt="" loading="lazy" />
+        </div>
       </div>
       <div className="answers">
         <details>

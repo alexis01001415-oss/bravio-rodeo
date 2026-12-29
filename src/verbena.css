@@ -240,16 +240,16 @@
   margin-top: 1.45em;
   font-weight: 600;
 }
-.duet {
+.medal {
   position: relative;
   justify-self: center;
   width: min(54vw, 81svh, 1000px);
   aspect-ratio: 1;
   isolation: isolate;
 }
-.high-five,
-.high-five canvas,
-.high-five img,
+.sheriff,
+.sheriff canvas,
+.sheriff img,
 .praise {
   position: absolute;
   inset: 0;
@@ -257,18 +257,11 @@
   height: 100%;
   pointer-events: none;
 }
-.high-five[data-mode='3d'] img {
+.sheriff[data-mode='3d'] img {
   display: none;
 }
-.high-five[data-mode='3d'] {
-  /* Las cabezas y las manos salen del marco. La parte baja sigue el arco del sol. */
-  mask-image:
-    linear-gradient(#000 47%, transparent 48%),
-    radial-gradient(circle closest-side, #000 calc(var(--iris, 142%) - 0.4%), transparent var(--iris, 142%));
-}
-.high-five {
-  mask-image: linear-gradient(#000 97%, transparent);
-  filter: drop-shadow(4px 5px 0 #30140633);
+.sheriff {
+  filter: drop-shadow(3px 14px 9px #310f0357);
 }
 .sun-print {
   position: absolute;
@@ -331,7 +324,7 @@
     padding: var(--header) 5.5vw 4.8svh;
     text-align: center;
   }
-  .duet {
+  .medal {
     grid-row: 1;
     width: min(85vw, 46svh);
     max-height: 98%;
@@ -363,7 +356,7 @@
   .family-book .kicker {
     display: none;
   }
-  .duet {
+  .medal {
     width: min(71vw, 42svh);
   }
   .moment p {
@@ -375,7 +368,7 @@
     padding-top: 68px;
     grid-template-columns: 1fr 1fr;
   }
-  .duet {
+  .medal {
     width: 70svh;
   }
   .family-book .kicker {
@@ -409,7 +402,7 @@
     padding-block: 6rem;
     gap: 2rem;
   }
-  .duet {
+  .medal {
     width: min(85vw, 490px);
   }
   .turns {

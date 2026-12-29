@@ -1,6 +1,6 @@
 # Bravío en Blender
 
-Abre `bravio.blend` en Blender 5.1 y activa la vista previa de materiales. La exportación web contiene nueve nodos de geometría, catorce materiales y nueve imágenes. Los [personajes](../gente/README.md) se cargan desde un archivo independiente al acercarse la cámara a la montura. El atributo de color por vértice `COLOR_0` también almacena el oscurecimiento de las zonas de contacto.
+Abre `bravio.blend` en Blender 5.1 y activa la vista previa de materiales. La exportación web contiene nueve nodos de geometría, catorce materiales y nueve imágenes. El atributo de color por vértice `COLOR_0` también almacena el oscurecimiento de las zonas de contacto.
 
 El toro pinto, la cama cuadrada con canales longitudinales y el pórtico trasero se diseñaron tomando como referencia el video facilitado para esta prueba. El clip no se distribuye. La [maquinaria de GS Engineering](https://www.rodeosales.co.uk/pages/gs-engineering) y el [pupitre de U-Rides](https://rodeobull.en.made-in-china.com/product/joMJXANgAect/China-Rodeo-Bull-Amusement-Royal-Mechanical-Bull-Rodeo-From-Party-Fun.html) también sirvieron de referencias visuales. Las dimensiones y el funcionamiento son ilustrativos.
 
@@ -34,7 +34,7 @@ Bravío interpreta esas referencias con mallas originales. El chasis conserva lo
 ```js
 rotor.rotation.y = giro
 cabezal.rotation.set(balanceo, giro, cabeceo, 'YZX')
-for (const pieza of [toro, montura, jinete]) {
+for (const pieza of [toro, montura]) {
   pieza.quaternion.copy(cabezal.quaternion)
   pieza.position.set(0, 0.20, 0).applyQuaternion(cabezal.quaternion).add(cabezal.position)
 }
@@ -63,7 +63,7 @@ Blender genera `tmp/modelo/bravio.glb` y empaqueta las texturas en JPEG. El coma
 
 ## Cartel de carga
 
-Tras actualizar el GLB, genera la web con `npm run build` y deja `npm run preview` en ejecución. En una segunda terminal ejecuta `node studio/blender/cartel.mjs`. El script usa Chrome y el primer fotograma transparente de WebGL para generar `portada.webp` y `portada-m.webp`. También prepara la miniatura de cámara a partir del render de respaldo. Repite el build para incluir los cambios.
+Tras actualizar el GLB ejecuta `node studio/blender/cartel.mjs`. El script usa Chrome y el primer fotograma transparente de WebGL para generar `portada.webp` y `portada-m.webp`. Genera la web con `npm run build` para incluir los cambios.
 
 ## Render de respaldo
 

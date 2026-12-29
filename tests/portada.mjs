@@ -5,35 +5,128 @@ import { chromium } from 'playwright'
 const url = process.argv[2] || 'http://127.0.0.1:4173/'
 const sizes = [
   [320, 568],
+  [768, 1024],
+  [900, 1080],
   [390, 844],
   [412, 823],
+  [430, 932],
+  [568, 320],
+  [667, 375],
   [844, 390],
-  [768, 1024],
   [1024, 768],
   [1366, 768],
   [1440, 900],
+  [1920, 1080],
 ]
 
-// El póster y el lienzo tienen márgenes transparentes distintos. Medimos en píxeles CSS
-// el borde opaco de la base, sin contar la sombra difusa ni depender del tamaño del archivo.
-function measure(source) {
-  if (!source.checkVisibility({ opacityProperty: true, visibilityProperty: true }))
-    throw new Error('La portada está oculta en ' + source.tagName)
+// Las dos fuentes tienen márgenes transparentes distintos. Medimos el alfa en
+// píxeles CSS de la fuente completa para detectar también cortes fuera de pantalla.
+function measure(source, poster) {
+  const errors = []
   const rect = source.getBoundingClientRect()
-  const strip = document.createElement('canvas')
-  // El navegador ajusta naturalWidth según la densidad declarada por srcset.
-  // Dibuja la imagen completa a escala fija antes de leer su eje central.
-  strip.width = 801
-  strip.height = 1000
-  const ctx = strip.getContext('2d')
-  ctx.drawImage(source, 0, 0, strip.width, strip.height)
-  const pixels = ctx.getImageData(400, 0, 1, strip.height).data
-  let y = strip.height
-  while (y && pixels[4 * y - 1] < 250) y--
-  if (!y) throw new Error('No se detectó el toro en la columna central')
-  const base = rect.top + (rect.height * y) / strip.height
-  const text = document.querySelector('.punchline').getBoundingClientRect()
-  return { base, gap: text.top - base }
+  const probe = document.createElement('canvas')
+  probe.width = Math.round(rect.width)
+  probe.height = Math.round(rect.height)
+  const ctx = probe.getContext('2d', { willReadFrequently: true })
+  ctx.drawImage(source, 0, 0, probe.width, probe.height)
+  const { data } = ctx.getImageData(0, 0, probe.width, probe.height)
+  const visible = (node) =>
+    node.checkVisibility({ opacityProperty: true, visibilityProperty: true })
+  if (!visible(source)) errors.push('capa oculta')
+  const portrait = matchMedia('(max-width: 900px) and (orientation: portrait)').matches
+  const labels = [
+    ['#cabecera .emblem'],
+    ['#cabecera .tools'],
+    ['.service', 11.5],
+    ['.opening'],
+    ['.horn-type'],
+    ['.punchline'],
+    ['.location', 13],
+  ].map(([selector, min]) => {
+    const node = document.querySelector(selector)
+    const box = node.getBoundingClientRect()
+    if (!visible(node) || !box.width || !box.height) errors.push(selector + ' oculto')
+    const font = parseFloat(getComputedStyle(node).fontSize)
+    if (min && font < min) errors.push(selector + ' mide ' + font.toFixed(2) + ' px')
+    let bounds = box
+    if (node instanceof HTMLImageElement) {
+      if (!node.naturalWidth) errors.push(selector + ' no cargó')
+    } else if (!selector.startsWith('#')) {
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      bounds = range.getBoundingClientRect()
+    }
+    if (
+      bounds.left < -0.5 ||
+      bounds.right > innerWidth + 0.5 ||
+      bounds.top < -0.5 ||
+      bounds.bottom > innerHeight + 0.5
+    )
+      errors.push(selector + ' cortado')
+    return { selector, bounds, hits: 0 }
+  })
+  for (const header of labels.slice(0, 2)) {
+    const a = header.bounds
+    for (const { selector, bounds: b } of labels.slice(2)) {
+      if (a.right > b.left && a.left < b.right && a.top < b.bottom && a.bottom > b.top)
+        errors.push(header.selector + ' invade ' + selector)
+    }
+  }
+
+  const mask = poster ? null : new Uint8Array(innerWidth * innerHeight)
+  let left = Infinity,
+    top = Infinity,
+    right = -Infinity,
+    bottom = -Infinity,
+    count = 0,
+    overlap = 0
+  for (let y = 0; y < probe.height; y++) {
+    for (let x = 0; x < probe.width; x++) {
+      // La sombra y las motas tienen transparencia. Se conserva sólo el producto.
+      if (data[(y * probe.width + x) * 4 + 3] < 248) continue
+      count++
+      const px = rect.left + x + 0.5
+      const py = rect.top + y + 0.5
+      left = Math.min(left, px)
+      right = Math.max(right, px)
+      top = Math.min(top, py)
+      bottom = Math.max(bottom, py)
+      if (px >= 0 && px < innerWidth && py >= 0 && py < innerHeight) {
+        const index = Math.floor(py) * innerWidth + Math.floor(px)
+        if (poster) overlap += poster.mask[index]
+        else mask[index] = 1
+      }
+      for (const label of labels) {
+        const b = label.bounds
+        if (px >= b.left && px <= b.right && py >= b.top && py <= b.bottom) label.hits++
+      }
+    }
+  }
+  if (!count) throw new Error('No se detectó el toro')
+  for (const { selector, hits } of labels) {
+    if (hits) errors.push(selector + ' invade la silueta en ' + hits + ' px²')
+  }
+  const w = right - left + 1
+  const h = bottom - top + 1
+  const x = (left + right) / 2
+  const y = (top + bottom) / 2
+  if (left < 2 || top < 2 || right > innerWidth - 2 || bottom > innerHeight - 2)
+    errors.push('silueta recortada')
+  // El límite vertical manda en tableta y en monitores panorámicos.
+  const minWidth = portrait
+    ? Math.min(innerWidth * 0.6, innerHeight * 0.34)
+    : Math.min(innerWidth * 0.32, innerHeight * 0.54)
+  if (w < minWidth || h < w * 0.95 || h > w * 1.15 || count < w * h * 0.22)
+    errors.push('silueta pequeña o incompleta')
+  if (
+    Math.abs(x / innerWidth - (portrait ? 0.5 : 0.72)) > 0.05 ||
+    Math.abs(y / innerHeight - (portrait ? 0.71 : 0.56)) > 0.055
+  )
+    errors.push('silueta fuera de encuadre')
+  // Intersección sobre unión. Permite el balanceo del ralentí, pero detecta
+  // cambios de pose que conservarían el tamaño de la caja envolvente.
+  const match = poster ? overlap / (poster.count + count - overlap) : 1
+  return { x, y, w, h, count, errors, mask, match }
 }
 
 const browser = await chromium.launch({
@@ -45,7 +138,15 @@ try {
   for (const [width, height] of sizes) {
     const size = width + '×' + height
     const page = await browser.newPage({ viewport: { width, height } })
+    // Simula una descarga lenta. El arranque autónomo del 3D debe reemplazar el
+    // póster sin que la prueba pulse teclas, mueva el puntero o desplace la página.
+    const prev = failures.length
+    const gate = Promise.withResolvers()
     try {
+      await page.route('**/3d/bravio.glb*', async (route) => {
+        await gate.promise
+        await route.continue()
+      })
       await page.addInitScript(() => {
         const get = HTMLCanvasElement.prototype.getContext
         HTMLCanvasElement.prototype.getContext = function (kind, options) {
@@ -62,47 +163,47 @@ try {
       await page.evaluate(() => document.fonts.ready)
       const poster = page.locator('.hero-print')
       await poster.evaluate((img) => img.decode())
-      assert.equal(
-        await page.locator('.stage.is-live').count(),
-        0,
-        'El 3D se inició sin interacción',
-      )
-      const print = await poster.evaluate(measure)
-      await page.keyboard.press('Shift')
+      const reference = await poster.evaluateHandle(measure)
+      const print = await reference.evaluate(({ mask, ...summary }) => summary)
+      gate.resolve()
       const canvas = page.locator('.is-live .model canvas')
-      await canvas.waitFor()
+      await canvas.waitFor({ timeout: 15000 })
       await page.waitForFunction(
-        () => getComputedStyle(document.querySelector('.hero-print')).opacity === '0',
+        () =>
+          getComputedStyle(document.querySelector('.hero-print')).opacity === '0' &&
+          getComputedStyle(document.querySelector('.model canvas')).opacity === '1',
       )
-      const live = await canvas.evaluate(measure)
-      console.log(size, 'espacio antes del texto en px', {
-        cartel: print.gap.toFixed(1),
-        modelo: live.gap.toFixed(1),
-      })
-      for (const [name, { base, gap }] of Object.entries({ Cartel: print, Modelo: live })) {
-        if (base < height / 2 || gap < 4)
-          failures.push(
-            `${size} ${name} · base a ${base.toFixed(1)} px, espacio ${gap.toFixed(1)} px`,
-          )
+      const live = await canvas.evaluate(measure, reference)
+      await reference.dispose()
+      const diffs = ['x', 'y', 'w', 'h'].map((key) => Math.abs(print[key] - live[key]))
+      const show = ({ x, y, w, h }) => [x, y, w, h].map(Math.round).join(' ')
+      console.log(
+        size,
+        'centro y tamaño (px) · póster',
+        show(print),
+        '· WebGL',
+        show(live),
+        '· coincidencia',
+        (100 * live.match).toFixed(1) + '%',
+      )
+      for (const [name, result] of Object.entries({ Póster: print, WebGL: live })) {
+        for (const error of result.errors) failures.push(size + ' ' + name + ' · ' + error)
       }
-      for (const selector of ['.punchline', '.service', '.location']) {
-        const readable = await page.locator(selector).evaluate((node) => {
-          const box = node.getBoundingClientRect()
-          return (
-            node.checkVisibility({ opacityProperty: true, visibilityProperty: true }) &&
-            parseFloat(getComputedStyle(node).fontSize) >= 14 &&
-            node.scrollWidth <= node.clientWidth + 1 &&
-            box.left >= 0 &&
-            box.right <= innerWidth &&
-            box.top >= 0 &&
-            box.bottom <= innerHeight
-          )
-        })
-        if (!readable) failures.push(size + ' ' + selector + ' oculto, recortado o menor a 14 px')
-      }
+      const [dx, dy, dw, dh] = diffs
+      if (live.match < 0.9)
+        failures.push(size + ' menos de un 90% de coincidencia entre las siluetas')
+      if (
+        dx > 2 + print.w * 0.025 ||
+        dy > 2 + print.h * 0.025 ||
+        dw > 2 + print.w * 0.045 ||
+        dh > 2 + print.h * 0.045
+      )
+        failures.push(size + ' salto de posición o escala · ' + show(print) + ' → ' + show(live))
     } catch (error) {
       failures.push(size + ' ' + error.message)
     } finally {
+      gate.resolve()
+      if (failures.length !== prev) console.warn(failures.slice(prev).join('\n'))
       await page.close()
     }
   }

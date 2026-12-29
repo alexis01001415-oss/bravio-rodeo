@@ -58,7 +58,7 @@ La nueva revisión se hizo con un visor de escritorio de 1366 × 768 y 257 captu
 | Muestras | Qué se observa | Cómo se aplicó en Bravío |
 | --- | --- | --- |
 | 1–26 | La mesa se oscurece, la pieza gira y el titular deja paso al producto. | El logo del preloader viaja hasta el encabezado. El motor sigue centrado durante la entrada al plano. |
-| 27–89 | Una mano sostiene el producto antes de que el encuadre se convierta en una galería. | El recorrido conecta los planos de mandos y altavoces con la vista de los personajes. |
+| 27–89 | Una mano sostiene el producto antes de que el encuadre se convierta en una galería. | El recorrido conecta los planos de mandos y altavoces con el detalle del agarre y el cabeceo del toro. |
 | 90–145 | Una tarjeta se amplía, cambia la iluminación y reaparece el escritorio. | La pantalla del teléfono crece desde el icono de cámara. El video queda nivelado mientras gira el marco. |
 | 146–196 | La cámara sigue el borde y se acerca a la textura. El mismo titular pasa de oscuro a claro. | Los materiales permanecen sobre la misma malla al cambiar del dibujo técnico al acabado físico. |
 | 197–232 | La pieza vuelve al centro y enseguida comienza un carrusel de paneles. | El ruedo cede el encuadre al álbum y al sello infantil. |
@@ -71,3 +71,19 @@ Para los nuevos dibujos de la interfaz se consultaron las guías de Apple sobre 
 - En la [página 26 del manual de Galaxy](https://www.interactiveplaygrounds.com/wp-content/uploads/2017/09/Mechanical-Bull-Manual.pdf#page=26) se ve el conjunto de la base. Se consultaron además las imágenes de montaje. La escena conserva las proporciones artísticas del toro de Bravío. Las adaptaciones se detallan en la [guía de Blender](blender/README.md).
 - Para la narración infantil se revisaron las advertencias del [manual de Chile Inflable](https://chileinflable.cl/wp-content/uploads/2021/01/Manual-Toro-Mecanico-2020-min.pdf#page=4) y las restricciones de uso de la [Gaceta de CDMX](https://www.proteccioncivil.cdmx.gob.mx/storage/app/uploads/public/682/4ee/0d9/6824ee0d97ce9009250605.pdf#page=8). En la demo el adulto que acompaña al menor puede ser su responsable. Se conserva la supervisión y se evita prometer una edad universal o ausencia de riesgos.
 - Se revisaron [ScrollReveal de React Bits](https://github.com/DavidHDev/react-bits/blob/main/src/content/TextAnimations/ScrollReveal/ScrollReveal.jsx), [GSAP para React](https://github.com/greensock/react), [ScrollTrigger](https://gsap.com/docs/v3/Plugins/ScrollTrigger/) y [Lottie Web](https://github.com/airbnb/lottie-web). El relleno por barrido usa una variable CSS en cada frase y conserva el texto accesible en el HTML. Hay una sola línea de tiempo por escena principal. Los detalles de las preguntas conservan los controles nativos del navegador.
+
+## El atardecer de Bravío
+
+Se tomaron como referencia las entradas públicas de siete sitios. Las capturas de Clean Room documentan su composición inicial. La órbita, el despiece y los gestos son propios de este proyecto.
+
+| Referencia | Aplicación en Bravío |
+|---|---|
+| [PeachWeb](https://peachweb.io/) | Protagonista volumétrico, contraluz, suelo y profundidad desde el primer encuadre. |
+| [USAviONIX](https://www.usavionix.com/) | Mantener libres el centro de la imagen técnica y los márgenes de lectura. |
+| [Zero](https://why.zero.university/) | Una fuente de luz y un gesto de exploración para orientar la atención. |
+| [MindMarket](https://mindmarket.com/) | Entrada del producto y cambios de color entre planos. |
+| [Vizcom](https://vizcom.com/) | Material y dibujo sobre la misma silueta. |
+| [Dropbox](https://www.dropbox.com/) | Controles estables en el cálculo de la renta. |
+| [Awwwards](https://www.awwwards.com/) | Transiciones entre ilustración, escena 3D y tipografía. |
+
+Para estudiar la profundidad, cambia los valores de `--pan` en [ocaso.css](../src/ocaso.css). Para ajustar la oscilación de la máquina, prueba otras amplitudes en `drive` en [model.js](../src/model.js). Revisa la escena con el desplazamiento en ambas direcciones y ejecuta las pruebas de cámara.

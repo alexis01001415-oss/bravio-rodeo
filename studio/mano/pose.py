@@ -1,427 +1,327 @@
-"""Posar el índice derecho y extender el antebrazo para el plano del teléfono."""
+"""Construye la mano derecha articulada del teléfono a partir de MakeHuman MPFB."""
 
-import hashlib
 import json
 import math
+import os
 import struct
+import subprocess
+from collections import defaultdict
+from hashlib import sha256
 from pathlib import Path
 
 import bmesh
 import bpy
+import mathutils
 import numpy as np
-from mathutils import Euler, Matrix, Vector
+from mathutils import Matrix, Vector
+
+if not bpy.app.background:
+    raise RuntimeError(
+        "Ejecuta el script en Blender con --background --factory-startup"
+    )
 
 root = Path(__file__).resolve().parents[2]
-work = root / "tmp/dedo"
+work = root / "tmp/mano10"
 out = root / "public/3d/mano.glb"
-# Blender 5.1 no importa la animación de morphs vacíos. Mantener el rig.
-data = (work / "model.glb").read_bytes()
-if (
-    hashlib.sha256(data).hexdigest()
-    != "945e7e477c3a1f0a3c3aa2df2a1f4e1db22e0efbab6d6092973807236fcc3cfb"
-):
-    raise ValueError("Se requiere la versión de la mano indicada en README.md")
-end = 20 + struct.unpack("<I", data[12:16])[0]
-gltf = json.loads(data[20:end])
-gltf.pop("animations", None)
-j = json.dumps(gltf, separators=(",", ":")).encode()
-(work / "base.glb").write_bytes(data[:20] + j.ljust(end - 20) + data[end:])
+for filename, expected in {
+    "base.obj": "8e761e6624b8f54536409135d1636da63b32486a90d4897f84e121d144f6fb4c",
+    "rig.default.json": "8b949de35c2dd70dbb5094e57a8586c3b9a9f650775a293212581a8f67be6797",
+    "weights.default.json": "154b866774a8c2b055a8e86419f22a87b76c60440fdcb70bcb78345f00924e89",
+}.items():
+    if sha256((work / filename).read_bytes()).hexdigest() != expected:
+        raise ValueError(f"Comprueba la versión de {filename} en studio/mano/README.md")
+rig = json.loads((work / "rig.default.json").read_text())
+weights = json.loads((work / "weights.default.json").read_text())["weights"]
+
+# MPFB usa cajas de articulación en la malla de referencia. Sus centroides
+# sirven de pivotes y coinciden con las posiciones en la malla en reposo.
+positions, uv, body, joints = [], [], [], defaultdict(set)
+with (work / "base.obj").open() as obj:
+    group = ""
+    for line in obj:
+        cols = line.split()
+        if not cols:
+            continue
+        if cols[0] == "g":
+            group = cols[1]
+        elif cols[0] == "v":
+            positions.append(Vector(map(float, cols[1:4])) * 0.1)
+        elif cols[0] == "vt":
+            uv.append(Vector(map(float, cols[1:3])))
+        elif cols[0] == "f":
+            if group == "body":
+                body.append(
+                    [
+                        (int(a) - 1, int(b) - 1)
+                        for a, b in (p.split("/")[:2] for p in cols[1:])
+                    ]
+                )
+            elif group.startswith("joint-r-"):
+                joints[group].update(int(p.split("/")[0]) - 1 for p in cols[1:])
+points = {
+    name: sum((positions[i] for i in idx), Vector()) / len(idx)
+    for name, idx in joints.items()
+}
+
+
+def finger(f, j):
+    return points[f"joint-r-finger-{f}-{j}"]
+
+
+wrist = points["joint-r-hand"]
+# X apunta al meñique, Y al dedo medio y Z al observador.
+yaxis = (finger(3, 1) - wrist).normalized()
+zaxis = (finger(5, 1) - finger(2, 1)).cross(yaxis).normalized()
+xaxis = yaxis.cross(zaxis)
+basis = Matrix((xaxis, yaxis, zaxis))
+
+
+# Malla derecha anatómica vista por el dorso, en metros.
+def local(point):
+    xyz = basis @ (point - wrist)
+    # Se alargan juntos el índice y sus pivotes para compensar el escorzo.
+    if xyz.x < -0.013 and xyz.y > 0.099:
+        xyz.y += (xyz.y - 0.099) * 0.115
+    return xyz
+
+
+bones = [
+    n
+    for n in rig
+    if n.endswith(".R") and n.startswith(("finger", "wrist", "metacarpal"))
+]
+allweights = defaultdict(dict)
+for n in [*bones, "lowerarm01.R", "lowerarm02.R"]:
+    k = "Forearm" if n.startswith("lowerarm") else n
+    for i, w in weights[n]:
+        if w > 0:
+            allweights[i][k] = w + allweights[i].get(k, 0)
+faces = [
+    face
+    for face in body
+    if all(i in allweights and local(positions[i]).y > -0.070 for i, _ in face)
+]
+indices = sorted({i for f in faces for i, _ in f})
+idx = {i: j for j, i in enumerate(indices)}
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
-bpy.ops.import_scene.gltf(filepath=str(work / "base.glb"), bone_heuristic="BLENDER")
-rig = bpy.data.objects["hand_rig"]
-skin = bpy.data.objects["hand_skin"]
-parts = [skin] + [o for o in bpy.data.objects if o.name.startswith("nail_")]
+scene = bpy.context.scene
+scene.frame_start = 1
+scene.frame_end = 13
+scene.render.fps = 24
 
 
-def rotate(name, x=0, y=0, z=0):
-    b = rig.pose.bones[name]
-    b.rotation_mode = "XYZ"
-    b.rotation_euler = tuple(math.radians(v) for v in (x, y, z))
+def link(name, data):
+    obj = bpy.data.objects.new(name, data)
+    bpy.context.collection.objects.link(obj)
+    return obj
 
 
-def pose(name, angles, twist=0, spread=0):
-    for i, x in enumerate(angles):
-        rotate(
-            "mixamorig:RightHand" + name + str(i + 1),
-            x,
-            twist if i == 0 else 0,
-            spread if i == 0 else 0,
-        )
-        if i:
-            joint = (("MCP", "IP") if name == "Thumb" else ("PIP", "DIP"))[i - 1]
-            rotate(f"DEF_{name}_{joint}_volume", x * 0.51)
+arm = link("Right", bpy.data.armatures.new("MakeHuman"))
+bpy.context.view_layer.objects.active = arm
+arm.select_set(True)
+bpy.ops.object.mode_set(mode="EDIT")
+ed = arm.data.edit_bones
+forearm = ed.new("Forearm")
+forearm.head, forearm.tail = local(points["joint-r-elbow"]), Vector()
+for name in bones:
+    b = ed.new(name)
+    b.head, b.tail = [
+        local(points[rig[name][s]["cube_name"]]) for s in ["head", "tail"]
+    ]
+for name in bones:
+    ed[name].parent = ed.get(rig[name]["parent"], forearm)
+bpy.ops.object.mode_set(mode="OBJECT")
+mesh = bpy.data.meshes.new("MPFB")
+mesh.from_pydata(
+    [local(positions[i]) for i in indices], [], [[idx[i] for i, v in f] for f in faces]
+)
+mesh.update()
+hand = link("Palma", mesh)
+bpy.context.view_layer.objects.active = hand
+hand.select_set(True)
+hand.parent = arm
+for name in [*bones, "Forearm"]:
+    hand.vertex_groups.new(name=name)
+for i, j in idx.items():
+    for name, w in allweights[i].items():
+        hand.vertex_groups[name].add([j], w / sum(allweights[i].values()), "REPLACE")
 
 
-def gesture(p):
-    # El centro del dorso permanece relajado y la flexión crece hacia el meñique.
-    pose("Index", [-39 + 6 * p, 8 + 4 * p, 24 - 4 * p], 4, -2)
-    pose("Middle", [-47 + 6 * p, -88 - 6 * p, -37], -2, 3)
-    pose("Ring", [-42 + 4 * p, -84 - 7 * p, -40], 1, 6)
-    pose("Pinky", [-38 + 4 * p, -83 - 9 * p, -38], 4, 9)
-    pose("Thumb", [-29 + 12 * p, -14 - 4 * p, 9 - 7 * p], -26 - 7 * p, 5 + 3 * p)
+# Atlas de dos islas (mano y muñeca) con margen para mipmaps.
+def atlas(xy):
+    x, y = xy
+    sx, sy = x * 2048, (1 - y) * 2048
+    u, v = (sx + 416, sy - 264) if sx < 570 else (sx - 728, sy - 1628)
+    return u / 512, 1 - v / 416
+
+
+t = mesh.uv_layers.new(name="Tacto")
+for poly, source in zip(mesh.polygons, faces):
+    for k, (i, v) in zip(poly.loop_indices, source):
+        t.data[k].uv = atlas(uv[v])
+    poly.use_smooth = True
+(work / "islas.json").write_text(
+    json.dumps(
+        [
+            [(atlas(uv[v])[0] * 512, (1 - atlas(uv[v])[1]) * 416) for i, v in f]
+            for f in faces
+        ]
+    )
+)
+subprocess.run(
+    ["node", str(Path(__file__).with_name("prepara.mjs"))], cwd=str(root), check=True
+)
+mat = bpy.data.materials.new("Piel")
+if not mat.node_tree:
+    mat.use_nodes = True
+tex = mat.node_tree.nodes.new("ShaderNodeTexImage")
+tex.image = bpy.data.images.load(str(work / "piel.jpg"))
+pbsdf = mat.node_tree.nodes.get("Principled BSDF")
+mat.node_tree.links.new(tex.outputs["Color"], pbsdf.inputs["Base Color"])
+pbsdf.inputs["Roughness"].default_value = 0.56
+mesh.materials.append(mat)
+sub = hand.modifiers.new("Superficie", "SUBSURF")
+sub.levels = 2
+sub.render_levels = 2
+bpy.ops.object.modifier_apply(modifier=sub.name)
+skin = hand.modifiers.new("Rig", "ARMATURE")
+skin.object = arm
+# Evitar que el exportador descarte influjos importantes a posteriori.
+bpy.ops.object.vertex_group_limit_total(limit=4, group_select_mode="ALL")
+bpy.ops.object.vertex_group_normalize_all(lock_active=False)
+
+# Modela tendones extensores, nudillos y pliegues del dorso en reposo.
+# Coordenadas milimétricas para que el grano no dependa del viewport.
+x, y, z = np.asarray([v.co[:] for v in mesh.vertices]).T * 1000
+n = np.asarray([v.normal[:] for v in mesh.vertices])
+
+
+def gauss(d, r):
+    return np.exp(-((d / r) ** 2))
+
+
+height = np.zeros_like(x)
+blush = np.zeros_like(x)
+lines = np.zeros_like(x)
+for d in (2, 3, 4, 5):
+    ex, ey, _ = local(finger(d, 1)) * 1000
+    path = ex * (0.30 + 0.70 * y / ey) - 1.3 * np.sin(y * 0.06 + d * 0.5)
+    tendon = gauss(x - path, 3.1) * gauss(y - ey * 0.55, 37)
+    hill = gauss(x - ex, 7.8) * gauss(y - ey, 9)
+    hollow = gauss(x - ex + 7, 4.5) * gauss(y - ey + 8, 10)
+    height += 1.65 * tendon + 1.55 * hill - 0.85 * hollow
+    blush += hill + 0.3 * hollow
+    for j in (2, 3):
+        px, py, pz = local(finger(d, j)) * 1000
+        outer = gauss(x - px, 6) * gauss(y - py, 4)
+        wrinkle = np.sin(2.6 * (y - py) + 0.4 * np.sin(x) + (x - px) ** 2 * 0.052)
+        height += (0.7 + 0.18 * wrinkle) * outer
+        lines += outer * (0.7 - 0.5 * wrinkle)
+        blush += outer * 0.72
+back = np.clip(n[:, 2], 0, 1) ** 2
+height *= back
+blush *= back
+lines *= back
+mesh.vertices.foreach_set(
+    "co",
+    ((np.stack((x, y, z), axis=1) + n * height[:, None]) * 0.001)
+    .astype(np.float32)
+    .ravel(),
+)
+mesh.update()
+
+
+def bake_ao(verts, tree):
+    # Oclusión ambiental de la pose de contacto. La articulación permanece
+    # animada y la iluminación principal se calcula en tiempo real.
+    data = hand.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+    rays = []
+    for i in range(28):
+        h = (i + 0.5) / 14 - 1
+        b = math.sqrt(1 - h * h)
+        rays.append(Vector((math.cos(i * 2.4) * b, math.sin(i * 2.4) * b, h)))
+    tones = np.ones((len(verts), 4), dtype=np.float32)
+    for i, v in enumerate(data.vertices):
+        origin = v.co + v.normal * 0.0001
+        occ = 0
+        for ray in rays:
+            t = v.normal.dot(ray)
+            if t < 0.035:
+                continue
+            dist = tree.ray_cast(origin, ray, 0.045)[3]
+            if dist is not None:
+                occ += t * (1 - dist / 0.045)
+        shade = (1 - 0.108 * min(6, occ)) * (1 - 0.14 * lines[i])
+        shade *= 1 - 0.57 * math.exp(-(((y[i] + 12) / 11) ** 2))
+        b = min(1, blush[i])
+        tones[i, :3] = np.array([1, 1 - 0.14 * b, 1 - 0.18 * b]) * shade
+    attr = mesh.color_attributes.new(name="Oclusion", type="BYTE_COLOR", domain="POINT")
+    attr.data.foreach_set("color", tones.ravel())
+
+
+def X(deg):
+    return Matrix.Rotation(math.radians(deg), 3, "X")
+
+
+def Y(deg):
+    return Matrix.Rotation(math.radians(deg), 3, "Y")
+
+
+def Z(deg):
+    return Matrix.Rotation(math.radians(deg), 3, "Z")
+
+
+def turn(name, rot):
+    bone = arm.pose.bones[name]
+    rest = arm.data.bones[name].matrix_local.to_3x3()
+    bone.rotation_quaternion = (rest.inverted() @ rot @ rest).to_quaternion()
+
+
+def pose(p, s):
+    # p = apoyo de la yema, s = extensión al desbloquear
+    fore = Z(26) @ Y(-5) @ X(-14)
+    palm = Z(23 + s * 2) @ Y(2 + p) @ X(-7 - 2 * p)
+    turn("Forearm", fore)
+    turn("wrist.R", fore.inverted() @ palm)
+
+    # MCP, PIP y DIP son las flexiones relativas, de nudillo a punta.
+    # La inclinación lateral de anular y meñique hace converger sus yemas
+    # hacia la palma en lugar de doblarlas alrededor de ejes paralelos.
+    def flex(f, spread, mcp, pip, dip):
+        turn(f"finger{f}-1.R", Z(spread) @ Y([0, 0, 0, 0, 6, 21][f]) @ X(-mcp))
+        turn(f"finger{f}-2.R", X(-pip) @ Z([0, 0, 0, 9, 15, 15][f]))
+        turn(f"finger{f}-3.R", X(-dip) @ Z((f - 2) * 3 if f > 2 else 0))
+
+    flex(1, -8 + 2 * p, -8, -4, 24)
+    flex(2, -8 - 2 * s, 34 - 2 * p, 8 - 3 * p, -21 - 7 * p)
+    flex(3, 4, 47 + 2 * p, 68, 23 + 5 * p)
+    flex(4, 9, 50 + 2 * p, 67 + 2 * p, 21 + 4 * p)
+    flex(5, 15, 51 + 3 * p, 62 + 4 * p, 20 + 3 * p)
+    for d, twist in [(1, 10), (2, 5)]:
+        for i in (1, 2):
+            name = f"finger{d}-{i}.R"
+            arm.pose.bones[name].rotation_quaternion.rotate(Y(twist))
     bpy.context.view_layer.update()
 
 
-keys = {"Levantar": 1, "Deslizar": -0.58}
+def evaluate():
+    obj = hand.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    data = obj.data
+    verts = np.empty(len(data.vertices) * 3, dtype=np.float32)
+    data.vertices.foreach_get("co", verts)
+    return verts.reshape(-1, 3)
 
 
-def capture():
-    state = {}
-    for label, factor in [*keys.items(), ("Apoyar", 0)]:
-        gesture(factor)
-        scene = bpy.context.evaluated_depsgraph_get()
-        state[label] = {}
-        for o in parts:
-            vs = o.evaluated_get(scene).data.vertices
-            xyz = np.empty(len(vs) * 3, dtype=np.float32)
-            vs.foreach_get("co", xyz)
-            state[label][o.name] = xyz
-    for o in parts:
-        for label in keys:
-            deltas = o.data.attributes.new(
-                name=label, type="FLOAT_VECTOR", domain="POINT"
-            )
-            deltas.data.foreach_set(
-                "vector", state[label][o.name] - state["Apoyar"][o.name]
-            )
+# La única zona que debe tocar la pantalla es la falange distal del índice.
+tip = hand.vertex_groups["finger2-3.R"].index
+pad = [
+    v.index
+    for v in mesh.vertices
+    if any(g.group == tip and g.weight > 0.9 for g in v.groups)
+]
 
 
-capture()
-view = Euler(
-    (math.radians(-16), math.radians(-12), math.radians(15)), "XYZ"
-).to_matrix()
-
-
-def bone(finger, n):
-    return rig.pose.bones["mixamorig:RightHand" + finger + str(n)]
-
-
-def project_skin(obj):
-    rest = obj.data.attributes.new(name="RestHand", type="FLOAT_VECTOR", domain="POINT")
-    coords = np.empty(len(obj.data.vertices) * 3, dtype=np.float32)
-    obj.data.vertices.foreach_get("co", coords)
-    rest.data.foreach_set("vector", coords)
-
-
-def photograph_uv(obj):
-    # Lanzar la textura sobre la posición de reposo, antes de flexionar las falanges.
-    mesh = obj.data
-    coords = np.empty(len(mesh.vertices) * 3, dtype=np.float32)
-    mesh.attributes["RestHand"].data.foreach_get("vector", coords)
-    x, _y, z = (coords.reshape(-1, 3) * 1000).T
-    vertices = np.asarray([v.co[:] for v in mesh.vertices]) * 1000
-    if obj == skin:
-        sleeve = vertices[:, 2] < 16.4
-        z[sleeve] = vertices[sleeve, 2]
-        x[sleeve] = vertices[sleeve, 0]
-
-    # Interpolación por placa delgada entre puntos homólogos de mano y foto.
-    # No hay cambios de máscara en mitad del dorso ni uniones en el pulgar.
-    anchors = np.array(
-        [
-            (-33, 0, 367, 869),
-            (-15, 0, 313, 861),
-            (16, 0, 209, 855),
-            (31, 0, 163, 844),
-            (-35, 32, 397, 754),
-            (-8, 32, 302, 732),
-            (27, 32, 170, 736),
-            (-39, 69, 465, 607),
-            (-8, 66, 305, 612),
-            (31, 73, 173, 598),
-            (-52, 90, 552, 536),
-            (-60, 102, 580, 504),
-            (-68, 115, 605, 473),
-            (-74, 135, 633, 430),
-            (-41, 105, 481, 489),
-            (-31, 117, 440, 456),
-            (-10, 116, 316, 458),
-            (13, 116, 226, 475),
-            (32, 104, 157, 485),
-            (-28, 144, 435, 350),
-            (-32, 164, 432, 270),
-            (-34, 188, 429, 168),
-            (-35, 206, 427, 134),
-            (-7, 142, 319, 357),
-            (-6, 173, 309, 248),
-            (-5, 199, 305, 131),
-            (-4, 221, 305, 97),
-            (16, 140, 224, 382),
-            (18, 164, 224, 290),
-            (20, 188, 223, 179),
-            (22, 208, 221, 137),
-            (37, 126, 133, 421),
-            (41, 145, 118, 365),
-            (46, 164, 99, 288),
-            (49, 181, 85, 247),
-            (-42, 140, 469, 374),
-            (-16, 140, 381, 366),
-            (4, 143, 258, 372),
-            (27, 141, 185, 377),
-        ],
-        dtype=np.float64,
-    )
-    a = anchors[:, :2] / 100
-
-    def radial(p):
-        d = ((p[:, None, :] - a[None, :, :]) ** 2).sum(-1)
-        return d * np.log(d + 1.0e-9)
-
-    p = np.c_[np.ones(len(a)), a]
-    lhs = np.block([[radial(a) + 0.0006 * np.eye(len(a)), p], [p.T, np.zeros((3, 3))]])
-    rhs = np.r_[anchors[:, 2:], np.zeros((3, 2))]
-    coef = np.linalg.solve(lhs, rhs)
-    q = np.c_[x, z.clip(-4)] / 100
-    U, V = (np.c_[radial(q), np.ones(len(q)), q] @ coef).T
-    if obj != skin:
-        # Toma el lecho ungueal de la propia fotografía. Los bordes se
-        # diferencian por material y por la luz que recibe la curvatura.
-        u0 = (x - x.min()) / (x.max() - x.min())
-        v0 = (z - z.min()) / (z.max() - z.min())
-        U = 444 - 34 * u0
-        V = 123 - v0 * 37
-    photo = np.column_stack(
-        [U / (2490 * 1536 / 5313), 1 - V / (3296 * 1536 / 5313)]
-    ).astype(np.float32)
-    uv = mesh.uv_layers.new(name="Foto")
-    idx = np.empty(len(mesh.loops), dtype=np.int32)
-    mesh.loops.foreach_get("vertex_index", idx)
-    uv.data.foreach_set("uv", photo[idx].ravel())
-
-    mesh.update()
-
-
-def color_surface(mat, obj, rgba):
-    attr = obj.data.color_attributes.new(name="Tono", type="BYTE_COLOR", domain="POINT")
-    if not any(n.type == "TEX_IMAGE" for n in mat.node_tree.nodes):
-        shader = mat.node_tree.nodes.get("Principled BSDF")
-        texture = mat.node_tree.nodes.new("ShaderNodeTexImage")
-        texture.image = bpy.data.images.load(
-            str(work / "piel.jpg"), check_existing=True
-        )
-        mat.node_tree.links.new(texture.outputs[0], shader.inputs["Base Color"])
-    attr.data.foreach_set("color", np.asarray(rgba, dtype=np.float32).flatten())
-
-
-for o in parts:
-    project_skin(o)
-    bpy.context.view_layer.objects.active = o
-    bpy.ops.object.modifier_apply(modifier=o.modifiers[0].name)
-    o.parent = None
-    while len(o.data.uv_layers):
-        o.data.uv_layers.remove(o.data.uv_layers[0])
-    bpy.ops.mesh.customdata_custom_splitnormals_clear()
-    while o.data.color_attributes:
-        o.data.color_attributes.remove(o.data.color_attributes[0])
-    bm = bmesh.new()
-    bm.from_mesh(o.data)
-    bmesh.ops.remove_doubles(bm, verts=list(bm.verts), dist=0.000001)
-    if o == skin:
-        height = 0.0163
-        bmesh.ops.bisect_plane(
-            bm,
-            geom=list(bm.verts) + list(bm.edges) + list(bm.faces),
-            dist=0.000001,
-            plane_co=Vector((0, 0, height)),
-            plane_no=Vector((0, 0, 1)),
-            clear_inner=True,
-        )
-        rim = [
-            e
-            for e in bm.edges
-            if e.is_boundary and max(v.co.z for v in e.verts) < height + 0.00001
-        ]
-        # La muñeca queda escondida por dentro del puño vaquero.
-        last = (1, 1)
-        for i in range(1, 5):
-            t = i / 4
-            width = 1 - 0.4 * t
-            depth = 1 - 0.4 * t
-            extruded = bmesh.ops.extrude_edge_only(bm, edges=rim)["geom"]
-            verts = {v for v in extruded if isinstance(v, bmesh.types.BMVert)}
-            rim = [
-                e
-                for e in extruded
-                if isinstance(e, bmesh.types.BMEdge)
-                and all(v in verts for v in e.verts)
-            ]
-            for v in verts:
-                v.co.x *= width / last[0]
-                v.co.y *= depth / last[1]
-                v.co.z = height - t * 0.013
-            last = (width, depth)
-        bmesh.ops.holes_fill(bm, edges=rim)
-        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-    bm.to_mesh(o.data)
-    bm.free()
-    if o == skin:
-        sm = o.modifiers.new("Unir pliegues", "SMOOTH")
-        sm.factor = 0.54
-        sm.iterations = 8
-        bpy.ops.object.modifier_apply(modifier=sm.name)
-    dec = o.modifiers.new("Simplificar", "DECIMATE")
-    dec.ratio = 0.16 if o == skin else 0.13
-    bpy.ops.object.modifier_apply(modifier=dec.name)
-    o.data.polygons.foreach_set(
-        "use_smooth", np.ones(len(o.data.polygons), dtype=np.bool_)
-    )
-    if o.name.startswith("nail_thumb"):
-        for v in o.data.vertices:
-            v.co.y -= 0.00078
-    if o == skin:
-        vs = o.data.vertices
-        verts = np.empty(len(vs) * 3, dtype=np.float32)
-        vs.foreach_get("co", verts)
-        X, Y, Z = verts.reshape(-1, 3).T
-        X *= 1000
-        Y *= 1000
-        Z *= 1000
-
-        def patch(center, radius, X=X, Y=Y, Z=Z):
-            x, y, z = center
-            a, b, c = radius
-            return np.exp(
-                -(((X - x) / a) ** 2) - ((Y - y) / b) ** 2 - ((Z - z) / c) ** 2
-            )
-
-        for x, z in [(-27, 115), (-7, 121), (14, 116), (32, 104)]:
-            Y -= 3.5 * patch((x, -10, z - 3), (10, 12, 15))
-            Y -= 1.4 * patch((x * Z / z, -10, 80), (5, 17, 34))
-        X *= 1 + 0.028 * np.exp(-(((Z - 94) / 27) ** 2))
-        Y -= 1.7 * patch((-22, -11, 23), (7, 20, 11))
-        Y -= 2.2 * patch((23, -11, 27), (7, 20, 11))
-        Y -= 0.9 * patch((-10, -16, 38), (3, 10, 41))
-        Y -= 0.7 * patch((12, -16, 45), (4, 12, 50))
-        # Pliegues dorsales sobre las articulaciones interfalángicas.
-        folds = np.zeros_like(X)
-        blush = np.zeros_like(X)
-        for name in ("Index", "Thumb", "Middle", "Ring", "Pinky"):
-            for number in (2, 3):
-                a = bone(name, number - 1)
-                b = bone(name, number)
-                local = np.asarray((a.matrix.to_3x3() + b.matrix.to_3x3()) * 0.5)
-                u, w, h = (
-                    (verts.reshape(-1, 3) - np.asarray(b.head) * 1000).dot(local).T
-                )
-                region = np.exp(-((u / 6) ** 2) - ((h - 7) / 4.5) ** 2) * np.clip(
-                    (Z - 113) / 21, 0, 1
-                )
-                blush += region * np.exp(-((w / 6) ** 2))
-                stripe = w + 0.04 * u * u + 0.45 * np.sin(u * 0.55)
-                weight = region * (
-                    np.exp(-((stripe / 0.85) ** 2))
-                    + 0.7 * np.exp(-(((stripe - 2.1) / 0.65) ** 2))
-                    + 0.45 * np.exp(-(((stripe + 1.9) / 0.6) ** 2))
-                )
-                folds += weight
-                Y += weight * 0.17
-        X *= 0.001
-        Y *= 0.001
-        Z *= 0.001
-        vs.foreach_set("co", verts)
-        o.data.update()
-    photograph_uv(o)
-    o.data.transform(view.to_4x4())
-
-for mat in bpy.data.materials:
-    if not mat.node_tree:
-        continue
-    for n in list(mat.node_tree.nodes):
-        if n.type not in ("OUTPUT_MATERIAL", "BSDF_PRINCIPLED"):
-            mat.node_tree.nodes.remove(n)
-    base = mat.node_tree.nodes.get("Principled BSDF")
-    if not base:
-        continue
-    mat.use_backface_culling = True
-    if mat.name.startswith("Skin"):
-        base.inputs["Base Color"].default_value = (0.684, 0.347, 0.224, 1)
-        base.inputs["Roughness"].default_value = 0.59
-        X *= 1000
-        Y *= 1000
-        Z *= 1000
-        reds = 0.23 * blush
-        for x, z in [(-27, 115), (-7, 121), (14, 116), (32, 104)]:
-            reds += patch((x, -10, z), (13, 19, 17))
-        reds += 0.75 * patch((-31, 22, 159), (12, 21, 7))
-        reds += 0.95 * patch((-32, 53, 190), (16, 20, 15))
-        reds += 0.9 * patch((-64, 15, 125), (21, 28, 14))
-        reds += 0.8 * patch((12, 33, 153), (50, 19, 17))
-        noise = 0.016 * np.random.default_rng(11).standard_normal(len(X))
-        hue = 0.81 + 0.19 * np.clip((Z + 30) / 120, 0, 1) + noise - 0.125 * folds
-        hue *= 1 - 0.49 * np.exp(-(((Z - 18) / 12.2) ** 6))
-        rgb = np.stack(
-            [
-                hue * 0.96 - 0.03 * reds,
-                hue * 0.99 - 0.067 * reds,
-                hue * 0.99 - 0.078 * reds,
-                np.ones(len(X)),
-            ],
-            axis=1,
-        ).astype(np.float32)
-        # Oclusión ambiental horneada por vértice para usar la mano sin mapa de sombras.
-        from mathutils.bvhtree import BVHTree
-
-        accel = BVHTree.FromPolygons(
-            [v.co.copy() for v in vs], [list(p.vertices) for p in skin.data.polygons]
-        )
-        samples = []
-        count = 35
-        for i in range(count):
-            phi = i * 2.399963
-            r = math.sqrt((i + 0.5) / count)
-            samples.append(
-                Vector((r * math.sin(phi), r * math.cos(phi), math.sqrt(1 - r * r)))
-            )
-        for i, v in enumerate(vs):
-            if Z[i] < 10:
-                continue
-            n = v.normal
-            rot = n.to_track_quat("Z", "Y")
-            dv = 0
-            p = v.co + n * 0.00018
-            for dr in samples:
-                d = accel.ray_cast(p, rot @ dr, 0.035)[3]
-                if d is not None:
-                    dv += 0.45 + 0.55 * math.exp(-d / 0.013)
-            occlusion = min(0.82, dv / count)
-            rgb[i, :3] *= np.array(
-                [1 - occlusion * 0.98, 1 - occlusion * 1.11, 1 - occlusion * 1.14]
-            )
-        color_surface(mat, skin, rgb)
-    elif mat.name.startswith("Nail plate"):
-        base.inputs["Coat Weight"].default_value = 0
-        base.inputs["Coat Roughness"].default_value = 0.03
-        base.inputs["Roughness"].default_value = 0.42
-        for o in parts[1:]:
-            o.data.materials.clear()
-            o.data.materials.append(mat)
-            finger = o.name.split("_")[1].capitalize()
-            phalanx = bone("Pinky" if finger == "Little" else finger, 3)
-            nail = np.asarray([v.co[:] for v in o.data.vertices])
-            mm = nail.dot(np.asarray(view @ phalanx.matrix.to_3x3())) * 1000
-            u, w, _ = mm.T
-            u = u - (u.min() + u.max()) / 2
-            dist = w.max() - w - 0.035 * u * u
-            tip = np.clip((1.75 - dist) / 0.87, 0, 1)
-            moon = np.clip((1.9 - (w - w.min()) - 0.087 * u * u) / 1.1, 0, 1)
-            tone = (
-                np.array([0.80, 0.72, 0.74])
-                + np.outer(tip, [0.09, 0.25, 0.16])
-                + np.outer(moon, [0.03, 0.105, 0.085])
-            )
-            color_surface(mat, o, np.column_stack([tone, np.ones(len(nail))]))
-bpy.ops.object.select_all(action="DESELECT")
-for o in parts[1:]:
-    o.select_set(True)
-bpy.context.view_layer.objects.active = parts[1]
-bpy.ops.object.join()
-parts = parts[:2]
-parts[1].name = "Uñas"
-parts[1].data.name = "Uñas"
-skin.name = "Mano derecha"
-
-
-# Puño vaquero y manga con pliegues. Se lleva la muñeca dentro de la manga.
 def cuff():
     coords, faces, tones = [], [], []
 
@@ -462,7 +362,7 @@ def cuff():
 
     base = (0.019, 0.048, 0.098)
     section = [
-        (29, -14, 0.17),
+        (25, -8, 0.17),
         (9, -2, 0.23),
         (9, 1.1, 0.49),
         (9.2, 2.6, 0.76),
@@ -566,68 +466,67 @@ def cuff():
     mat.node_tree.links.new(color.outputs["Color"], shader.inputs["Base Color"])
     shader.inputs["Roughness"].default_value = 0.92
     mesh.materials.append(mat)
-    mesh.transform(view.to_4x4())
+    mesh.transform(Matrix.Translation((0, -0.045, -0.014)) @ (Z(-3) @ X(-76)).to_4x4())
     o = bpy.data.objects.new("Manga", mesh)
     bpy.context.collection.objects.link(o)
     return o
 
 
-parts.append(cuff())
-offsets = {}
+sleeve = cuff()
+sleeve.parent = arm
+sleeve.vertex_groups.new(name="Forearm").add(
+    list(range(len(sleeve.data.vertices))), 1, "REPLACE"
+)
+sleeve.modifiers.new("Rig", "ARMATURE").object = arm
 
-rest = skin.data.attributes["RestHand"].data
-crests = [
-    v.co.copy()
-    for v in skin.data.vertices
-    if rest[v.index].vector.z > 0.188 and -0.043 < rest[v.index].vector.x < -0.022
-]
-pad = max(crests, key=lambda v: v.y)
-
-bpy.ops.object.select_all(action="DESELECT")
-for o in parts:
-    o.select_set(True)
-    o.data.transform(Matrix.Translation(-pad), shape_keys=True)
-    assert max(v.co.y for v in o.data.vertices) < 1e-6, "La mano atraviesa la pantalla"
-    if not o.data.attributes.get("Levantar"):
-        continue
-    o.shape_key_add(name="Apoyar", from_mix=False)
-    for label in keys:
-        a = o.data.attributes[label]
-        xyz = np.empty((len(a.data), 3), dtype=np.float32)
-        a.data.foreach_get("vector", xyz.ravel())
-        xyz = xyz @ np.asarray(view).T
-        base = np.array([v.co[:] for v in o.data.vertices])
-        if o == skin:
-            offsets[label] = xyz[
-                min(o.data.vertices, key=lambda v: v.co.length).index
-            ].copy()
-        offset = offsets[label]
-        xyz -= offset
-        key = o.shape_key_add(name=label, from_mix=False)
-        key.data.foreach_set("co", (base + xyz).astype(np.float32).ravel())
-        o.data.attributes.remove(a)
-    if o == skin:
-        cuff_mesh = parts[-1]
-        cuff_mesh.shape_key_add(name="Apoyar", from_mix=False)
-        for label in keys:
-            k = cuff_mesh.shape_key_add(name=label, from_mix=False)
-            arm = np.array([v.co[:] for v in cuff_mesh.data.vertices])
-            k.data.foreach_set("co", (arm - offsets[label]).astype(np.float32).ravel())
-draft = work / "poses.glb"
+for frame, p, s in [(1, 0, 0), (7, 1, 0), (13, 1, 1)]:
+    root_bone = arm.pose.bones["Forearm"]
+    root_bone.location = (0, 0, 0)
+    pose(p, s)
+    v = evaluate()
+    lowest = v[pad][v[pad][:, 2].argmin()]
+    if frame == 7:
+        tree = mathutils.bvhtree.BVHTree.FromPolygons(
+            v, [tuple(poly.vertices) for poly in mesh.polygons]
+        )
+        bake_ao(v, tree)
+    root_bone.location = arm.data.bones[
+        "Forearm"
+    ].matrix_local.to_3x3().inverted() @ -Vector(lowest)
+    root_bone.keyframe_insert("location", frame=frame)
+    for bone in arm.pose.bones:
+        bone.keyframe_insert("rotation_quaternion", frame=frame)
+    bpy.context.view_layer.update()
+# Comprueba también los fotogramas interpolados y las colisiones entre dedos.
+polygons = [tuple(poly.vertices) for poly in mesh.polygons]
+for frame in range(scene.frame_start, scene.frame_end + 1):
+    scene.frame_set(frame)
+    v = evaluate()
+    nearest = v[:, 2].argmin()
+    if nearest not in pad or abs(v[nearest, 2]) > 0.0003:
+        raise ValueError(f"Se perdió el contacto con la yema en el cuadro {frame}")
+    tree = mathutils.bvhtree.BVHTree.FromPolygons(v, polygons)
+    if any(set(polygons[i]).isdisjoint(polygons[j]) for i, j in tree.overlap(tree)):
+        raise ValueError(f"Se cruzan las superficies en el cuadro {frame}")
+print("Verificadas 13 posiciones de la mano en Blender")
+arm.animation_data.action.name = "Tocar"
+scene.frame_set(7)
 bpy.ops.export_scene.gltf(
-    filepath=str(draft),
-    use_selection=True,
+    filepath=str(work / "poses.glb"),
+    export_yup=False,
     export_format="GLB",
-    export_animations=False,
+    export_animations=True,
+    export_animation_mode="ACTIONS",
+    export_frame_range=True,
+    export_force_sampling=True,
+    export_morph=False,
     export_vertex_color="ACTIVE",
     export_all_vertex_colors=False,
-    export_skins=False,
-    export_copyright="Mesh CC0 from WillItBlender https://willitblender.dev/assets/1fda09d0-bcdd-4696-a555-aff3022443ea. UV mapping and adapted texture from “Hand male both sides” by Sciencia58 (2021), https://commons.wikimedia.org/wiki/File:Hand_male_both_sides.jpg. Adapted asset licensed under CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/",
+    export_skins=True,
+    export_copyright="Mano derecha, esqueleto, pesos y piel de MakeHuman Community CC0. Adaptación para Bravío en Blender. https://github.com/makehumancommunity/mpfb2/blob/master/LICENSE.md",
 )
 
 # La compresión de geometría mantiene las formas y los datos de autoría.
-import subprocess
-import os
 
 packer = (
     root / "node_modules/.bin" / ("gltfpack.cmd" if os.name == "nt" else "gltfpack")
@@ -637,7 +536,7 @@ subprocess.run(
     [
         str(packer),
         "-i",
-        str(draft),
+        str(work / "poses.glb"),
         "-o",
         str(packed),
         "-cc",
@@ -662,7 +561,7 @@ def header(path):
 
 
 raw, end, doc = header(packed)
-doc["asset"]["copyright"] = header(draft)[2]["asset"]["copyright"]
+doc["asset"]["copyright"] = header(work / "poses.glb")[2]["asset"]["copyright"]
 encoded = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 encoded += b" " * ((-len(encoded)) % 4)
 chunk = raw[end:]

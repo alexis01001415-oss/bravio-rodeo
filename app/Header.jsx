@@ -227,6 +227,7 @@ export default function Header() {
         <div className="tools">
           <a className="ticket compact" href="#cotizar" onClick={navigate}>
             <span>Cotizar</span>
+            <ArrowUpRight size={19} aria-hidden="true" />
           </a>
           <button
             ref={toggle}

@@ -145,8 +145,9 @@ export function initPhone(reduce, signal) {
   function prepare() {
     if (video.hasAttribute('src')) return
     video.preload = 'auto'
-    video.poster = './media/rodeo.jpg?v=9'
-    video.src = './media/rodeo.mp4?v=9'
+    video.style.objectPosition = '50% 50%'
+    video.poster = './media/rodeo.jpg?v=10'
+    video.src = './media/rodeo.mp4?v=10'
     video.load()
   }
   // Durante un desplazamiento rápido, se conserva el fotograma solicitado más reciente.
@@ -241,13 +242,12 @@ export function initPhone(reduce, signal) {
     const frames = Math.round(target * 143)
     displayTime.textContent =
       '00:0' + Math.floor(frames / 24) + ':' + String(frames % 24).padStart(2, '0')
-    const reel = 0.235 + target * 0.745
     // Una vez fuera del marco, la toma ocupa la ventana útil. La cara y la
     // montura cambian de posición en el pase de Blender. En vertical se sigue
     // ese recorrido y se abre el encuadre para ver la cama desde arriba.
     const [frameW, frameH] = framePrint(p, portrait)
     if (zoom > 0) {
-      const topView = smooth(0.49, 0.67, reel) * (1 - smooth(0.735, 0.91, reel))
+      const topView = smooth(0.36, 0.57, target) * (1 - smooth(0.68, 0.87, target))
       const density = portrait ? 1 - (1 - mobileRatio * 1.08) * topView : 1
       // El teléfono y el sensor avanzan con ópticas distintas. La imagen
       // siempre cubre la abertura y no retrocede al cruzar el borde del cristal.
@@ -256,23 +256,18 @@ export function initPhone(reduce, signal) {
       const outside = Math.max(frameW * 1.01, frameH * aspect * density)
       const cover = Math.max(Math.min(frameW, vw * scale), Math.min(frameH, vh * scale) * aspect)
       const width = exposed ? outside : Math.max(inside * (outside / inside) ** zoom, cover) / scale
-      const pan = portrait
-        ? 0.012 * (1 - smooth(0.425, 0.55, reel)) + 0.032 * smooth(0.8, 0.94, reel)
-        : 0
-      const x = Math.min(Math.max(0, (width - (exposed ? frameW : frameW / scale)) * 0.5), width * pan)
       video.style.width = width + 'px'
       video.style.height = width / aspect + 'px'
-      video.style.transform = `translate(calc(-50% + ${x * zoom}px),-50%)`
+      // En la copia vertical queda espacio para la punta de los cuernos.
+      const offset = portrait ? 7 * smooth(0.86, 0.99, target) : 0
+      video.style.transform = 'translate(' + (-50 + offset) + '%, -50%)'
       video.style.maskImage =
         density < 0.995 ? 'linear-gradient(transparent,#000 10% 90%,transparent)' : 'none'
     } else {
       video.style.width = video.style.height = '100%'
-      const lift = swing * (7 + 9 * smooth(0.48, 0.73, turn))
-      video.style.transform = `translate(-50%, ${-50 + lift}%)`
+      video.style.transform = 'translate(-50%, -50%)'
       video.style.maskImage = 'none'
     }
-    // El jinete sigue dentro de la diagonal del visor durante el giro.
-    video.style.objectPosition = 50 + swing * (17 + 15 * smooth(0.46, 0.69, turn)) + '% 50%'
     sync()
   }
 
@@ -287,10 +282,23 @@ export function initPhone(reduce, signal) {
         defaults: { ease: 'power2.out' },
         scrollTrigger: { trigger: cinema, start: 'top bottom', end: 'top 5%', scrub: true },
       })
-      .fromTo(panel, { '--arrival': 1 }, { '--arrival': 0, duration: 0.29, ease: 'sine.inOut' }, 0.71)
+      .fromTo(
+        panel,
+        { '--arrival': 1 },
+        { '--arrival': 0, duration: 0.29, ease: 'sine.inOut' },
+        0.71,
+      )
       .from(
         aperture,
-        { yPercent: -15, xPercent: 12, rotateY: -45, rotateZ: 15, scale: 0.69, duration: 1, ease: 'sine.inOut' },
+        {
+          yPercent: -15,
+          xPercent: 12,
+          rotateY: -45,
+          rotateZ: 15,
+          scale: 0.69,
+          duration: 1,
+          ease: 'sine.inOut',
+        },
         0,
       )
       .from(heading.firstElementChild, { xPercent: -22, opacity: 0, duration: 0.58 }, 0.28)

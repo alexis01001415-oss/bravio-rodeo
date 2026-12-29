@@ -87,7 +87,7 @@ function Options() {
       <p className="bq-kicker">
         <Star /> Cotizador de renta
       </p>
-      <h2 id="bq-heading">Arma tu rodeo</h2>
+      <h2 id="bq-heading">Arma tu <em>rodeo.</em></h2>
       <fieldset>
         <legend>¿Qué tipo de evento tienes?</legend>
         <Choices name="evento" field="event" values={['Familiar', 'Corporativo', 'Infantil']} />

@@ -16,8 +16,8 @@ const chants = [
     'Si cumples los requisitos y tu adulto lo autoriza, vas de uno en uno. El operador empieza suave y tu adulto se queda contigo.',
   ],
   [
-    '¡Choca',
-    'esos cinco!',
+    'Tú das',
+    'la señal.',
     'Si dices «alto», el operador para. Espera a que el toro se detenga para bajar con ayuda. La cama amortigua la caída, pero el riesgo existe.',
   ],
 ]
@@ -27,7 +27,7 @@ export function Peques() {
     <section id="peques" aria-label="Un turno infantil con Bravío">
       <div className="family-stage">
         <div className="family-book">
-          <div className="kicker">El turno de los peques</div>
+          <div className="kicker">El rodeo de los peques</div>
           <div className="turns">
             {chants.map(([a, b, body]) => (
               <article key={b} className="moment">
@@ -42,14 +42,10 @@ export function Peques() {
             Cotizar fiesta infantil <ArrowUpRight />
           </a>
         </div>
-        <div
-          className="duet"
-          role="img"
-          aria-label="Un niño con sombrero choca la mano con su mamá"
-        >
-          <div className="sun-print" aria-hidden="true"></div>
-          <div className="high-five">
-            <img loading="lazy" width="980" height="980" src="./3d/familia.webp?v=6" alt="" />
+        <div className="medal" aria-hidden="true">
+          <div className="sun-print" />
+          <div className="sheriff">
+            <img loading="lazy" width="760" height="760" src="./art/estrella.svg" alt="" />
           </div>
           <svg className="praise" viewBox="0 0 500 500" aria-hidden="true">
             <g fill="#ffedb6" stroke="#39150c" strokeWidth="3">
@@ -90,8 +86,8 @@ export function Peques() {
   )
 }
 const feeds = [
-  ['Instagram', 'El primer turno es de quien dijo «yo ni loco».', './media/rodeo.jpg?v=9'],
-  ['TikTok', 'Subirse es fácil. Lo difícil es que no te graben.', './media/rodeo.jpg?v=9'],
+  ['Instagram', 'El primer turno es de quien dijo «yo ni loco».', './media/rodeo.jpg?v=10'],
+  ['TikTok', 'Subirse es fácil. Lo difícil es que no te graben.', './media/rodeo.jpg?v=10'],
   [
     'Facebook',
     '¿Quién organiza la próxima posada? Nosotros ponemos los cuernos.',
@@ -162,7 +158,7 @@ export function Redes() {
             ref={(node) => {
               if (node && pop.current?.open) node.play().catch(() => {})
             }}
-            src="./media/rodeo.mp4?v=9"
+            src="./media/rodeo.mp4?v=10"
           />
         ) : (
           <img alt="Bravío en el ruedo" loading="lazy" src={src} />

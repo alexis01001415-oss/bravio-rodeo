@@ -13,6 +13,9 @@ const browser = await chromium.launch({
 const errors = []
 function monitor(page) {
   page.setDefaultTimeout(20000)
+  page.on('request', (request) => {
+    if (/(gente|familia)\.(glb|webp)/i.test(request.url())) errors.push(request.url())
+  })
   page.on('pageerror', (err) => {
     console.error(err.message)
     errors.push(err.message)
@@ -80,16 +83,19 @@ try {
       0,
       'El teléfono debe esperar hasta que se acerque a la vista',
     )
-    await page.keyboard.press('Shift')
     await page.waitForSelector('.is-live canvas')
     await wait(320)
     await capture('hero')
-    // Comparar lo que se llega a pintar. Medir cajas no detecta capas que tapan la foto.
+    await state(() => document.querySelector('.is-live .model canvas'))
+    assert.equal(await page.locator('.duet,.high-five,#jinete').count(), 0)
+    assert.equal(await page.locator('.finger canvas').count(), 0)
+    // Comparamos el apoyo fijo entre dos fotogramas. El lomo está en movimiento
+    // desde el inicio. La comparación con el póster completo está en portada.mjs.
     const region = {
-      left: Math.round(width * 0.36),
-      top: Math.round(height * 0.32),
-      width: Math.round(width * 0.28),
-      height: Math.round(height * 0.18),
+      left: Math.round(width * (width > 900 ? 0.65 : 0.36)),
+      top: Math.round(height * (width > 900 ? 0.795 : 0.806)),
+      width: Math.round(width * (width > 900 ? 0.18 : 0.28)),
+      height: Math.round(height * 0.075),
     }
     const crop = (key) =>
       sharp(dir + '/' + key + '-' + width + '.jpg')
@@ -101,8 +107,8 @@ try {
     const [initial, active] = await Promise.all([crop('cartel'), crop('hero')])
     const difference =
       initial.reduce((sum, x, i) => sum + Math.abs(x - active[i]), 0) / initial.length
-    console.log(width, 'cambio medio del color al activar el lienzo', difference.toFixed(2))
-    assert(difference < 14, 'El cambio de cartel a 3D altera la silueta del toro')
+    console.log(width, 'variación media en los apoyos tras la presentación', difference.toFixed(2))
+    assert(difference < 14, 'El eje y las patas del equipo cambiaron de posición')
     assert.equal(
       await page
         .locator(
@@ -127,7 +133,7 @@ try {
     assert(await page.locator('#menu').isHidden())
     await wait(580)
     await capture('familias')
-    await state(() => document.querySelector('.high-five')?.dataset.mode === '3d')
+    await state(() => document.querySelector('.sheriff')?.dataset.mode === '3d')
     for (const [progress, index] of [
       [0.45, 1],
       [0.82, 2],
@@ -156,8 +162,8 @@ try {
       [4.7, 'con ganas', 'montura'],
       [5.55, 'el ritmo', 'consola'],
       [6.24, 'todo volumen', 'audio'],
-      [7.13, 'valiente', 'agarre'],
-      [8.42, 'valiente', 'jinete'],
+      [7.13, 'bravura', 'agarre'],
+      [8.42, 'bravura', 'balanceo'],
       [10.42, 'el relajo', 'armado'],
     ]) {
       await jump('.experience', (i + 1) / 11.45)
@@ -169,7 +175,6 @@ try {
         text,
       )
       await wait(850)
-      if (i > 7) await state(() => document.querySelector('.model').dataset.people === 'ready')
       await capture(name)
     }
     const canvas = page.locator('.model canvas')
@@ -383,12 +388,12 @@ try {
   )
   await page.screenshot({ path: dir + '/cartel-reducido.jpg' })
   const darkness = await sharp(dir + '/cartel-reducido.jpg')
-    .extract({ left: 85, top: 298, width: 205, height: 121 })
+    .extract({ left: 85, top: 438, width: 205, height: 121 })
     .greyscale()
     .raw()
     .toBuffer()
   assert(
-    darkness.some((v) => v < 75),
+    darkness.some((v) => v < 75) && darkness.some((v) => v > 180),
     'Falta el toro en movimiento reducido',
   )
   await page.goto(url + '#toro')

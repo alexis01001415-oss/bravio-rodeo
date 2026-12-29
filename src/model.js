@@ -3,37 +3,30 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 
+import { dustCloud } from './air.js'
 import { pose } from './camera-rail.mjs'
 import { blue, draftingFloor } from './drawing.js'
 
 const ease = (x, a, b) => THREE.MathUtils.smoothstep(x, a, b)
 
-// La animación se evalúa en el tiempo absoluto de la cámara, incluso si se
-// invierte la rueda. El plato y el cuerpo usan exactamente las mismas muestras.
-export function bindRide(people, clip, { start, end, motor }) {
-  const mixer = new THREE.AnimationMixer(people)
-  const action = mixer.clipAction(clip).play()
-  action.paused = true
-  action.setLoop(THREE.LoopOnce, 1)
-  action.clampWhenFinished = true
-  return {
-    sample(p, angles) {
-      const t = THREE.MathUtils.clamp((p - start) / (end - start), 0, 1)
-      action.time = t * clip.duration
-      mixer.update(0)
-      const sample = t * (motor.length - 1)
-      const i = Math.min(Math.floor(sample), motor.length - 2)
-      const axis = (k) => THREE.MathUtils.lerp(motor[i][k], motor[i + 1][k], sample - i)
-      angles.set(axis(0), axis(1), axis(2), 'YZX')
-    },
-    dispose() {
-      mixer.stopAllAction()
-      mixer.uncacheRoot(people)
-    },
-  }
+// Movimiento relativo al eje mecanizado. La vibración al ralentí se disipa
+// antes del plano. En acción se evalúa en función del recorrido, reversible.
+export function drive(p, seconds, angles) {
+  const idle = 1 - ease(p, 0, 0.19)
+  const load = ease(p, 6.6, 6.99) * (1 - ease(p, 7.84, 8.32))
+  const t = (p - 6.64) * Math.PI
+  const rotation = 0.84 * Math.sin(1.86 * t) - 0.22 * Math.sin(3.3 * t)
+  const lean = 0.215 * Math.sin(4.6 * t + 0.75)
+  const buck = 0.254 * Math.sin(5.15 * t) + 0.072 * Math.sin(10.3 * t + 0.5)
+  return angles.set(
+    idle * (0.038 + 0.036 * Math.sin(seconds * 1.93)) + lean * load,
+    idle * 0.102 * Math.sin(seconds * 0.85) + rotation * load,
+    idle * (-0.085 + 0.04 * Math.sin(seconds * 1.71)) - buck * load,
+    'YZX',
+  )
 }
 
-export async function createModel(holder, signal, firstFrame) {
+export async function createModel(holder, signal, firstFrame, onLoss) {
   const canvas = document.createElement('canvas')
   const context = canvas.getContext('webgl2', {
     alpha: true,
@@ -41,12 +34,9 @@ export async function createModel(holder, signal, firstFrame) {
     powerPreference: 'high-performance',
   })
   if (!context) throw new Error('WebGL 2 no disponible')
-  const getPeople = () => new GLTFLoader().loadAsync('./3d/gente.glb?v=9')
-  // En el enlace de la monta deben entrar juntos el equipo y el jinete.
-  const [{ scene: kit }, prefetched] = await Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync('./3d/bravio.glb?v=6'),
-    location.hash === '#jinete' ? getPeople().catch(() => null) : null,
-  ])
+  const { scene: kit } = await new GLTFLoader()
+    .setMeshoptDecoder(MeshoptDecoder)
+    .loadAsync('./3d/bravio.glb?v=6')
   if (signal.aborted) return
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -89,11 +79,12 @@ export async function createModel(holder, signal, firstFrame) {
   key.shadow.radius = 6
   const rim = new THREE.DirectionalLight(0xff9a57, 4.7)
   rim.position.set(2, 3, -6)
+  const sunLight = new THREE.Color(0xffca9e)
   const cool = new THREE.DirectionalLight(0xbddfff, 1.35)
   cool.position.set(-2, 2, -4)
   const floor = new THREE.Mesh(
     new THREE.PlaneGeometry(36, 36),
-    new THREE.ShadowMaterial({ color: 0x431d08, opacity: 0.35 }),
+    new THREE.ShadowMaterial({ color: 0x190a08, opacity: 0.35 }),
   )
   floor.rotation.x = -Math.PI / 2
   floor.position.y = -0.013
@@ -138,26 +129,28 @@ export async function createModel(holder, signal, firstFrame) {
   ctx.save()
   ctx.scale(1.92, 1.25)
   const falloff = ctx.createRadialGradient(0, 0, 0, 0, 0, 1)
-  falloff.addColorStop(0, '#321804b8')
-  falloff.addColorStop(0.42, '#51240845')
-  falloff.addColorStop(0.72, '#6c311513')
+  falloff.addColorStop(0, '#10050bcf')
+  falloff.addColorStop(0.42, '#13040974')
+  falloff.addColorStop(0.72, '#23090921')
   falloff.addColorStop(1, '#6c311500')
   ctx.fillStyle = falloff
   ctx.fillRect(-1, -1, 2, 2)
   ctx.restore()
   for (const radius of [22, 7, 2]) {
     ctx.filter = 'blur(' + radius + 'px)'
-    ctx.fillStyle = '#1c0c047a'
+    ctx.fillStyle = '#0d0405c9'
     for (const x of [-0.414, 0.414])
       for (const z of [-0.414, 0.414]) {
         ctx.fillRect(x - 0.093, z - 0.093, 0.186, 0.186)
       }
     if (radius >= 7) ctx.fillRect(-0.36, -0.36, 0.72, 0.72)
   }
+  const contactMap = new THREE.CanvasTexture(ink)
+  contactMap.colorSpace = THREE.SRGBColorSpace
   const shadow = new THREE.Mesh(
     new THREE.PlaneGeometry(4, 3),
     new THREE.MeshBasicMaterial({
-      map: new THREE.CanvasTexture(ink),
+      map: contactMap,
       transparent: true,
       depthWrite: false,
       toneMapped: false,
@@ -173,33 +166,10 @@ export async function createModel(holder, signal, firstFrame) {
     started = false
   canvas.setAttribute('aria-hidden', 'true')
   holder.prepend(canvas)
-  // La escena de público se descarga al acercarse a la consola.
-  let cast,
-    peopleRequested = false
-  async function loadPeople() {
-    if (peopleRequested) return
-    peopleRequested = true
-    try {
-      const { scene: people, animations, userData } = prefetched ?? (await getPeople())
-      if (signal.aborted) return
-      people.traverse((part) => {
-        if (part.isMesh) part.castShadow = part.receiveShadow = true
-      })
-      cast = {
-        people,
-        rider: people.getObjectByName('Jinete'),
-        operator: people.getObjectByName('Operador'),
-        cheer: people.getObjectByName('Animadora'),
-        ride: bindRide(people, THREE.AnimationClip.findByName(animations, 'Monta'), userData),
-      }
-      scene.add(people)
-      shadowStep = -1
-      holder.dataset.people = 'ready'
-      request()
-    } catch (e) {
-      console.warn('El equipo se muestra sin los personajes', e)
-    }
-  }
+  const dust = dustCloud()
+  scene.add(dust.points)
+  const valley = document.querySelector('.valley')
+  let clock = 0
   let shadowStep = -1,
     visible = false,
     raf = 0,
@@ -215,11 +185,37 @@ export async function createModel(holder, signal, firstFrame) {
   function request() {
     if (visible && !document.hidden && !raf) raf = requestAnimationFrame(draw)
   }
+  const menu = new MutationObserver(request)
+  menu.observe(document.body, { attributes: true, attributeFilter: ['class'] })
+  signal.addEventListener('abort', () => menu.disconnect(), { once: true })
+  let lost = false
+  canvas.addEventListener(
+    'webglcontextlost',
+    () => {
+      lost = true
+      onLoss?.()
+    },
+    { signal },
+  )
+  canvas.addEventListener(
+    'webglcontextrestored',
+    () => {
+      started = lost = false
+      request()
+    },
+    { signal },
+  )
   const grip = new THREE.Vector3()
   function draw(now) {
     raf = 0
-    if (!visible || w < 2 || h < 2) return
+    if (!visible || lost || document.hidden || w < 2 || h < 2) return
+    // En reposo sólo se animan el ralentí y las motas, a 30 fps.
+    if (started && p === desired && p === 0 && previous === null && now - lastTime < 30) {
+      request()
+      return
+    }
     const k = 1 - Math.exp(-Math.min(150, now - lastTime) * 0.023)
+    if (desired < 0.19) clock += Math.min(64, now - lastTime) / 1000
     lastTime = now
     p = desired
     turn =
@@ -238,17 +234,13 @@ export async function createModel(holder, signal, firstFrame) {
     nod += (pitch - nod) * k * 0.46
     const yaw = a + turn + show * drift * 0.125
     const angle = b + show * nod * 0.043
-    if (p > 3.7 && !peopleRequested) loadPeople()
-    // Una vez impresa la foto, solo se mueve la cámara.
     const action = Math.min(p, 8.45)
-    if (cast && p >= 6.42) cast.ride.sample(action, angles)
-    else angles.set(show * 0.038, 0, -show * 0.085, 'YZX')
+    drive(action, clock, angles)
     joint.setFromEuler(angles)
     focus.set(x, y, z)
-    // La cámara acompaña a la cuerda hasta que el jinete carga su peso.
-    // En la primera sacudida la mano y su encuadre comparten pivote.
+    // El macro acompaña el punto superior de la cuerda en el primer giro.
     const follow = ease(p, 6.63, 6.783) * (1 - ease(p, 6.886, 7.08))
-    if (follow > 0 && cast) {
+    if (follow > 0) {
       grip.set(-0.216, 1.054, 0.016).applyQuaternion(joint)
       grip.x += 0.216
       grip.y -= 1.054
@@ -261,9 +253,11 @@ export async function createModel(holder, signal, firstFrame) {
         overhead * (0.07 + 0.18 * ease(aspect, 1.46, 1.91))
       : 1.015
     cam.fov = fov
-    const viewWidth = wide ? sx : sx - 0.62 * show - 0.245 * follow
+    const viewWidth = wide ? sx + 1.48 * show : sx - 0.42 * show - 0.245 * follow
     const distance =
-      (Math.max(viewWidth / aspect, sy * (wide ? 1 : 1 + 0.2 * show)) * 0.5 * margin) /
+      (Math.max(viewWidth / aspect, sy * (wide ? 1 - 0.245 * show : 1 + 0.28 * show)) *
+        0.5 *
+        margin) /
       Math.tan(degrees * fov * 0.5)
     // En vertical el encuadre del equipo completo puede alejarse más de 60 m.
     cam.far = Math.max(60, distance + 18)
@@ -278,8 +272,8 @@ export async function createModel(holder, signal, firstFrame) {
     cam.lookAt(focus)
     cam.rotateZ(roll * degrees * (wide ? 1 : 0.55))
     const spread = innerWidth > 900 && aspect >= 1.54 ? 1 : 0
-    const centerX = wide ? 0.155 * (all - spread * overhead) - 0.305 * details : 0
-    const centerY = wide ? 0.035 * all + 0.01 * show : -0.055 * show - 0.086 * all
+    const centerX = wide ? 0.219 * show + 0.155 * (all - spread * overhead) - 0.305 * details : 0
+    const centerY = wide ? 0.035 * all - 0.006 * show : 0.166 * show - 0.086 * all
     cam.setViewOffset(w, h, -w * centerX, -h * centerY, w, h)
 
     // La ventana de luz recorre el lomo antes del despiece, y sigue el
@@ -290,11 +284,24 @@ export async function createModel(holder, signal, firstFrame) {
     intensity.value = 0.9 * drawing + 0.17 * (ease(p, 1.69, 2.25) - ease(p, 3.02, 3.48))
     ground.visible = intensity.value > 0.001
     key.position.set(-4 + 4.65 * sweep + details * 3.3, 7 - 3.45 * sweep, 3 - 6 * sweep)
-    key.intensity = 2.42 + 0.68 * studio
+    key.intensity = 2.42 + 0.68 * studio - 0.2 * show
+    key.color.setHex(0xffebcd).lerp(sunLight, show * 0.61)
+    if (show > 0) {
+      valley.style.setProperty('--pan', (drift * 1.35).toFixed(3))
+      valley.style.setProperty('--tilt', nod.toFixed(3))
+    }
+    const stageLight = ease(p, 6.5, 7.08) * (1 - ease(p, 7.71, 8.12))
+    dust.update(
+      (p < 0.38 ? clock : 0) + action * 7,
+      0.96 * show + 0.58 * stageLight + 0.25 * drawing,
+      drawing,
+      h * renderer.getPixelRatio(),
+    )
     rim.position.set(2 + 3.5 * sweep, 3 + 0.9 * studio, -6 + 2 * sweep)
-    rim.intensity = 4.7 + 2.5 * sweep + studio * 0.48
+    rim.intensity =
+      4.7 + 2.5 * sweep + studio * 0.48 + show * 4.8 + stageLight * (2 + 2 * Math.sin(14 * p))
     cool.intensity = 1.35 + drawing * 1.3
-    scene.environmentIntensity = 0.55 - studio * 0.075 - sweep * 0.11
+    scene.environmentIntensity = 0.55 - 0.1 * show - studio * 0.075 - sweep * 0.11
     const strip = ease(p, 1.27, 1.76)
     const bed = ease(p, 2.26, 2.85),
       body = ease(p, 3.18, 3.89),
@@ -336,23 +343,15 @@ export async function createModel(holder, signal, firstFrame) {
         ease(p, at, at + (i === 1 ? 0.48 : 0.35)),
       )
     })
-    if (cast) {
-      // Cada esqueleto resuelve sus propios apoyos. Sólo el jinete hereda
-      // el giro del cabezal, con su puño anclado en el espacio de la silla.
-      cast.people.visible = p > 6.42
-      cast.operator.visible = cast.cheer.visible = p > 6.76
-      cast.rider.position.copy(deck)
-      cast.rider.quaternion.copy(joint)
-    }
     // La sombra solo debe recalcularse cuando cambie la geometría.
     renderer.shadowMap.autoUpdate = false
     // En el giro del plano y en los detalles de mandos y sonido solo cambia
     // la óptica. Ahorramos un segundo dibujo de todas las piezas.
     const shadowPose = p > 0.995 && p < 1.27 ? 1 : p >= 5.37 && p < 6.35 ? 5.37 : action
-    renderer.shadowMap.needsUpdate = !started || shadowStep !== shadowPose
+    renderer.shadowMap.needsUpdate = !started || shadowStep !== shadowPose || p < 0.19
     shadowStep = shadowPose
     floor.material.opacity =
-      0.135 * (1 - ease(p, 0.15, 0.58)) + (0.48 - 0.27 * ease(p, 7.85, 8.33)) * ease(p, 1.6, 2.2)
+      0.47 * (1 - ease(p, 0.15, 0.58)) + (0.48 - 0.27 * ease(p, 7.85, 8.33)) * ease(p, 1.6, 2.2)
 
     renderer.render(scene, cam)
     if (!started) {
@@ -360,6 +359,7 @@ export async function createModel(holder, signal, firstFrame) {
       firstFrame()
     }
     if (
+      (p < 0.19 && !document.body.classList.contains('menu-open')) ||
       p !== desired ||
       turn !== requestedTurn ||
       (show > 0 && Math.abs(drift - aim) + Math.abs(pitch - nod) > 0.002)
@@ -415,16 +415,12 @@ export async function createModel(holder, signal, firstFrame) {
       cancelAnimationFrame(raf)
       sizing.disconnect()
       watching.disconnect()
-      cast?.ride.dispose()
-      const skeletons = new Set()
       scene.traverse((node) => {
-        if (node.isSkinnedMesh) skeletons.add(node.skeleton)
-        if (!node.isMesh) return
+        if (!node.isMesh && !node.isPoints) return
         node.geometry.dispose()
         for (const value of Object.values(node.material)) if (value?.isTexture) value.dispose()
         node.material.dispose()
       })
-      skeletons.forEach((skeleton) => skeleton.dispose())
       envMap.dispose()
       key.shadow.dispose()
       renderer.dispose()

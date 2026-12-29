@@ -20,7 +20,7 @@ Los intervalos siguientes son una lectura propia de las capturas. El orden de la
 | 038–047 | La luz cambia con la pieza a la vista. | El contraluz cálido da paso al dibujo azul del mismo equipo. |
 | 048–059 | El producto queda enmarcado. | Al acabar la monta, el ruedo se convierte en una foto del álbum. |
 | 060–090 | Los retratos cruzan a distintas escalas. | Los cinco carteles cambian de inclinación y la ilustración se desplaza dentro del papel. |
-| 091–100 | El vaso permanece al desaparecer los márgenes. | Al girar el teléfono seguimos al jinete. La imagen se mantiene nivelada. |
+| 091–100 | El vaso permanece al desaparecer los márgenes. | Al girar el teléfono seguimos al toro. La imagen se mantiene nivelada. |
 | 101–113 | La luz aísla una propiedad del producto. | El eje queda al descubierto antes de extender el inflable. |
 | 114–122 | La vista superior se convierte en dibujo. | Las líneas del suelo comparten perspectiva con el mecanismo. |
 | 123–140 | La geometría circular guía el cambio de forma. | La cama aparece desde el centro hacia el perímetro en una vista alta. |
@@ -28,7 +28,7 @@ Los intervalos siguientes son una lectura propia de las capturas. El orden de la
 | 151–164 | Un detalle ocupa el encuadre. | La montura, la cuerda, la palanca y la bocina tienen planos propios. |
 | 165–180 | Una abertura descubre el siguiente titular. | El último cartel abre un círculo que revela el escenario infantil. |
 | 181–193 | La luz deja sitio para leer. | El fondo amarillo queda quieto mientras cambian la perspectiva y las frases para las familias. |
-| 194–203 | El texto rodea al producto. | La acción del jinete ocupa el lado opuesto al texto. |
+| 194–203 | El texto rodea al producto. | El movimiento del toro ocupa el lado opuesto al texto. |
 | 204–233 | Se alternan vistas completas y recortes. | Del detalle de la grabación pasamos a la foto impresa y las tres ilustraciones. |
 | 234–247 | Se reduce el movimiento para elegir. | El boleto queda al lado de las opciones de la cotización. |
 | 248–256 | El cierre recupera un motivo de la apertura. | El paisaje cubre el formulario y la marca permite regresar a la portada. |
@@ -37,7 +37,7 @@ Los intervalos siguientes son una lectura propia de las capturas. El orden de la
 
 1. Abre [camera-rail.mjs](../src/camera-rail.mjs). La fila `1.93` encuadra el eje. Cambia su segundo valor, el azimut, de `-0.724` a `-0.60` para ver el motor desde un costado ligeramente distinto.
 2. El azimut y la elevación se expresan en radianes. Siguen el ancho y el alto mínimos en metros, el centro de interés en orden **Y, X, Z**, el ángulo de visión vertical y el giro del horizonte en grados. La interpolación cúbica de Hermite suaviza las uniones. Ancho y alto se interpolan en escala logarítmica para que el acercamiento se perciba regular.
-3. El reloj de [assembly.js](../src/assembly.js) tarda dos alturas de pantalla en completar la primera vuelta. `progressAt` convierte ese reloj en posición de cámara. La función `filmTime` reserva dos alturas de pantalla adicionales para el acercamiento a la cuerda y la monta. El valor 8.45 cierra la monta y `albumPosition` añade hasta 0.49 durante la salida al álbum.
+3. El reloj de [assembly.js](../src/assembly.js) tarda dos alturas de pantalla en completar la primera vuelta. `progressAt` convierte ese reloj en posición de cámara. La función `filmTime` reserva dos alturas de pantalla adicionales para el acercamiento a la cuerda y los cambios de dirección. El valor 8.45 cierra el movimiento del toro y `albumPosition` añade hasta 0.49 durante la salida al álbum.
 4. En [model.js](../src/model.js) se adapta el encuadre al ancho disponible y se desplaza el centro óptico para dejar hueco al texto. [drawing.js](../src/drawing.js) controla el suelo y el paso del dibujo al material. La proyección usa la misma cámara que las piezas.
 5. Comprueba [eventos](../src/motion.js), [familias](../src/family.js) y [teléfono](../src/iphone.js) al cambiar de dirección justo en el centro de cada transición. En el teléfono, el gesto de entrada y el video dependen de la misma posición de scroll. El navegador puede tardar en decodificar el último cuadro solicitado.
 
@@ -45,4 +45,4 @@ Los intervalos siguientes son una lectura propia de las capturas. El orden de la
 
 `npm run test:camara` comprueba la trayectoria en ambos sentidos, la continuidad de los 36 puntos y la salida al álbum con tres grados de avance. Esta prueba calcula los encuadres sin iniciar WebGL. Para verificar lo que se ve en pantalla, genera la exportación con `npm run build`, sirve el resultado con `npm run preview` y ejecuta `npm run test:portada` y `npm test` en otra terminal.
 
-La escena se ejecuta en Three.js con modelos, animación de personajes y video propios del proyecto. Los carteles usan Lottie. El teléfono simula una grabación y la página permanece en silencio. Con movimiento reducido, el equipo está montado desde el inicio y la reproducción del video es voluntaria.
+La escena se ejecuta en Three.js con modelos, animación del motor y video propios del proyecto. Los carteles usan Lottie. El teléfono simula una grabación y la página permanece en silencio. Con movimiento reducido, el equipo está montado desde el inicio y la reproducción del video es voluntaria.

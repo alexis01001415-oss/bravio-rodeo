@@ -7,7 +7,7 @@ function openPoster(section, stage) {
   const track = gallery.querySelector('.track')
   const card = track.querySelector('.friends')
   const photo = card.querySelector('.photo')
-  const pair = stage.querySelector('.duet')
+  const medal = stage.querySelector('.medal')
   let x, y, radius
   function measure() {
     const w = gallery.clientWidth
@@ -34,25 +34,29 @@ function openPoster(section, stage) {
     .fromTo(
       stage,
       { clipPath: () => `circle(0px at ${x}px ${y}px)` },
-      { clipPath: () => `circle(${radius}px at ${x}px ${y}px)`, duration: 0.85, ease: 'power2.inOut' },
+      {
+        clipPath: () => `circle(${radius}px at ${x}px ${y}px)`,
+        duration: 0.85,
+        ease: 'power2.inOut',
+      },
       0.04,
     )
     .fromTo(photo, { '--zoom': 1 }, { '--zoom': 1.38, duration: 0.54, ease: 'power2.inOut' }, 0)
     .to(card.querySelectorAll('h3, p'), { opacity: 0, y: 18, duration: 0.22 }, 0.07)
     .fromTo(
-      pair,
+      medal,
       {
-        x: () => x - pair.offsetLeft - pair.offsetWidth / 2,
-        y: () => y - pair.offsetTop - pair.offsetHeight / 2,
-        scale: () => (photo.offsetWidth / pair.offsetWidth) * 0.74,
+        x: () => x - medal.offsetLeft - medal.offsetWidth / 2,
+        y: () => y - medal.offsetTop - medal.offsetHeight / 2,
+        scale: () => (photo.offsetWidth / medal.offsetWidth) * 0.74,
       },
       { x: 0, y: 0, scale: 1, duration: 0.66, ease: 'sine.inOut' },
       0.15,
     )
     .fromTo(
-      stage.querySelector('.high-five'),
-      { scale: 0.64, yPercent: 5 },
-      { scale: 1, yPercent: 0, duration: 0.54, ease: 'power2.out' },
+      stage.querySelector('.sheriff'),
+      { scale: 0.34, yPercent: 5, rotation: -105 },
+      { scale: 1, yPercent: 0, rotation: 0, duration: 0.54, ease: 'power2.out' },
       0.14,
     )
     .fromTo(
@@ -68,7 +72,7 @@ export function initFamily(signal) {
   const section = document.querySelector('#peques')
   const stage = section.firstElementChild
   const moments = [...section.querySelectorAll('.moment')]
-  const family = section.querySelector('.high-five')
+  const family = section.querySelector('.sheriff')
   openPoster(section, stage)
   let progress = 0,
     draw = null
@@ -111,7 +115,7 @@ export function initFamily(signal) {
       sequence.to(node, { autoAlpha: 0, yPercent: -20, duration: 0.074 }, i === 0 ? 0.21 : 0.548)
     sequence.fromTo(
       node.querySelector('em'),
-      { '--paint': i ? '0%' : '45%' },
+      { '--paint': i ? '0%' : '100%' },
       { '--paint': '100%', duration: i ? 0.135 : 0.12, ease: 'none' },
       i ? enter + 0.03 : 0,
     )
@@ -145,9 +149,9 @@ export function initFamily(signal) {
       if (!entry.isIntersecting || signal.aborted) return
       near.disconnect()
       try {
-        const { createFamily } = await import('./duet')
+        const { createStar } = await import('./star')
         if (signal.aborted) return
-        draw = await createFamily(family, signal)
+        draw = await createStar(family, signal)
         draw?.(progress)
       } catch {
         family.dataset.mode = 'print'

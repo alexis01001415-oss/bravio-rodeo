@@ -1,12 +1,10 @@
 """Bravío / Recorrido nocturno. No se guarda ningún cambio en el .blend de producto."""
-from math import tau, sin, cos, radians
+from math import tau, pi, sin, cos, radians
 from pathlib import Path
 import bpy, os, sys, random
-from mathutils import Vector, Quaternion, Matrix
+from mathutils import Vector, Quaternion, Matrix, Euler
 
 root = Path(__file__).resolve().parents[2]
-sys.path.insert(0, str(root / "studio" / "gente"))
-from monta import motor
 
 out = root / 'tmp' / 'ae' / 'frames'
 out.mkdir(exist_ok=True, parents=True)
@@ -22,7 +20,7 @@ scene.cycles.transparent_max_bounces=4
 scene.cycles.sample_clamp_indirect=5
 scene.render.use_persistent_data=True
 scene.render.use_motion_blur=True
-scene.render.motion_blur_shutter=.29
+scene.render.motion_blur_shutter=.26
 try:
     prefs=bpy.context.preferences.addons['cycles'].preferences
     prefs.compute_device_type='OPTIX'
@@ -44,9 +42,10 @@ scene.render.image_settings.color_mode='RGB'
 scene.render.image_settings.compression=8
 scene.view_settings.view_transform='AgX'
 scene.view_settings.look='AgX - Medium High Contrast'
-scene.view_settings.exposure=-1.25
+scene.view_settings.exposure=-1.52
 scene.world=bpy.data.worlds.new('Cielo · medianoche')
-scene.world.color=(.012,.021,.043)
+scene.world.color=(.004,.006,.012)
+scene.world.node_tree.nodes['Background'].inputs[0].default_value=(*scene.world.color,1)
 scene.render.film_transparent=False
 scene.frame_start=1
 scene.frame_end=144
@@ -144,90 +143,56 @@ def texture(mat,scale,detail,dark,bright,bump_scale,bump_distance):
     link(noise(bump_scale,3),bump.inputs['Height'])
     link(bump.outputs[0],p.inputs['Normal'])
 
-# Arena de tierra moteada y borde de tablones con unión de hierro.
-ground=surface('Arena',(.12,.07,.03),.88)
-texture(ground,2.5,8,(.024,.009,.005),(.245,.119,.049),76,.028)
+# Estudio circular con dos pistas de luz bajo los altavoces y reflectores a contraluz.
+ground=surface('Resina ahumada',(.035,.016,.014),.27,.33)
+texture(ground,1.4,6,(.009,.006,.008),(.043,.027,.019),66,.0012)
 box('Pista',(0,0,-.059),(100,100,.09),ground)
-wood=surface('Madera',(.105,.043,.018),.84)
-texture(wood,6,3,(.058,.022,.014),(.245,.097,.042),56,.009)
-metal=surface('Acero',(.03,.028,.03),.33,.81)
-rust=surface('Hierro',(.17,.065,.033),.44,.6)
+metal=surface('Acero',(.024,.016,.013),.36,.86)
+white=surface('Filamento',(1,.72,.47),.2,0,83)
+warm=surface('Filamento cálido',(1,.36,.074),.15,0,48)
+ember=surface('Bermellón',(1,.052,.001),.15,0,14)
 sphere_meshes={}
-pebbles=surface('Piedra',(.13,.061,.033),.95)
-vv=[]; ff=[]
-for k in range(3000):
-    x,y=[R.uniform(-6,6) for _ in range(2)]
-    if abs(x)<2.48 and abs(y)<2.48:continue
-    scale=R.uniform(.002,.018)
-    m=len(vv)
-    vv.extend([(x+scale,y,-.013),(x-.4*scale,y+.7*scale,-.014),(x-.8*scale,y-.6*scale,-.014),(x,y,-.013+scale*.64)])
-    ff.extend([(m,m+1,m+3),(m+1,m+2,m+3),(m+2,m,m+3)])
-mesh('Grava',vv,ff,pebbles)
-N=24
-for i in range(N):
-    angle=tau*i/N
-    pos=lambda n: V((cos(n)*8.6,sin(n)*8.6,0))
-    here=pos(angle)
-    end=pos(angle+tau/N)
-    box('Poste',here+V((0,0,.88)),(.19,.19,1.79),wood)
-    for z in (.29,.74,1.18,1.61):
-        rod(here+V((0,0,z)),end+V((0,0,z)),.13,wood)
-        box('Abrazadera',here+V((0,0,z)),(.202,.202,.074),rust)
-
-# Torres de estadio y dos líneas de guirnaldas con caída parabólica.
-white=surface('Filamento',(.95,.81,.64),.23,0,78)
-warm=surface('Filamento cálido',(1,.49,.13),.15,0,42)
-copper=surface('Filamento bajo',(1,.23,.035),.15,0,9)
 up=V((0,0,1))
-for degree in (-128,-68,-1,59,119,173):
-    a=radians(degree)
+
+def ring(radius,width,z,material):
+    n=256
+    verts=[(cos(i*tau/n)*r,sin(i*tau/n)*r,z) for r in (radius,radius+width) for i in range(n)]
+    faces=[(i,i+n,(i+1)%n+n,(i+1)%n) for i in range(n)]
+    mesh('Órbita',verts,faces,material)
+
+ring(4.04,.028,-.011,ember)
+ring(4.18,.011,-.011,ember)
+ring(5.83,.018,-.011,ember)
+for deg in (-157.5,-112.5,-67.5,-22.5,22.5,67.5,112.5,157.5):
+    a=radians(deg)
     n=V((cos(a),sin(a),0))
     x=V((-sin(a),cos(a),0))
-    h=3.94 if degree<70 else 3.88
-    c=n*9.6+up*h
     basis=Matrix((x,n,-up)).transposed()
-    box('Carcasa',c,(2.04,.22,1.01),metal,basis)
-    for i in (-.5,.5):
-        rod(c+up*.2+x*i,c-up*h+x*i,.12,metal)
-    for i in range(6):
-        rod(c-up*(.4+.6*i)+x*.47,c-up*(1+.6*i)-x*.47,.045,metal)
-    for k in range(-2,3):
+    c=n*8+up*2.12
+    box('Carcasa',c,(1.18,.18,1.18),metal,basis)
+    rod(c,c-up*2.12,.115,metal)
+    for k in (-1,0,1):
         for row in (-1,0,1):
-            bulb=orb(c+x*(k*.368)+up*(row*.32)-n*.16,.131,white if degree in (-1,-128,173) or R.random()>.4 else warm)
-            bulb.scale.z=.128
-    light(c-n*.5,(.43,.56,1) if degree in (-1,-128,173) else (1,.48,.17),1680,radians(40),(0,0,.28),kind='SPOT')
-for i in range(12):
-    p=lambda a:V((cos(a)*7.6,sin(a)*7.6,3.16))
-    start=p(tau*i/12)
-    stop=p(tau*(i+1)/12)
-    rod(start-up*3.12,start,.064,metal)
-    previous=start
-    for j in range(1,11):
-        u=j/10
-        at=(1-u)*start+u*stop-up*(u*(1-u)*2.3)
-        rod(previous,at,.011,metal)
-        previous=at
-        rod(at,at-up*.077,.032,metal)
-        orb(at-up*.095,R.uniform(.030,.046),R.choice((warm,copper,warm)))
+            orb(c+x*(k*.36)+up*(row*.36)-n*.14,.13,white if abs(deg) in (22.5,112.5) else warm)
+    light(c-n*.5,(1,.16,.035),490,radians(35),(0,0,.5),kind='SPOT')
+    for offs in (-.91,.91):
+        c2=n*7.96+x*offs
+        rod(c2+up*.22,c2+up*2.72,.043,ember)
+        light(c2-n*.12+up*.54,(1,.048,.004),68,.09,t=c2-n*1.9,width=1)
+for i in range(88):
+    a=tau*i/88
+    n=V((cos(a),sin(a),0))
+    orb(n*6.57+up*.11,.047,ember if i%4 else warm)
 
-# Contraluz y relleno azulado para leer el cuero negro sin lavar el contraste.
-light((-3.4,-2.5,5.2),(1,.84,.72),325,3.3)
-light((2.4,1.34,3.54),(1,.37,.094),735,1.95,width=.51)
-light((-.5,2.38,3.32),(.36,.54,1),350,1.5,width=.7)
-light((2.5,-3.5,1.56),(1,.24,.066),130,1.5,width=.47)
-light((-3,-3.86,1.91),(.32,.55,1),165,2.2)
-light((.5,-1.2,6.2),(.49,.63,1),340,3.5)
-if os.getenv('MIST','0')=='1':
-    mat=bpy.data.materials.new('Calima')
-    nd=mat.node_tree.nodes
-    mist=nd.new('ShaderNodeVolumeScatter')
-    mist.inputs['Density'].default_value=.0013
-    mist.inputs['Color'].default_value=(.94,.85,.76,1)
-    mist.inputs['Anisotropy'].default_value=.37
-    sink=nd.get('Material Output')
-    mat.node_tree.links.remove(sink.inputs['Surface'].links[0])
-    mat.node_tree.links.new(mist.outputs['Volume'],sink.inputs['Volume'])
-    box('Calima',(0,0,6.3),(19.8,19.8,13),mat)
+# Las cajas alargadas recortan las astas y marcan los nervios del vinilo.
+light((-2.66,-3.04,4.12),(1,.78,.62),246,2.9,t=(-.6,0,1.2),width=1.23)
+light((.76,1.27,2.49),(.26,.52,1),118,1.14,t=(.18,0,1.3),width=.19)
+light((1.74,2.13,3.17),(1,.27,.059),580,2.33,width=.46)
+light((-1.42,2.16,2.53),(.22,.58,1),578,1.87,t=(-.92,0,1.4),width=.38)
+light((2.4,-3.5,1.89),(1,.082,.007),260,1.97,width=.54)
+light((-3.51,-2.32,1.63),(.38,.63,1),145,1.38,t=(-1,0,1.4),width=.31)
+light((.6,-1.1,5.66),(1,.82,.54),290,3.13)
+light((-.54,-1.19,4.29),(1,.77,.42),415,radians(42),(-.94,0,1.44),kind='SPOT')
 
 # Difusión óptica localizada en las altas luces, después del cálculo de profundidad de campo.
 graph=bpy.data.node_groups.new('Focos','CompositorNodeTree')
@@ -247,73 +212,75 @@ cam=scene.camera=bpy.context.object
 cam.rotation_mode='QUATERNION'
 cam.data.dof.use_dof=True
 cam.data.dof.aperture_blades=9
-# El importador de glTF activa el primer clip. Si cada actor llega en un
-# clip propio, su acción y su ranura permanecen en una pista NLA silenciada.
-bpy.ops.import_scene.gltf(filepath=str(root / 'tmp' / 'gente' / 'rodaje.glb'))
-for name in ('Jinete', 'Operador', 'Publico', 'Aficionado', 'Animadora'):
-    actor = bpy.data.objects[name]
-    rig = next((obj for obj in actor.children_recursive if obj.type == 'ARMATURE'), None)
-    if not rig or not rig.animation_data:
-        raise RuntimeError(f'{name} sin esqueleto animado. Regenera rodaje.glb con --cine.')
-    anim = rig.animation_data
-    if not anim.action:
-        clips = [s for track in anim.nla_tracks for s in track.strips if s.action]
-        if len(clips) != 1:
-            raise RuntimeError(f'{name} necesita una acción de rodaje y tiene {len(clips)}.')
-        anim.action = clips[0].action
-        anim.action_slot = clips[0].action_slot
-    start, end = anim.action.frame_range
-    if start > 1.01 or abs(end - 144) > 0.01:
-        raise RuntimeError(f'{name} no sigue el reloj de rodaje a 24 fps ({start}–{end}).')
-    print('Rodaje', name, anim.action.name, start, end, flush=True)
+# Pivote real de la base. El balanceo arranca durante el paso por el ojo,
+# gana recorrido al salir a la pista y se amortigua en el último contraplano.
+pivot=V((0,0,.82))
+def motor(frame):
+    t=(frame-1)/143
+    w=sin(pi*t)**1.45
+    roll=w*6.9*sin(9*pi*t)
+    pitch=.8+w*(13.6*sin(12*pi*t)+3.3*sin(24*pi*t))
+    yaw=w*(54*sin(5*pi*t)-10*sin(10*pi*t))
+    rotation=Euler(tuple(map(radians,[roll,pitch,yaw])),'XYZ')
+    base=bpy.data.objects['Rotor']
+    base.rotation_mode='XYZ'
+    base.rotation_euler.z=rotation.z
+    base.keyframe_insert(data_path='rotation_euler',frame=frame)
+    for name in ['Toro','Montura','Cabezal']:
+        ob=bpy.data.objects[name]
+        ob.rotation_mode='XYZ'
+        ob.rotation_euler=rotation
+        if name!='Cabezal':
+            ob.location=pivot+rotation.to_matrix()@V((0,0,.2))
+            ob.keyframe_insert(data_path='location',frame=frame)
+        ob.keyframe_insert(data_path='rotation_euler',frame=frame)
+    return rotation.to_matrix()
 
-# Fotograma, radio, azimut, altura, objeto de interés, focal, inclinación, diafragma
+# Plano secuencia. La columna final mezcla la cámara solidaria al toro con la
+# órbita independiente del estudio. El ojo se mantiene en el recorte vertical.
+# Cuadro / radio / azimut / altura / punto de interés / mm / alabeo / f / seguimiento
 marks=[
-    (1,2.78,81,1.57,(-.21,-.08,1.94),30,-2,1.85),
-    (18,3.85,58,1.74,(-.21,-.15,1.9),30,2,1.95),
-    (34,3.89,45,2.15,(-.22,0,1.87),32,3.2,2.45),
-    (48,5.12,67,2.99,(-.11,0,1.64),31,3,3.3),
-    (67,4.68,106,5.62,(0,0,.92),29,4,4.6),
-    (86,1.8,98,10.5,(0,0,.47),28,1,5.6),
-    (94,1.52,89,10.78,(0,0,.45),28,0,5.6),
-    (115,5.28,68,6.47,(0,0,1.32),29,-4,4.5),
-    (134,4.27,41,2.39,(-.12,0,1.8),32,-1,1.78),
-    (144,3.74,28,1.92,(-.2,0,1.78),30,0,1.75)
+    (1,  2.31,  0, 1.79, -1.11,    0,1.34, 37,  0,2.40,1),
+    (10, 1.62, 26, 1.63, -1.09,-.103,1.38, 42, -4,2.13,1),
+    (21,  .74, 66, 1.37, -1.04,-.193,1.42, 50,  4,2.81,1),
+    (29,  .95, 81, 1.43,  -.92,-.171,1.44, 43,  8,2.42,.93),
+    (36, 1.41, 88, 1.93,  -.49,-.086,1.63, 39,  5,2.23,.66),
+    (42, 1.82, 93, 1.95,  -.27,-.085,1.53, 34,  2,2.24,.48),
+    (54, 3.12,109, 2.56,  -.12,    0,1.31, 34, -9,2.74,.13),
+    (67, 4.64,119, 5.63,     0,    0, .81, 30, -5,4.65,0),
+    (86, 1.12, 98,10.86,     0,    0, .47, 28,  0,5.62,0),
+    (94, 1.34, 89,11.23,     0,    0, .45, 28,  0,5.63,0),
+    (109,5.54, 64, 6.54,     0,    0, .85, 29,  6,4.58,0),
+    (122,4.39, 26, 2.59,  -.13,    0,1.21, 31, -3,3.18,.18),
+    (133,3.13, 38, 1.82,  -.38, -.05,1.28, 34, -3,2.31,.46),
+    (144,2.69, 45, 1.75,  -.51, -.04,1.28, 36,  0,2.25,.60),
 ]
 
 def interpolated(frame):
-    points=[[f,r,a,h,*tar,lens,bank,fstop] for f,r,a,h,tar,lens,bank,fstop in marks]
-    i=next(i for i in range(len(points)-1) if frame<=points[i+1][0])
-    a,b,c,d=points[max(0,i-1)],points[i],points[i+1],points[min(i+2,len(points)-1)]
+    i=next(i for i in range(len(marks)-1) if frame<=marks[i+1][0])
+    a,b,c,d=marks[max(0,i-1)],marks[i],marks[i+1],marks[min(i+2,len(marks)-1)]
     u=(frame-b[0])/(c[0]-b[0])
     return [q+(p2-p)*.5*u+(p-2.5*q+2*p2-.5*r)*u*u+(.5*(r-p)+1.5*(q-p2))*u*u*u for p,q,p2,r in zip(a,b,c,d)]
 
+prev_rot=None
 for frame in range(1,145):
-    _,radius,angle,height,tx,ty,tz,lens,bank,fstop=interpolated(frame)
+    _,radius,angle,height,tx,ty,tz,lens,bank,fstop,follow=interpolated(frame)
     a=radians(angle)
-    t=(frame-1)/143
-    cam.location=(-radius*cos(a),-radius*sin(a),height)
+    rotor=motor(frame)
     target=V((tx,ty,tz))
-    cam.rotation_quaternion=(target-cam.location).to_track_quat('-Z','Y') @ Quaternion((0,0,1),radians(bank))
+    offset=(rotor@(target-pivot)-(target-pivot))*follow
+    target+=offset
+    cam.location=V((tx-radius*cos(a),ty-radius*sin(a),height))+offset
+    rot=(target-cam.location).to_track_quat('-Z','Y') @ Quaternion((0,0,1),radians(bank))
+    if prev_rot and rot.dot(prev_rot)<0:
+        rot.negate()
+    prev_rot=rot
+    cam.rotation_quaternion=rot
     cam.data.lens=lens
-    cam.data.dof.focus_distance=(target-cam.location).length-.23
+    cam.data.dof.focus_distance=(target-cam.location).length-(.014+.16*(1-follow))
     cam.data.dof.aperture_fstop=fstop
     for obj,key in [(cam,'location'),(cam,'rotation_quaternion'),(cam.data,'lens'),(cam.data.dof,'focus_distance'),(cam.data.dof,'aperture_fstop')]:
         obj.keyframe_insert(data_path=key,frame=frame)
-    # Oscilación vertical y giro sobre el pivote del motor, con entrada y frenado progresivos.
-    roll,rocking,yaw = motor(t, True)
-    base=bpy.data.objects['Rotor']
-    base.rotation_mode='XYZ'
-    base.rotation_euler.z=radians(yaw)
-    base.keyframe_insert(data_path='rotation_euler',frame=frame)
-    for name in ['Toro','Montura','Jinete','Cabezal']:
-        ob=bpy.data.objects[name]
-        ob.rotation_mode='XYZ'
-        ob.rotation_euler=tuple(map(radians,[roll,rocking,yaw]))
-        if name!='Cabezal':
-            ob.location=Vector((0,0,.82))+ob.rotation_euler.to_matrix()@Vector((0,0,.2))
-            ob.keyframe_insert(data_path='location',frame=frame)
-        ob.keyframe_insert(data_path='rotation_euler',frame=frame)
 
 scene.render.filepath=str(out/'rodeo-')
 if '--' in sys.argv:

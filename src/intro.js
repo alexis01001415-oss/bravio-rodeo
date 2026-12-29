@@ -75,18 +75,18 @@ export function opening(signal) {
     .to('.prelude', { opacity: 0, duration: 0.74, ease: 'power2.inOut' }, 2.39)
     .to(
       mark,
-      { x: 0, y: 0, scale: 1, color: '#28190f', duration: 0.97, ease: 'power3.inOut' },
+      { x: 0, y: 0, scale: 1, color: '#fff1d9', duration: 0.97, ease: 'power3.inOut' },
       2.39,
     )
     .fromTo(
       '.playbill',
-      { scale: 0.78, yPercent: 6, opacity: 0 },
+      { scale: 0.96, yPercent: 14, opacity: 0 },
       { scale: 1, yPercent: 0, opacity: 1, duration: 0.78, ease: 'power3.out' },
       2.57,
     )
     .fromTo(
       '.model,.print-entry',
-      { yPercent: 85 },
+      { yPercent: 58 },
       { yPercent: 0, duration: 1.0, ease: 'power3.out' },
       2.61,
     )

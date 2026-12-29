@@ -9,6 +9,7 @@ export function initAssembly(reduce, controller) {
   const notes = [...assembly.querySelectorAll('.annotation')]
   const holder = sequence.querySelector('.model')
   const hint = sequence.querySelector('.drag-note')
+  const instructions = holder.getAttribute('aria-label')
   let render,
     p = 0,
     loading = false,
@@ -35,8 +36,11 @@ export function initAssembly(reduce, controller) {
     const pos = playhead.position
     p = progressAt(pos)
     assembly.classList.toggle('last', p > 8.0)
-    if (render) draw()
-    else if (p > 0.001 || loading) {
+    if (render) {
+      // Incluso con el contexto perdido hay que mantener el encuadre al día.
+      if (holder.classList.contains('offline')) fallback()
+      draw()
+    } else if (p > 0.001 || loading) {
       boot()
       if (p > 0.15 || holder.classList.contains('flat'))
         fallback(holder.classList.contains('offline'))
@@ -49,12 +53,21 @@ export function initAssembly(reduce, controller) {
       if (!window.WebGL2RenderingContext) return fallback()
       const { createModel } = await import('./model')
       if (signal.aborted) return
-      render = await createModel(holder, signal, () => {
-        stage.classList.add('is-live')
-        holder.classList.remove('flat')
-        holder.tabIndex = 0
-        hint.hidden = false
-      })
+      render = await createModel(
+        holder,
+        signal,
+        () => {
+          stage.classList.add('is-live')
+          holder.classList.remove('flat', 'offline')
+          holder.setAttribute('aria-label', instructions)
+          holder.tabIndex = 0
+          hint.hidden = false
+        },
+        () => {
+          stage.classList.remove('is-live')
+          fallback()
+        },
+      )
       draw()
     } catch (error) {
       if (!signal.aborted) {
@@ -70,14 +83,18 @@ export function initAssembly(reduce, controller) {
   })
   film
     .to(playhead, { position: filmSpan, duration: filmSpan, ease: 'none', onUpdate: sync }, 0)
-    .to('#cabecera', { '--veil': 1, duration: 0.3 }, 0.32)
+    .to('#cabecera', { '--veil': 1, duration: 0.22 }, 0)
     .to('#cabecera', { '--veil': 0, duration: 0.32 }, 8.7)
-    .to('.opening', { yPercent: -105, autoAlpha: 0, duration: 0.275 }, 0.018)
-    .to('.horn-type', { scale: 1.22, yPercent: -29, autoAlpha: 0, duration: 0.49 }, 0.026)
-    .to('.punchline', { yPercent: 65, autoAlpha: 0, duration: 0.29 }, 0.014)
+    .to('.opening', { xPercent: -25, autoAlpha: 0, duration: 0.34 }, 0.026)
+    .to('.horn-type', { scale: 1.1, xPercent: -19, autoAlpha: 0, duration: 0.49 }, 0.026)
+    .to('.punchline', { xPercent: -23, autoAlpha: 0, duration: 0.29 }, 0.014)
     .to('.playbill p', { yPercent: 26, autoAlpha: 0, duration: 0.26 }, 0)
-    .to('.cover', { autoAlpha: 0, duration: 0.27 }, 0.4)
-    .to('.arena-paper', { opacity: 0, duration: 0.592 }, 0.115)
+    .to('.cover', { autoAlpha: 0, duration: 0.11 }, 0.68)
+    .to('.valley', { opacity: 0, duration: 0.59 }, 0.19)
+    .to('.weather', { scale: 1.16, yPercent: -6, duration: 0.8 }, 0)
+    .to('.daystar', { scale: 1.6, yPercent: -28, duration: 0.8 }, 0)
+    .to('.mesas', { scale: 1.38, xPercent: 9, duration: 0.8 }, 0)
+    .to('.land', { scale: 1.58, yPercent: 23, duration: 0.8 }, 0)
     .fromTo(assembly, { '--blue': 0 }, { '--blue': 1, duration: 0.82 }, 0.644)
     .to('.blue-glow', { opacity: 0.91, duration: 0.48 }, 0.54)
     .to('.blue-glow', { opacity: 0, duration: 0.8 }, 1.035)
@@ -116,7 +133,7 @@ export function initAssembly(reduce, controller) {
       .from(note.querySelector('p'), { y: 12, opacity: 0, duration: 0.15 }, at + 0.05)
     if (next) film.to(note, { autoAlpha: 0, y: -17, duration: 0.15 }, time(+next.dataset.at) - 0.16)
   })
-  // El mismo cambio de ritmo gobierna texto, cámara, luz y esqueletos.
+  // El mismo cambio de ritmo gobierna texto, cámara, luz y motor.
   gsap.to(film, {
     time: filmSpan,
     ease: (ratio) => filmTime(ratio * scrollSpan) / filmSpan,
@@ -148,15 +165,12 @@ export function initAssembly(reduce, controller) {
     )
     .fromTo('.events .track', { '--lift': 1 }, { '--lift': 0, duration: 1, ease: 'power1.in' }, 0)
     .fromTo(hint, { opacity: 1 }, { opacity: 0, duration: 0.18, immediateRender: false }, 0)
-  // El cartel se entrega con el HTML. WebGL solo se inicia al comenzar la visita interactiva.
-  for (const event of ['pointermove', 'pointerdown', 'wheel', 'touchstart', 'keydown']) {
-    window.addEventListener(event, boot, { passive: true, once: true, signal })
-  }
-  holder.addEventListener('focus', boot, { signal })
+  // Inicia el primer encuadre durante el dibujo del logotipo.
+  if (inView) boot()
   const proximity = new IntersectionObserver(
     ([entry]) => {
       inView = entry.isIntersecting
-      if (inView && (scrollY > 0 || location.hash === '#toro')) boot()
+      if (inView) boot()
     },
     { rootMargin: '240px 0px' },
   )

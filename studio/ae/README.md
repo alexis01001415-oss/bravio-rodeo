@@ -4,7 +4,7 @@ Los proyectos se crearon en Adobe After Effects 27.0.1 para Windows. La web ya i
 
 ## Qué abrir
 
-- **Bravio-rodeo.aep** contiene la composición `RODEO` de 6 segundos a 24 fps y 1920 × 1080. La cámara recorre la arena nocturna de Blender con los cinco personajes de [Microsoft Rocketbox](../gente/README.md), asciende hasta la vista cenital del inflable cuadrado y regresa al hocico. El toro, el jinete y la montura comparten el pivote del motor para el movimiento de cabeceo, balanceo y giro. After Effects añade el segundo movimiento de zoom, tres planos de partículas y dos ondas cuadradas con esquinas redondeadas sincronizadas con el cenit. Los marcadores de la composición identifican los cambios de plano. Conserva **pase.mp4** junto al proyecto para que Adobe pueda localizar el material original.
+- **Bravio-rodeo.aep** contiene la composición `RODEO` de 6 segundos a 24 fps y 1920 × 1080. La cámara arranca frente al toro, se acerca al reflejo en el ojo, sigue la montura y asciende hasta el cenit antes de volver a la altura de los cuernos. Los focos de tungsteno, las franjas de luz roja y el contraluz azul se calculan en Blender. After Effects añade el segundo movimiento de zoom, tres planos de partículas y dos ondas cuadradas con esquinas redondeadas sincronizadas con el cenit. Los marcadores de la composición identifican los cambios de plano. Conserva **pase.mp4** junto al proyecto para que Adobe pueda localizar el material original.
 - **Bravio-lottie.aep** contiene las composiciones `bota`, `sombrero` y `herradura`, con trazados editables y curvas de posición, rotación y escala. Cada una mide 320 × 320 y dura tres segundos a 30 fps. El fondo de composición sirve de referencia. El resultado para web es transparente.
 
 ## Volver a producir los archivos
@@ -26,17 +26,13 @@ Para renderizar el AEP existente y comprimir los 144 fotogramas, ejecuta estos d
 & $py studio/ae/encode.py web
 ```
 
-Si quieres cambiar la trayectoria de la cámara, edita la tabla `marks` de `camera.py`. Sus columnas corresponden al fotograma, radio de la órbita, azimut, altura, punto de interés, distancia focal, inclinación y apertura. Antes de renderizar en Blender, descarga los [avatares de Rocketbox](../gente/README.md) y genera la toma con `--cine`.
+Si quieres cambiar la trayectoria de la cámara, edita la tabla `marks` de `camera.py`. Cada fila fija el fotograma, el radio de la órbita, el azimut, la altura, las tres coordenadas de la mirada, la distancia focal, el alabeo, la apertura y el seguimiento. Al principio, el seguimiento mueve la cámara junto al toro para mantener enfocado el ojo. Durante el ascenso desciende a cero para encuadrar la pista completa. La órbita y el motor comparten los 144 fotogramas de Blender. El teléfono, su visor y el reencuadre en pantallas verticales se controlan en [iphone.js](../../src/iphone.js).
 
-La cámara importa `tmp/gente/rodaje.glb` y comprueba que los cinco esqueletos cubran la toma completa. La inclinación del toro y las reacciones del jinete usan las mismas curvas de [monta.py](../gente/monta.py). El operador y los tres espectadores llevan sus gestos en el archivo de rodaje. El primer cuadro de la toma corresponde al fotograma 1 de Blender y el último al 144. El teléfono, su visor y el reencuadre para pantallas verticales se controlan en [iphone.js](../../src/iphone.js).
-
-Cycles usa 21 muestras de forma predeterminada. Para repetir el pase de esta revisión usa 17. Si añades `-- 1 35 86 139` al comando de `camera.py`, Blender guarda solo esos cuatro cuadros en `tmp/ae/lookdev`. El rodaje completo usa la escena 3D en memoria y reemplaza los archivos generados. Si solo cambió la animación, puedes renderizar con el AEP existente. Ejecuta `bridge.py rodeo` y `portable.py` únicamente para reconstruir el proyecto a partir del JSX. Conserva una copia de cualquier edición manual antes de hacerlo.
+La única escena de entrada es [bravio.blend](../blender/bravio.blend). El script añade las luces y el suelo en memoria. Su función `motor()` mueve la base, el cabezal, el toro y la montura alrededor del eje de acero. Cycles usa 21 muestras de forma predeterminada. Para repetir el pase de esta revisión usa 17. Si añades `-- 1 35 86 139` al comando de `camera.py`, Blender guarda solo esos cuatro cuadros en `tmp/ae/lookdev`. El rodaje completo usa la escena 3D en memoria y reemplaza los archivos generados. Si solo cambió la animación, puedes renderizar con el AEP existente. Ejecuta `bridge.py rodeo` y `portable.py` únicamente para reconstruir el proyecto a partir del JSX. Conserva una copia de cualquier edición manual antes de hacerlo.
 
 ```powershell
-& .\studio\gente\originales.ps1
 $blender = "C:/Program Files/Blender Foundation/Blender 5.1/blender.exe"
 $env:SAMPLES = '17'
-& $blender -b --factory-startup --python-exit-code 1 -P studio/gente/actores.py -- --cine
 & $blender -b --factory-startup studio/blender/bravio.blend --python-exit-code 1 -P studio/ae/camera.py
 & $py studio/ae/encode.py source
 & $py studio/ae/bridge.py render

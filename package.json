@@ -8,7 +8,7 @@
     "build": "next build --webpack",
     "preview": "sirv out --host 127.0.0.1 --port 4173 --no-clear",
     "test": "node tests/smoke.mjs",
-    "test:personajes": "node studio/gente/revisar.mjs",
+    "test:ruedo": "node tests/ruedo.mjs && node tests/mano.mjs",
     "test:camara": "node tests/camera.mjs",
     "test:portada": "node tests/portada.mjs",
     "modelo": "gltfpack -i tmp/modelo/bravio.glb -o public/3d/bravio.glb -kn -km -vpf -vp 16 -vn 12 -vt 14 -cc"

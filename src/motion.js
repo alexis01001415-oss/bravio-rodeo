@@ -32,14 +32,20 @@ export function initMotion(reduce, signal) {
       // La entrada vertical usa la propiedad CSS translate. Si GSAP la incorpora
       // a la matriz de X, el primer desplazamiento queda fijo al recorrer el álbum.
       track.style.transform = `translate3d(${-amount}px, 0, 0)`
+      const turn = drive.step / cards.length
+      gallery.style.setProperty('--arc', turn * 125 + 'deg')
+      gallery.style.setProperty('--cross', -turn * 46 + 'vw')
+      gallery.style.setProperty('--warm', Math.sin(turn * Math.PI) ** 2)
       art.forEach((poster, i) => {
         const u = (centers[i] - amount) / span
         const lateral = Math.sin((unit(u) - 0.5) * Math.PI)
         const depth = lateral * lateral
-        const angle = (i % 2 ? 1 : -1) * (1 + depth * 4.4)
+        const angle = (i % 2 ? 1 : -1) * (1.6 + depth * 5.5)
+        cards[i].style.setProperty('--float', depth * 4 - 1 + 'svh')
+        cards[i].style.setProperty('--ink-light', (0.62 + 0.38 * (1 - depth)).toFixed(3))
         const frame = photos[i]
-        frame.style.transform = `rotateY(${-lateral * 19}deg) rotateZ(${angle}deg) scale(${1.02 - 0.15 * depth})`
-        frame.firstElementChild.style.transform = `translateX(${-lateral * 3.5}%) scale(${1 + 0.085 * depth})`
+        frame.style.transform = `rotateY(${-lateral * 32}deg) rotateZ(${angle}deg) scale(${1.034 - 0.19 * depth})`
+        frame.firstElementChild.style.transform = `translateX(${-lateral * 4.7}%) scale(${1 + 0.085 * depth})`
         const from = Math.max(0, centers[i] - 1.14 * span)
         const to = Math.min(distance, centers[i] + 0.14 * span)
         const n = Math.round(unit((amount - from) / Math.max(1, to - from)) * 89) + 1
@@ -113,6 +119,45 @@ export function initMotion(reduce, signal) {
       opacity: 0.15,
       ease: 'power2.out',
       scrollTrigger: { trigger: '#pista h2', start: 'top 94%', end: 'top 56%', scrub: 0.24 },
+    })
+    // El recorrido impreso se dibuja mientras aterrizan las tres ilustraciones.
+    gsap.fromTo(
+      '.trail path',
+      { strokeDashoffset: 1 },
+      {
+        strokeDashoffset: 0,
+        ease: 'none',
+        scrollTrigger: { trigger: '.illustrations', start: 'top 96%', end: 'top 36%', scrub: 0.24 },
+      },
+    )
+    gsap.fromTo(
+      '.faq-stamp',
+      { rotation: -15, yPercent: 8 },
+      {
+        rotation: 10,
+        yPercent: -7,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: '#preguntas',
+          start: 'top bottom',
+          end: 'bottom top',
+          scrub: 0.35,
+        },
+      },
+    )
+    gsap.to('.print-stage', {
+      scale: 0.67,
+      yPercent: 21,
+      opacity: 0,
+      ease: 'sine.inOut',
+      scrollTrigger: { trigger: '#pista', start: 'top bottom', end: 'top 13%', scrub: 0.24 },
+    })
+    gsap.to('.form-wrap', {
+      scale: 0.92,
+      opacity: 0.22,
+      transformOrigin: '50% 20%',
+      ease: 'sine.in',
+      scrollTrigger: { trigger: '#pie', start: 'top bottom', end: 'top top', scrub: 0.24 },
     })
     const stamps = gsap.utils.toArray('.illustrations article')
     stamps.forEach((stamp, i) => {
@@ -207,7 +252,7 @@ export function initMotion(reduce, signal) {
       end: 'top top',
       onUpdate: (t) => {
         pie.style.setProperty('--raise', (1 - t.progress) * 42 + '%')
-        pie.style.setProperty('--drift', (t.progress - 1) * 12 + '%')
+        pie.style.setProperty('--drift', (1 - t.progress) * 12 + '%')
         pie.style.setProperty('--sun', (1 - t.progress) * 75 + '%')
       },
     })

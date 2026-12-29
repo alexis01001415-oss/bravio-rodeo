@@ -1,53 +1,59 @@
+// node studio/blender/cartel.mjs. Se utiliza el mismo modelo y el mismo
+// iluminado que en el sitio, con la cámara centrada y sin el polvo en suspensión.
 import { chromium } from 'playwright'
-
+import { readFile } from 'node:fs/promises'
 import sharp from 'sharp'
-let b = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
+
+const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 try {
-  let p = await b.newPage({ viewport: { width: 1700, height: 1530 } })
-  await p.addInitScript(() => {
-    const get = HTMLCanvasElement.prototype.getContext
-    HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
-      return kind === 'webgl2'
-        ? get.call(this, kind, { ...args[0], preserveDrawingBuffer: true })
-        : get.call(this, kind, ...args)
-    }
+  const page = await browser.newPage({ viewport: { width: 1700, height: 1530 } })
+  page.on('pageerror', (err) => console.error(err))
+  const imports = {
+    three: '/node_modules/three/build/three.module.js',
+    'three/addons/': '/node_modules/three/examples/jsm/',
+  }
+  const html = `<!DOCTYPE html><style>body{margin:0}</style>
+    <script type="importmap">${JSON.stringify({ imports })}</script>
+    <div class="valley"></div><main style="width:100vw;height:100vh"></main>
+    <script type="module">
+    import {createModel} from './src/model.js'
+    const holder = document.querySelector('main'), controller = new AbortController()
+    await createModel(holder, controller.signal, () => {
+      window.proof = holder.firstElementChild.toDataURL()
+      controller.abort()
+    })
+    </script>`
+  await page.route('http://cartel.test/**', async (route) => {
+    let name = new URL(route.request().url()).pathname.slice(1)
+    if (!name) return route.fulfill({ body: html, contentType: 'text/html' })
+    if (name === '3d/bravio.glb') return route.fulfill({ path: 'public/3d/bravio.glb' })
+    if (!name.startsWith('node_modules/three/') && !name.startsWith('src/')) return route.abort()
+    if (!name.endsWith('.js') && !name.endsWith('.mjs')) name += '.js'
+    let body = await readFile(name, 'utf8')
+    if (name === 'src/model.js')
+      body = body
+        .replace('drive(action, clock, angles)', 'drive(0, 0, angles)')
+        .replace('scene.add(dust.points)', '')
+        .replace(
+          'cam.setViewOffset(w, h, -w * centerX, -h * centerY, w, h)',
+          `
+        cam.position.sub(focus).setLength(1.995 / Math.tan(degrees*13)).add(focus)
+        cam.setViewOffset(w,h,0,-h*.01,w,h)`,
+        )
+    return route.fulfill({ body, contentType: 'text/javascript' })
   })
-  p.on('pageerror', (e) => console.error(e.stack?.slice(0, 600)))
-  p.on('console', (m) => console.log(m.type(), m.text().slice(0, 200)))
-  await p.goto('http://127.0.0.1:4173/')
-  await p.waitForTimeout(1200)
-  await p.keyboard.press('Shift')
-  await p.waitForFunction(
-    () => document.querySelector('.is-live') && document.querySelector('.model canvas'),
-  )
-  await p.waitForTimeout(300)
-  const src = await p.evaluate(() => document.querySelector('.model canvas').toDataURL('image/png'))
-  const render = Buffer.from(src.split(',')[1], 'base64')
-  await sharp(render)
-    .webp({ quality: 87, alphaQuality: 90, effort: 6 })
-    .toFile('public/3d/portada.webp')
-  await sharp(render)
-    .resize(960)
-    .webp({ quality: 80, alphaQuality: 84, effort: 6 })
-    .toFile('public/3d/portada-m.webp')
-  await p.setViewportSize({ width: 1840, height: 1450 })
-  await p.evaluate(() => {
-    const s = document.querySelector('#peques')
-    scrollTo(0, s.getBoundingClientRect().top + scrollY + 0.796 * (s.offsetHeight - innerHeight))
-  })
-  await p.waitForSelector('.high-five[data-mode="3d"] canvas')
-  await p.waitForTimeout(850)
-  const five = await p.evaluate(() =>
-    document.querySelector('.high-five canvas').toDataURL('image/png'),
-  )
-  await sharp(Buffer.from(five.split(',')[1], 'base64'))
-    .resize(980)
-    .webp({ quality: 86, alphaQuality: 91 })
-    .toFile('public/3d/familia.webp')
-  await sharp('public/3d/bravio.webp')
-    .resize(110)
-    .webp({ quality: 72 })
-    .toFile('public/3d/mini.webp')
+  await page.goto('http://cartel.test/')
+  await page.waitForFunction(() => window.proof)
+  const bytes = Buffer.from((await page.evaluate(() => window.proof)).split(',')[1], 'base64')
+  for (const [name, w] of [
+    ['portada', 1700],
+    ['portada-m', 960],
+  ]) {
+    await sharp(bytes)
+      .resize(w)
+      .webp({ quality: w > 1000 ? 89 : 83, alphaQuality: 89, effort: 6 })
+      .toFile('public/3d/' + name + '.webp')
+  }
 } finally {
-  await b.close()
+  await browser.close()
 }
